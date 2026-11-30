@@ -1,8 +1,15 @@
 {
   "cleanUrls": true,
   "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "1day.liangyue.site" }],
+      "destination": "https://1day.cassieliang.com/:path*",
+      "permanent": true
+    },
     { "source": "/en", "destination": "/", "permanent": true },
     { "source": "/en/privacy", "destination": "/privacy", "permanent": true },
-    { "source": "/en/updates", "destination": "/updates", "permanent": true }
+    { "source": "/en/updates", "destination": "/updates", "permanent": true },
+    { "source": "/en/about", "destination": "/about", "permanent": true }
   ]
 }
