@@ -39,7 +39,7 @@ struct MoodSync: MoodSyncing {
             do {
                 try await api.send("PUT", ["moods"], json: Body(entries: chunk))
             } catch {
-                throw CloudKitService.serviceError(from: error, fallback: .networkUnavailable)
+                throw RoomAPIClient.serviceError(from: error, fallback: .networkUnavailable)
             }
         }
     }
@@ -62,7 +62,7 @@ struct MoodSync: MoodSyncing {
                 guard page.more else { break }
             }
         } catch {
-            throw CloudKitService.serviceError(from: error, fallback: .networkUnavailable)
+            throw RoomAPIClient.serviceError(from: error, fallback: .networkUnavailable)
         }
         defaults.set(cursor, forKey: key)
         return result

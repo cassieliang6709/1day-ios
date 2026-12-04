@@ -6,7 +6,7 @@
 942 ios/AISetlog/Views/Record/RecordClipView.swift
 713 ios/AISetlog/Views/Avatar/AvatarSetupFlow.swift
 686 ios/AISetlog/Views/Record/CameraComponents.swift
-664 ios/AISetlog/Services/Cloud/CloudKitService.swift
+664 ios/AISetlog/Services/Cloud/RoomAPIClient.swift
 582 ios/AISetlogTests/MemberProfileSyncTests.swift
 573 ios/AISetlogTests/RoomUploadRetryTests.swift
 559 ios/AISetlog/Views/Timeline/RoomChatView.swift

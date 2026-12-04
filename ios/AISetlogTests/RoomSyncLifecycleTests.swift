@@ -45,7 +45,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
         return store
     }
 
-    private func remoteRoom(_ code: String) -> CloudKitService.RemoteRoom {
+    private func remoteRoom(_ code: String) -> RoomAPIClient.RemoteRoom {
         .init(
             code: code, title: code, startDate: Date(timeIntervalSince1970: 1),
             ownerID: "owner", ownerName: "Friend", mode: .oneDay, clipLength: .tiny,
@@ -53,7 +53,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 
     func testClearingRoomRejectsALateClipResponse() async {
-        let response = HeldResponse<[CloudKitService.RemoteClip]>()
+        let response = HeldResponse<[RoomAPIClient.RemoteClip]>()
         var boundary = transport()
         boundary.fetchClips = { _, _, _ in await response.wait() }
         let service = RoomSyncService(fileStore: files, transport: boundary)
@@ -73,7 +73,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 
     func testClearingRoomRejectsALateRosterAndDoesNotRecreateItsCache() async {
-        let response = HeldResponse<[CloudKitService.RemoteMember]>()
+        let response = HeldResponse<[RoomAPIClient.RemoteMember]>()
         var boundary = transport()
         boundary.fetchMembers = { _, _ in await response.wait() }
         let service = RoomSyncService(fileStore: files, transport: boundary)
@@ -91,7 +91,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 
     func testSigningOutStopsTheRemainingRoomSyncSteps() async {
-        let response = HeldResponse<[CloudKitService.RemoteMember]>()
+        let response = HeldResponse<[RoomAPIClient.RemoteMember]>()
         var clipRequests = 0
         var interactionRequests = 0
         var boundary = transport()
@@ -120,7 +120,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 
     func testALateRestoreCannotAdoptThePreviousAccountsRoomsOrProfile() async {
-        let response = HeldResponse<CloudKitService.MyRooms>()
+        let response = HeldResponse<RoomAPIClient.MyRooms>()
         var boundary = transport()
         boundary.findMyRooms = { _ in await response.wait() }
         let store = store(transport: boundary)
@@ -148,7 +148,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
             roomCode: "AAAAAA", ownerName: "Alex", ownerID: "person-0")
         store.challenges = [room]
         let members = ["Alex", "", "Alex", "", "Bo", "Di"].enumerated().map {
-            CloudKitService.RemoteMember(
+            RoomAPIClient.RemoteMember(
                 userID: "person-\($0.offset)", displayName: $0.element,
                 avatarURL: nil, moodKind: nil, moodDay: nil)
         }
@@ -161,7 +161,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 
     func testALateJoinAfterSignOutDoesNotInsertARoomOrPublishMembership() async {
-        let response = HeldResponse<CloudKitService.RemoteRoom>()
+        let response = HeldResponse<RoomAPIClient.RemoteRoom>()
         var membershipWrites = 0
         var boundary = transport()
         boundary.fetchRoom = { _ in await response.wait() }
@@ -180,8 +180,8 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 
     func testConcurrentJoinsOfTheSameRoomKeepOneLocalIdentity() async throws {
-        let firstResponse = HeldResponse<CloudKitService.RemoteRoom>()
-        let secondResponse = HeldResponse<CloudKitService.RemoteRoom>()
+        let firstResponse = HeldResponse<RoomAPIClient.RemoteRoom>()
+        let secondResponse = HeldResponse<RoomAPIClient.RemoteRoom>()
         var requests = 0
         var membershipWrites = 0
         var boundary = transport()
@@ -205,7 +205,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 
     func testNewAccountRestorationCanFinishWhileTheOldAccountRequestWaits() async {
-        let response = HeldResponse<CloudKitService.MyRooms>()
+        let response = HeldResponse<RoomAPIClient.MyRooms>()
         let firstID = account.account!.id
         var requested: [String] = []
         var boundary = transport()

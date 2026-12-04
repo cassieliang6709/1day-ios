@@ -82,7 +82,7 @@ enum LibraryDebugSeed {
                         cards: [DayCard(day: 1)], roomCode: code, ownerName: names[0], ownerID: "preview-0"))
             }
             let members = names.prefix(count).enumerated().map { index, name in
-                CloudKitService.RemoteMember(
+                RoomAPIClient.RemoteMember(
                     userID: "preview-\(index)", displayName: name,
                     avatarURL: nil, moodKind: nil, moodDay: nil)
             }

@@ -3,11 +3,11 @@ import Foundation
 struct RoomSyncTransport {
     /// Third argument receives partial lists while videos are still downloading.
     var fetchClips:
-        @MainActor (String, URL, @escaping @MainActor @Sendable ([CloudKitService.RemoteClip]) -> Void) async throws ->
-            [CloudKitService.RemoteClip]
+        @MainActor (String, URL, @escaping @MainActor @Sendable ([RoomAPIClient.RemoteClip]) -> Void) async throws ->
+            [RoomAPIClient.RemoteClip]
     var fetchInteractions:
         @MainActor (String) async throws -> (
-            reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]
+            reactions: [RoomAPIClient.RemoteReaction], comments: [RoomAPIClient.RemoteComment]
         )
     var uploadClip: @MainActor (String, Int, String, String, URL, [Caption], Date, UUID?) async throws -> Void
     var updateClipCaption: @MainActor (String, Int, String, [Caption], UUID?) async throws -> Void
@@ -17,13 +17,13 @@ struct RoomSyncTransport {
     var sendPoke: @MainActor (String, String, String, String) async throws -> Void = { _, _, _, _ in
         throw CancellationError()
     }
-    var fetchRoom: @MainActor (String) async throws -> CloudKitService.RemoteRoom = { _ in
+    var fetchRoom: @MainActor (String) async throws -> RoomAPIClient.RemoteRoom = { _ in
         throw CancellationError()
     }
     var saveMember: @MainActor (String, String, String, Date) async throws -> Void = { _, _, _, _ in
         throw CancellationError()
     }
-    var saveMemberProfile: @MainActor (CloudKitService.MemberProfileWrite) async throws -> Void = { _ in
+    var saveMemberProfile: @MainActor (RoomAPIClient.MemberProfileWrite) async throws -> Void = { _ in
         throw CancellationError()
     }
     var saveRoomTitle: @MainActor (String, String, String, String, Date) async throws -> Void = { _, _, _, _, _ in
@@ -35,47 +35,47 @@ struct RoomSyncTransport {
     var deleteRecords: @MainActor (Set<String>) async throws -> Set<String> = { _ in
         throw CancellationError()
     }
-    var fetchMembers: @MainActor (String, URL) async throws -> [CloudKitService.RemoteMember] = { _, _ in
+    var fetchMembers: @MainActor (String, URL) async throws -> [RoomAPIClient.RemoteMember] = { _, _ in
         throw CancellationError()
     }
-    var findMyRooms: @MainActor (String) async throws -> CloudKitService.MyRooms = { _ in
+    var findMyRooms: @MainActor (String) async throws -> RoomAPIClient.MyRooms = { _ in
         throw CancellationError()
     }
 
     static var live: RoomSyncTransport {
         RoomSyncTransport(
-            fetchClips: { try await CloudKitService.fetchClips(code: $0, into: $1, onProgress: $2) },
-            fetchInteractions: { try await CloudKitService.fetchInteractions(code: $0) },
+            fetchClips: { try await RoomAPIClient.fetchClips(code: $0, into: $1, onProgress: $2) },
+            fetchInteractions: { try await RoomAPIClient.fetchInteractions(code: $0) },
             uploadClip: {
-                try await CloudKitService.uploadClip(
+                try await RoomAPIClient.uploadClip(
                     code: $0, day: $1, authorID: $2, authorName: $3, fileURL: $4, captions: $5, recordedAt: $6,
                     takeID: $7)
             },
             updateClipCaption: {
-                try await CloudKitService.updateClipCaption(code: $0, day: $1, authorID: $2, captions: $3, takeID: $4)
+                try await RoomAPIClient.updateClipCaption(code: $0, day: $1, authorID: $2, captions: $3, takeID: $4)
             },
             setReaction: {
-                try await CloudKitService.setReaction(
+                try await RoomAPIClient.setReaction(
                     code: $0, day: $1, authorID: $2, authorName: $3, targetAuthorID: $4, emoji: $5, on: $6)
             },
             postComment: {
-                try await CloudKitService.postComment(
+                try await RoomAPIClient.postComment(
                     code: $0, day: $1, id: $2, text: $3, authorID: $4, authorName: $5, targetAuthorID: $6)
             },
-            deleteComment: { try await CloudKitService.deleteComment(id: $0) },
+            deleteComment: { try await RoomAPIClient.deleteComment(id: $0) },
             sendPoke: {
-                try await CloudKitService.sendPoke(code: $0, authorID: $1, authorName: $2, targetAuthorID: $3)
+                try await RoomAPIClient.sendPoke(code: $0, authorID: $1, authorName: $2, targetAuthorID: $3)
             },
-            fetchRoom: { try await CloudKitService.fetchRoom(code: $0) },
-            saveMember: { try await CloudKitService.saveMember(code: $0, authorID: $1, displayName: $2, joinedAt: $3) },
-            saveMemberProfile: { try await CloudKitService.saveMemberProfile($0) },
+            fetchRoom: { try await RoomAPIClient.fetchRoom(code: $0) },
+            saveMember: { try await RoomAPIClient.saveMember(code: $0, authorID: $1, displayName: $2, joinedAt: $3) },
+            saveMemberProfile: { try await RoomAPIClient.saveMemberProfile($0) },
             saveRoomTitle: {
-                try await CloudKitService.saveRoomTitle(code: $0, authorID: $1, displayName: $2, title: $3, at: $4)
+                try await RoomAPIClient.saveRoomTitle(code: $0, authorID: $1, displayName: $2, title: $3, at: $4)
             },
-            myRecordNames: { try await CloudKitService.myRecordNames(inRoom: $0, authorID: $1) },
-            deleteRecords: { try await CloudKitService.deleteRecordsConfirmingEachOne($0) },
-            fetchMembers: { try await CloudKitService.fetchMembers(code: $0, into: $1) },
-            findMyRooms: { try await CloudKitService.myRooms(userID: $0) })
+            myRecordNames: { try await RoomAPIClient.myRecordNames(inRoom: $0, authorID: $1) },
+            deleteRecords: { try await RoomAPIClient.deleteRecordsConfirmingEachOne($0) },
+            fetchMembers: { try await RoomAPIClient.fetchMembers(code: $0, into: $1) },
+            findMyRooms: { try await RoomAPIClient.myRooms(userID: $0) })
     }
 }
 
@@ -84,10 +84,10 @@ struct RoomSyncTransport {
 final class LocalRoomSyncSource {
     enum Failure: Error { case closed, unknownRoom, readOnly }
     private let code: String
-    private var clips: [CloudKitService.RemoteClip]
+    private var clips: [RoomAPIClient.RemoteClip]
     private var closed = false
 
-    init(code: String, clips: [CloudKitService.RemoteClip]) {
+    init(code: String, clips: [RoomAPIClient.RemoteClip]) {
         self.code = code
         self.clips = clips
     }

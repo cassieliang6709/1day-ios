@@ -29,8 +29,8 @@ final class RoomMemberRecordTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func room(_ code: String) -> CloudKitService.RemoteRoom {
-        CloudKitService.RemoteRoom(
+    private func room(_ code: String) -> RoomAPIClient.RemoteRoom {
+        RoomAPIClient.RemoteRoom(
             code: code, title: "A perfect day",
             startDate: Date(timeIntervalSince1970: 1_700_000_000),
             ownerID: "owner-1", ownerName: "Leo",
@@ -49,13 +49,13 @@ final class RoomMemberRecordTests: XCTestCase {
             postComment: { _, _, _, _, _, _, _ in },
             deleteComment: { _ in },
             fetchRoom: { [self] code in
-                guard rooms.contains(code) else { throw CloudKitService.CKServiceError.roomNotFound }
+                guard rooms.contains(code) else { throw RoomAPIClient.CKServiceError.roomNotFound }
                 return room(code)
             },
             saveMember: { [self] code, userID, name, _ in
                 memberWrites += 1
-                if memberFails { throw CloudKitService.CKServiceError.networkUnavailable }
-                members[CloudKitService.memberRecordName(code: code, authorID: userID)] =
+                if memberFails { throw RoomAPIClient.CKServiceError.networkUnavailable }
+                members[RoomAPIClient.memberRecordName(code: code, authorID: userID)] =
                     Member(code: code, userID: userID, displayName: name)
             })
     }
@@ -79,7 +79,7 @@ final class RoomMemberRecordTests: XCTestCase {
         XCTAssertEqual(joined.roomCode, "KPADC7")
         XCTAssertEqual(members.count, 1)
         XCTAssertEqual(
-            members[CloudKitService.memberRecordName(code: "KPADC7", authorID: me.id)],
+            members[RoomAPIClient.memberRecordName(code: "KPADC7", authorID: me.id)],
             Member(code: "KPADC7", userID: me.id, displayName: "Guest"))
     }
 
@@ -111,7 +111,7 @@ final class RoomMemberRecordTests: XCTestCase {
         do {
             _ = try await store.joinRoom(code: "KPADC7")
             XCTFail("there is no such room")
-        } catch CloudKitService.CKServiceError.roomNotFound {
+        } catch RoomAPIClient.CKServiceError.roomNotFound {
         } catch {
             XCTFail("wrong error: \(error)")
         }
@@ -143,7 +143,7 @@ final class RoomMemberRecordTests: XCTestCase {
 
     func testTheRecordNameIsTheCodeAndTheAuthor() {
         XCTAssertEqual(
-            CloudKitService.memberRecordName(code: "KPADC7", authorID: "abc.123"),
+            RoomAPIClient.memberRecordName(code: "KPADC7", authorID: "abc.123"),
             "KPADC7_abc.123")
     }
 }

@@ -126,7 +126,7 @@ final class LocalRoomRuntime {
                 ? [chinese ? "一起出发" : "Heading out together"]
                 : naming.moments
             let staged = DemoRoomStaging.fromLaunchArguments().clipURLs()
-            var remote: [CloudKitService.RemoteClip] = []
+            var remote: [RoomAPIClient.RemoteClip] = []
             var cards: [DayCard] = []
             for (slot, _) in moments.enumerated() {
                 let day = slot + 1

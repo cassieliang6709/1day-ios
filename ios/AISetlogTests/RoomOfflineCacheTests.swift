@@ -7,9 +7,9 @@ final class RoomOfflineCacheTests: XCTestCase {
     private var files: OfflineRoomFiles!
     private var owner: String? = "account-a"
     private var offline = false
-    private var clips: [CloudKitService.RemoteClip] = []
-    private var reactions: [CloudKitService.RemoteReaction] = []
-    private var comments: [CloudKitService.RemoteComment] = []
+    private var clips: [RoomAPIClient.RemoteClip] = []
+    private var reactions: [RoomAPIClient.RemoteReaction] = []
+    private var comments: [RoomAPIClient.RemoteComment] = []
     private var fetchCount = 0
     private let room = Challenge(
         id: UUID(), title: "Friends", startDate: Date(), cards: [DayCard(day: 1)],
@@ -65,7 +65,7 @@ final class RoomOfflineCacheTests: XCTestCase {
             roomSync: sync, effects: .isolated)
     }
 
-    private func clip(realVideo: Bool = false) async throws -> CloudKitService.RemoteClip {
+    private func clip(realVideo: Bool = false) async throws -> RoomAPIClient.RemoteClip {
         let directory = files.remoteCacheDir(roomCode: "ROOM")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appendingPathComponent("ROOM_friend_day1.mov")
@@ -111,7 +111,7 @@ final class RoomOfflineCacheTests: XCTestCase {
         clips = [original]
         let sync = service()
         _ = await sync.syncClips(code: "ROOM")
-        let edited = CloudKitService.RemoteClip(
+        let edited = RoomAPIClient.RemoteClip(
             id: original.id, day: original.day, authorID: original.authorID, authorName: original.authorName,
             recordedAt: original.recordedAt, localURL: original.localURL, overlayText: "Edited",
             captionsJSON: Caption.cloudJSON([Caption(text: "Edited")]))
@@ -184,17 +184,17 @@ final class RoomOfflineCacheTests: XCTestCase {
             ])
         }
         OfflineClipProtocol.payload = try payload("new-key")
-        let failedDownload = try await CloudKitService.fetchClips(code: "ROOM", into: directory)
+        let failedDownload = try await RoomAPIClient.fetchClips(code: "ROOM", into: directory)
         XCTAssertEqual(failedDownload.first?.captions, original.captions)
         XCTAssertEqual(RoomClipCache.loadManifest(in: directory).versions[original.id], "tag:old-key")
 
         OfflineClipProtocol.payload = try payload("old-key")
-        let captionOnly = try await CloudKitService.fetchClips(code: "ROOM", into: directory)
+        let captionOnly = try await RoomAPIClient.fetchClips(code: "ROOM", into: directory)
         XCTAssertEqual(captionOnly.first?.captions.first?.text, "Edited on server")
         XCTAssertEqual(try Data(contentsOf: original.localURL), Data([1, 2, 3]))
 
         OfflineClipProtocol.payload = Data(#"{"clips":[]}"#.utf8)
-        let deleted = try await CloudKitService.fetchClips(code: "ROOM", into: directory)
+        let deleted = try await RoomAPIClient.fetchClips(code: "ROOM", into: directory)
         XCTAssertTrue(deleted.isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: original.localURL.path))
     }
@@ -327,7 +327,7 @@ final class RoomOfflineCacheTests: XCTestCase {
 
     func testLateClipResponseCannotRecreateCacheAfterLeaving() async throws {
         let original = try await clip()
-        var continuation: CheckedContinuation<[CloudKitService.RemoteClip], Never>?
+        var continuation: CheckedContinuation<[RoomAPIClient.RemoteClip], Never>?
         var transport = transport()
         transport.fetchClips = { _, _, _ in await withCheckedContinuation { continuation = $0 } }
         let sync = service(transport: transport)
@@ -342,8 +342,7 @@ final class RoomOfflineCacheTests: XCTestCase {
     }
 
     func testOlderInteractionFetchCannotOverwriteConfirmedMutation() async {
-        var continuation:
-            CheckedContinuation<([CloudKitService.RemoteReaction], [CloudKitService.RemoteComment]), Never>?
+        var continuation: CheckedContinuation<([RoomAPIClient.RemoteReaction], [RoomAPIClient.RemoteComment]), Never>?
         var transport = transport()
         transport.fetchInteractions = { _ in await withCheckedContinuation { continuation = $0 } }
         let sync = service(transport: transport)

@@ -162,15 +162,15 @@ final class AccountDeletionServiceTests: XCTestCase {
         XCTAssertTrue(names.allSatisfy { !$0.isEmpty })
         XCTAssertFalse(names.contains("ROOM01"), "the room record must survive")
         XCTAssertTrue(
-            names.contains(CloudKitService.clipRecordName(code: "ROOM01", authorID: me, day: 1)))
+            names.contains(RoomAPIClient.clipRecordName(code: "ROOM01", authorID: me, day: 1)))
         XCTAssertEqual(names, names.sorted())
     }
 
     func testTheInventoryCoversMyTakesThisPhoneNeverKept() throws {
         let store = try makeStore()
         let me = try XCTUnwrap(store.account?.account?.id)
-        let elsewhere = CloudKitService.clipRecordName(code: "ROOM01", authorID: me, day: 3, takeID: UUID())
-        let friends = CloudKitService.clipRecordName(code: "ROOM01", authorID: "leo", day: 1)
+        let elsewhere = RoomAPIClient.clipRecordName(code: "ROOM01", authorID: me, day: 3, takeID: UUID())
+        let friends = RoomAPIClient.clipRecordName(code: "ROOM01", authorID: "leo", day: 1)
         let file = URL(fileURLWithPath: "/tmp/x.mov")
         store.roomSync.remoteClips["ROOM01"] = [
             .init(
@@ -188,7 +188,7 @@ final class AccountDeletionServiceTests: XCTestCase {
     func testDeletingMyAccountDeletesMyMemberRecord() async throws {
         let store = try makeStore()
         let me = try XCTUnwrap(store.account?.account?.id)
-        let member = CloudKitService.memberRecordName(code: "ROOM01", authorID: me)
+        let member = RoomAPIClient.memberRecordName(code: "ROOM01", authorID: me)
         XCTAssertTrue(AccountDeletionService.inventory(of: store, authorID: me).contains(member))
 
         var deleted: Set<String> = []

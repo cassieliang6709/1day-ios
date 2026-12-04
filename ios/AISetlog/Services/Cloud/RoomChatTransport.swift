@@ -13,12 +13,12 @@ struct CloudRoomChatTransport: RoomChatTransport {
     var api: OneDayAPI = .shared
 
     func fetch(roomCode: String) async throws -> [RoomChatMessage] {
-        struct Body: Decodable { let comments: [Lossy<CloudKitService.CommentBody>] }
+        struct Body: Decodable { let comments: [Lossy<RoomAPIClient.CommentBody>] }
         let body = try await api.get(Body.self, ["rooms", roomCode, "comments"])
         return Self.decodeMatches(body.comments.map(\.value), roomCode: roomCode)
     }
 
-    static func decodeMatches(_ rows: [CloudKitService.CommentBody?], roomCode: String) -> [RoomChatMessage] {
+    static func decodeMatches(_ rows: [RoomAPIClient.CommentBody?], roomCode: String) -> [RoomChatMessage] {
         rows.compactMap { row in
             guard let row else {
                 Log.sync.info("chat: skipped an unreadable row in \(String(describing: roomCode))")

@@ -40,10 +40,10 @@ final class PokeLimiterTests: XCTestCase {
     }
 
     func testRecordNameIsPerSenderTargetDay() {
-        let a = CloudKitService.pokeRecordName(code: "R", authorID: "me", targetAuthorID: "amy", dayStamp: "2026-10-15")
-        let b = CloudKitService.pokeRecordName(code: "R", authorID: "me", targetAuthorID: "amy", dayStamp: "2026-10-16")
+        let a = RoomAPIClient.pokeRecordName(code: "R", authorID: "me", targetAuthorID: "amy", dayStamp: "2026-10-15")
+        let b = RoomAPIClient.pokeRecordName(code: "R", authorID: "me", targetAuthorID: "amy", dayStamp: "2026-10-16")
         XCTAssertNotEqual(a, b)
         XCTAssertEqual(
-            a, CloudKitService.pokeRecordName(code: "R", authorID: "me", targetAuthorID: "amy", dayStamp: "2026-10-15"))
+            a, RoomAPIClient.pokeRecordName(code: "R", authorID: "me", targetAuthorID: "amy", dayStamp: "2026-10-15"))
     }
 }

@@ -70,9 +70,9 @@ final class RoomUploadRetryTests: XCTestCase {
         return room
     }
 
-    private func myRoomCopy(day: Int, at date: Date) -> CloudKitService.RemoteClip {
-        CloudKitService.RemoteClip(
-            id: CloudKitService.clipRecordName(code: code, authorID: me.id, day: day),
+    private func myRoomCopy(day: Int, at date: Date) -> RoomAPIClient.RemoteClip {
+        RoomAPIClient.RemoteClip(
+            id: RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: day),
             day: day, authorID: me.id, authorName: "Me", recordedAt: date,
             localURL: dir.appendingPathComponent("remote-day\(day).mov"), overlayText: nil)
     }
@@ -88,12 +88,12 @@ final class RoomUploadRetryTests: XCTestCase {
         let file = dir.appendingPathComponent("remote.mov")
         try Data("take".utf8).write(to: file)
         server.clips = [
-            CloudKitService.RemoteClip(
-                id: CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1),
+            RoomAPIClient.RemoteClip(
+                id: RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: 1),
                 day: 1, authorID: me.id, authorName: "Me", recordedAt: filmedAt,
                 localURL: file, overlayText: "hi"),
-            CloudKitService.RemoteClip(
-                id: CloudKitService.clipRecordName(code: code, authorID: "leo", day: 2),
+            RoomAPIClient.RemoteClip(
+                id: RoomAPIClient.clipRecordName(code: code, authorID: "leo", day: 2),
                 day: 2, authorID: "leo", authorName: "Leo", recordedAt: filmedAt,
                 localURL: file, overlayText: nil),
         ]
@@ -259,17 +259,17 @@ final class RoomUploadRetryTests: XCTestCase {
 
         let take = try XCTUnwrap(store.challenge(room.id)?.cards.first { $0.day == 1 }?.moreTakes.first)
         XCTAssertEqual(server.uploads.map(\.takeID), [take.id])
-        let name = CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: take.id)
+        let name = RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: 1, takeID: take.id)
         XCTAssertEqual(name, "\(code)_\(me.id)_day1_\(take.id.uuidString)")
         XCTAssertEqual(
-            CloudKitService.takeID(fromClipRecordName: name, code: code, authorID: me.id, day: 1),
+            RoomAPIClient.takeID(fromClipRecordName: name, code: code, authorID: me.id, day: 1),
             take.id)
         XCTAssertNil(
-            CloudKitService.takeID(
-                fromClipRecordName: CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1),
+            RoomAPIClient.takeID(
+                fromClipRecordName: RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: 1),
                 code: code, authorID: me.id, day: 1))
         let ids = Set(server.clips.map(\.id))
-        XCTAssertTrue(ids.contains(CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1)))
+        XCTAssertTrue(ids.contains(RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: 1)))
         XCTAssertTrue(ids.contains(name))
     }
 
@@ -357,8 +357,8 @@ final class RoomUploadRetryTests: XCTestCase {
         XCTAssertEqual(clips.last?.overlayText, "two")
 
         store.roomSync.remoteClips[code]?.append(
-            CloudKitService.RemoteClip(
-                id: CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: takeID),
+            RoomAPIClient.RemoteClip(
+                id: RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: 1, takeID: takeID),
                 day: 1, authorID: me.id, authorName: "Me", recordedAt: filmedAt.addingTimeInterval(60),
                 localURL: dir.appendingPathComponent("remote-take2.mov"), overlayText: "two"))
         let synced = store.recordedClips(for: room.id)
@@ -424,10 +424,10 @@ final class RoomUploadRetryTests: XCTestCase {
                 overlayText: nil, captionSticker: nil)
         ]
         store.challenges = [room]
-        let remoteOnly = CloudKitService.clipRecordName(
+        let remoteOnly = RoomAPIClient.clipRecordName(
             code: code, authorID: me.id, day: 2, takeID: elsewhere)
         store.roomSync.remoteClips[code] = [
-            CloudKitService.RemoteClip(
+            RoomAPIClient.RemoteClip(
                 id: remoteOnly, day: 2, authorID: me.id, authorName: "Me", recordedAt: filmedAt,
                 localURL: dir.appendingPathComponent("r.mov"), overlayText: nil)
         ]
@@ -436,15 +436,15 @@ final class RoomUploadRetryTests: XCTestCase {
 
         XCTAssertTrue(
             inventory.contains(
-                CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1)))
+                RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: 1)))
         XCTAssertTrue(
             inventory.contains(
-                CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: local)))
+                RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: 1, takeID: local)))
         XCTAssertTrue(inventory.contains(remoteOnly))
         XCTAssertEqual(
             store.extraTakeRecordNames(in: room, authorID: me.id).sorted(),
             [
-                CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: local),
+                RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: 1, takeID: local),
                 remoteOnly,
             ].sorted())
     }
@@ -483,7 +483,7 @@ final class RoomUploadRetryTests: XCTestCase {
         room.cards[0].captions = twoCaptions
         store.challenges = [room]
         var copy = myRoomCopy(day: 1, at: filmedAt)
-        copy = CloudKitService.RemoteClip(
+        copy = RoomAPIClient.RemoteClip(
             id: copy.id, day: 1, authorID: me.id, authorName: "Me", recordedAt: filmedAt,
             localURL: copy.localURL, overlayText: "hi")
         store.roomSync.remoteClips[code] = [copy]
@@ -505,7 +505,7 @@ private final class FakeRoomServer {
         var overlayText: String? { captions.firstText }
     }
 
-    var clips: [CloudKitService.RemoteClip] = []
+    var clips: [RoomAPIClient.RemoteClip] = []
     var fetchFails = false
     private(set) var uploads: [Upload] = []
     private(set) var captionUpdates: [[Caption]] = []
@@ -524,11 +524,11 @@ private final class FakeRoomServer {
                     Upload(
                         day: day, authorID: authorID, captions: caption, recordedAt: recordedAt,
                         takeID: takeID))
-                let name = CloudKitService.clipRecordName(
+                let name = RoomAPIClient.clipRecordName(
                     code: code, authorID: authorID, day: day, takeID: takeID)
                 clips.removeAll { $0.id == name }
                 clips.append(
-                    CloudKitService.RemoteClip(
+                    RoomAPIClient.RemoteClip(
                         id: name,
                         day: day, authorID: authorID, authorName: authorName, recordedAt: recordedAt,
                         localURL: file, overlayText: caption.firstText,

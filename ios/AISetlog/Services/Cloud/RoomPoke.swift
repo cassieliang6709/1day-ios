@@ -39,7 +39,7 @@ struct PokeLimiter {
     }
 }
 
-extension CloudKitService {
+extension RoomAPIClient {
     static func pokeRecordName(code: String, authorID: String, targetAuthorID: String, dayStamp: String) -> String {
         "\(code)_poke_\(authorID)_\(targetAuthorID)_\(dayStamp)"
     }

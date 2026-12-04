@@ -87,7 +87,7 @@ final class RoomSyncIsolationTests: XCTestCase {
     func testLocalSourceScopesFixturesRejectsWritesAndClosesOutstandingTransport() async throws {
         let files = try LocalRoomDemoStorage()
         defer { files.close() }
-        let clip = CloudKitService.RemoteClip(
+        let clip = RoomAPIClient.RemoteClip(
             id: "friend-day1", day: 1, authorID: "friend", authorName: "Friend", recordedAt: Date(),
             localURL: files.root.appendingPathComponent("fixture.mov"), overlayText: "Friend's caption")
         let source = LocalRoomSyncSource(code: "LOCAL", clips: [clip])

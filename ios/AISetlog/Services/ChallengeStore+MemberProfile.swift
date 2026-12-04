@@ -58,7 +58,7 @@ extension ChallengeStore {
         else { return }
         guard profile.avatarURL != nil || profile.mood != nil else { return }
         let sameAvatar = profile.hasSameAvatar(asSignature: roomSync.publishedProfileSignature(code: code))
-        let write = CloudKitService.MemberProfileWrite(
+        let write = RoomAPIClient.MemberProfileWrite(
             code: code, authorID: me.id, displayName: me.displayName,
             avatarURL: sameAvatar ? nil : profile.avatarURL,
             moodKind: profile.mood?.rawValue, moodDay: profile.moodAt)

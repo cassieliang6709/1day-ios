@@ -1,6 +1,6 @@
 import Foundation
 
-enum CloudKitService {
+enum RoomAPIClient {
     private static var api: OneDayAPI { OneDayAPI.shared }
 
     enum CKServiceError: LocalizedError {

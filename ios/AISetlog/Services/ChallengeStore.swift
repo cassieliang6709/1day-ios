@@ -136,7 +136,7 @@ final class ChallengeStore {
     ) async throws -> Challenge {
         guard effects.allowsCloudRoomManagement else { throw IsolationError.cloudRoomManagementDisabled }
         guard let me = account?.account else { throw RoomError.notSignedIn }
-        let room = try await CloudKitService.createRoom(
+        let room = try await RoomAPIClient.createRoom(
             title: title, ownerID: me.id, ownerName: me.displayName,
             mode: mode, clipLength: clipLength, orientation: orientation,
             cameraStyle: cameraStyle,
@@ -206,7 +206,7 @@ final class ChallengeStore {
         if myRoomProfile()?.avatarURL == nil, let avatar = mine.avatarFile { adoptAvatar(avatar) }
 
         let have = Set(challenges.compactMap(\.roomCode))
-        var rooms: [CloudKitService.RemoteRoom] = mine.owned.filter {
+        var rooms: [RoomAPIClient.RemoteRoom] = mine.owned.filter {
             !have.contains($0.code)
                 && (mine.memberCodes.contains($0.code) || $0.startDate < Self.ownerMemberRecordsSince)
         }
@@ -225,7 +225,7 @@ final class ChallengeStore {
         Log.sync.info("room: restored \(String(describing: rooms.count)) room(s) from the cloud")
     }
 
-    private func challenge(mirroring room: CloudKitService.RemoteRoom) -> Challenge {
+    private func challenge(mirroring room: RoomAPIClient.RemoteRoom) -> Challenge {
         Challenge(
             id: UUID(), title: room.title, startDate: room.startDate,
             cards: (1...cardCount(for: room.momentTitles)).map { DayCard(day: $0) },
@@ -237,13 +237,13 @@ final class ChallengeStore {
             roomCode: room.code, ownerName: room.ownerName, ownerID: room.ownerID)
     }
 
-    private func adoptMyTakes(_ remote: [CloudKitService.RemoteClip], code: String, into id: UUID) {
+    private func adoptMyTakes(_ remote: [RoomAPIClient.RemoteClip], code: String, into id: UUID) {
         guard let me = account?.account,
             let ci = challenges.firstIndex(where: { $0.id == id })
         else { return }
         for clip in remote
         where clip.authorID == me.id
-            && clip.id == CloudKitService.clipRecordName(code: code, authorID: me.id, day: clip.day)
+            && clip.id == RoomAPIClient.clipRecordName(code: code, authorID: me.id, day: clip.day)
         {
             guard let idx = challenges[ci].cards.firstIndex(where: { $0.day == clip.day }),
                 challenges[ci].cards[idx].clipFileName == nil,
@@ -266,7 +266,7 @@ final class ChallengeStore {
             return existing
         }
         guard InviteCode.isValid(normalized) else {
-            throw CloudKitService.CKServiceError.roomNotFound
+            throw RoomAPIClient.CKServiceError.roomNotFound
         }
         let room = try await roomSync.fetchRoom(code: normalized)
         try Task.checkCancellation()
@@ -276,7 +276,7 @@ final class ChallengeStore {
         guard isCurrentAccount(me.id, revision: revision) else { throw CancellationError() }
         if let existing = challenges.first(where: { $0.roomCode == normalized }) { return existing }
         if let people, !people.contains(me.id), people.count >= Self.roomCapacity {
-            throw CloudKitService.CKServiceError.roomFull
+            throw RoomAPIClient.CKServiceError.roomFull
         }
         let challenge = Challenge(
             id: UUID(), title: room.title, startDate: room.startDate,
@@ -356,9 +356,9 @@ final class ChallengeStore {
     static let myInteractionGrace = RoomContentCache.confirmationGrace
 
     private func keepingMyRecentInteractions(
-        _ fetched: (reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]),
+        _ fetched: (reactions: [RoomAPIClient.RemoteReaction], comments: [RoomAPIClient.RemoteComment]),
         code: String, now: Date = .now
-    ) -> (reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]) {
+    ) -> (reactions: [RoomAPIClient.RemoteReaction], comments: [RoomAPIClient.RemoteComment]) {
         guard let me = account?.account?.id else { return fetched }
         let recent = { (date: Date) in now.timeIntervalSince(date) < Self.myInteractionGrace }
         var reactions = fetched.reactions
@@ -402,7 +402,7 @@ final class ChallengeStore {
     }
 
     private func uploadMissingClips(
-        in challenge: Challenge, code: String, remote: [CloudKitService.RemoteClip]
+        in challenge: Challenge, code: String, remote: [RoomAPIClient.RemoteClip]
     ) async -> Bool {
         guard effects.allowsCloudRoomManagement, let me = account?.account else { return false }
         let revision = AccountStore.identityRevision
@@ -456,7 +456,7 @@ final class ChallengeStore {
     }
 
     private func pushStaleCaptions(
-        in id: UUID, code: String, remote: [CloudKitService.RemoteClip]
+        in id: UUID, code: String, remote: [RoomAPIClient.RemoteClip]
     ) async {
         guard effects.allowsCloudRoomManagement, let me = account?.account,
             let challenge = challenge(id)
@@ -482,7 +482,7 @@ final class ChallengeStore {
         }
     }
 
-    static func captionsDiffer(local: [Caption], remote: CloudKitService.RemoteClip) -> Bool {
+    static func captionsDiffer(local: [Caption], remote: RoomAPIClient.RemoteClip) -> Bool {
         let theirs = remote.captions
         if local.firstText != theirs.firstText { return true }
         guard remote.captionsJSON != nil else { return false }
@@ -509,7 +509,7 @@ final class ChallengeStore {
     static let sharedRoomSyncWidth = 3
 
     private func mergeInteractions(
-        _ remote: (reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]),
+        _ remote: (reactions: [RoomAPIClient.RemoteReaction], comments: [RoomAPIClient.RemoteComment]),
         into id: UUID
     ) {
         guard let ci = challenges.firstIndex(where: { $0.id == id }) else { return }
@@ -613,13 +613,13 @@ final class ChallengeStore {
         for card in challenge.cards {
             for take in card.moreTakes {
                 names.insert(
-                    CloudKitService.clipRecordName(
+                    RoomAPIClient.clipRecordName(
                         code: code, authorID: authorID, day: card.day, takeID: take.id))
             }
         }
         for clip in roomSync.remoteClips[code] ?? []
         where clip.authorID == authorID
-            && CloudKitService.takeID(
+            && RoomAPIClient.takeID(
                 fromClipRecordName: clip.id, code: code,
                 authorID: authorID, day: clip.day) != nil
         {
@@ -987,8 +987,8 @@ final class ChallengeStore {
         return localClips(in: challenge, presenter: presenter)
     }
 
-    private func takeID(of clip: CloudKitService.RemoteClip, code: String) -> UUID? {
-        CloudKitService.takeID(
+    private func takeID(of clip: RoomAPIClient.RemoteClip, code: String) -> UUID? {
+        RoomAPIClient.takeID(
             fromClipRecordName: clip.id, code: code, authorID: clip.authorID, day: clip.day)
     }
 

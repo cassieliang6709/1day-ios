@@ -3,15 +3,15 @@ import XCTest
 
 @MainActor
 final class MemberProfileSyncTests: XCTestCase {
-    private var writes: [CloudKitService.MemberProfileWrite] = []
+    private var writes: [RoomAPIClient.MemberProfileWrite] = []
     private var writeFails = false
-    private var fetched: [CloudKitService.RemoteMember] = []
+    private var fetched: [RoomAPIClient.RemoteMember] = []
     private var fetchFails = false
     private var titleWrites: [(code: String, title: String, at: Date)] = []
     private var titleWriteFails = false
     private var deleted: Set<String> = []
     private var calls: [String] = []
-    private var myRooms: CloudKitService.MyRooms?
+    private var myRooms: RoomAPIClient.MyRooms?
     private var account: AccountStore!
 
     override func setUp() async throws {
@@ -52,18 +52,18 @@ final class MemberProfileSyncTests: XCTestCase {
             postComment: { _, _, _, _, _, _, _ in },
             deleteComment: { _ in },
             fetchRoom: { code in
-                CloudKitService.RemoteRoom(
+                RoomAPIClient.RemoteRoom(
                     code: code, title: "房间", startDate: .now, ownerID: "owner-1", ownerName: "Leo",
                     mode: .oneDay, clipLength: .tiny, orientation: .portrait,
                     cameraStyle: nil, templateName: nil, momentTitles: nil)
             },
             saveMember: { _, _, _, _ in },
             saveMemberProfile: { [self] write in
-                if writeFails { throw CloudKitService.CKServiceError.networkUnavailable }
+                if writeFails { throw RoomAPIClient.CKServiceError.networkUnavailable }
                 writes.append(write)
             },
             saveRoomTitle: { [self] code, _, _, title, at in
-                if titleWriteFails { throw CloudKitService.CKServiceError.networkUnavailable }
+                if titleWriteFails { throw RoomAPIClient.CKServiceError.networkUnavailable }
                 titleWrites.append((code, title, at))
             },
             myRecordNames: { code, author in
@@ -75,11 +75,11 @@ final class MemberProfileSyncTests: XCTestCase {
             },
             fetchMembers: { [self] _, _ in
                 calls.append("members")
-                if fetchFails { throw CloudKitService.CKServiceError.networkUnavailable }
+                if fetchFails { throw RoomAPIClient.CKServiceError.networkUnavailable }
                 return fetched
             },
             findMyRooms: { [self] _ in
-                guard let myRooms else { throw CloudKitService.CKServiceError.networkUnavailable }
+                guard let myRooms else { throw RoomAPIClient.CKServiceError.networkUnavailable }
                 return myRooms
             })
     }
@@ -288,7 +288,7 @@ final class MemberProfileSyncTests: XCTestCase {
         XCTAssertTrue(RoomFrames.grid(for: 3, landscape: true) == (1, 3))
     }
 
-    private func person(_ id: String) -> CloudKitService.RemoteMember {
+    private func person(_ id: String) -> RoomAPIClient.RemoteMember {
         .init(userID: id, displayName: id, avatarURL: nil, moodKind: nil, moodDay: nil)
     }
 
@@ -299,7 +299,7 @@ final class MemberProfileSyncTests: XCTestCase {
             _ = try await store.joinRoom(code: "ABCDEF")
             XCTFail("a seventh person must not get in")
         } catch {
-            XCTAssertEqual(error as? CloudKitService.CKServiceError, .roomFull)
+            XCTAssertEqual(error as? RoomAPIClient.CKServiceError, .roomFull)
         }
         XCTAssertTrue(store.challenges.isEmpty)
     }
@@ -429,8 +429,8 @@ final class MemberProfileSyncTests: XCTestCase {
         XCTAssertEqual(reopened.roomSync.remoteMembers["AAAAAA"]?.isEmpty, true)
     }
 
-    private func ownedRoom(_ code: String, startedOn start: Date) -> CloudKitService.RemoteRoom {
-        CloudKitService.RemoteRoom(
+    private func ownedRoom(_ code: String, startedOn start: Date) -> RoomAPIClient.RemoteRoom {
+        RoomAPIClient.RemoteRoom(
             code: code, title: "我的房间", startDate: start, ownerID: account.account!.id, ownerName: "Me",
             mode: .oneDay, clipLength: .tiny, orientation: .portrait,
             cameraStyle: nil, templateName: nil, momentTitles: nil)
@@ -522,7 +522,7 @@ final class MemberProfileSyncTests: XCTestCase {
         let store = store(rooms: ["AAAAAA"], profile: nil)
         await store.roomSync.syncMembers(code: "AAAAAA")
         store.roomSync.remoteClips["AAAAAA"] = [
-            CloudKitService.RemoteClip(
+            RoomAPIClient.RemoteClip(
                 id: "x", day: 1, authorID: "leo", authorName: "", recordedAt: .now,
                 localURL: avatar, overlayText: nil)
         ]
@@ -547,7 +547,7 @@ final class MemberProfileSyncTests: XCTestCase {
     }
 
     func testAvatarFileNamesAreSafe() {
-        XCTAssertEqual(CloudKitService.memberAvatarFileName(userID: "001234.abcd/ef"), "avatar_001234_abcd_ef.png")
+        XCTAssertEqual(RoomAPIClient.memberAvatarFileName(userID: "001234.abcd/ef"), "avatar_001234_abcd_ef.png")
     }
 
     func testTheInviteCardCarriesTheInvitersAvatar() {

@@ -58,9 +58,9 @@ final class RoomOfflineTests: XCTestCase {
 
     private func remoteClip(
         code: String = "KPADC7", day: Int, authorID: String, authorName: String
-    ) -> CloudKitService.RemoteClip {
-        CloudKitService.RemoteClip(
-            id: CloudKitService.clipRecordName(code: code, authorID: authorID, day: day),
+    ) -> RoomAPIClient.RemoteClip {
+        RoomAPIClient.RemoteClip(
+            id: RoomAPIClient.clipRecordName(code: code, authorID: authorID, day: day),
             day: day,
             authorID: authorID,
             authorName: authorName,
@@ -85,7 +85,7 @@ final class RoomOfflineTests: XCTestCase {
             do {
                 _ = try await store.joinRoom(code: impossible)
                 XCTFail("‘\(impossible)’ is not a code and should not have joined anything")
-            } catch CloudKitService.CKServiceError.roomNotFound {
+            } catch RoomAPIClient.CKServiceError.roomNotFound {
             } catch {
                 XCTFail("‘\(impossible)’ threw the wrong thing: \(error)")
             }
@@ -205,12 +205,12 @@ final class RoomOfflineTests: XCTestCase {
                 remoteClip(code: code, day: 1, authorID: me.id, authorName: "Me")
             ]
             sync.remoteReactions[code] = [
-                CloudKitService.RemoteReaction(
+                RoomAPIClient.RemoteReaction(
                     day: 1, emoji: "🔥", authorID: "owner-1", authorName: "Leo",
                     targetAuthorID: me.id, createdAt: Date(timeIntervalSince1970: 1))
             ]
             sync.remoteComments[code] = [
-                CloudKitService.RemoteComment(
+                RoomAPIClient.RemoteComment(
                     id: UUID().uuidString, day: 1, text: "nice",
                     authorID: "owner-1", authorName: "Leo",
                     targetAuthorID: me.id, createdAt: Date(timeIntervalSince1970: 1))
@@ -246,17 +246,17 @@ final class RoomOfflineTests: XCTestCase {
     }
 
     func testTheSameClipAlwaysDerivesTheSameRecordName() {
-        let first = CloudKitService.clipRecordName(code: "KPADC7", authorID: "a-1", day: 3)
-        let again = CloudKitService.clipRecordName(code: "KPADC7", authorID: "a-1", day: 3)
+        let first = RoomAPIClient.clipRecordName(code: "KPADC7", authorID: "a-1", day: 3)
+        let again = RoomAPIClient.clipRecordName(code: "KPADC7", authorID: "a-1", day: 3)
         XCTAssertEqual(first, again)
         XCTAssertEqual(first, "KPADC7_a-1_day3")
     }
 
     func testADifferentPersonDayOrRoomIsADifferentRecord() {
-        let mine = CloudKitService.clipRecordName(code: "KPADC7", authorID: "a-1", day: 3)
-        XCTAssertNotEqual(mine, CloudKitService.clipRecordName(code: "KPADC7", authorID: "a-2", day: 3))
-        XCTAssertNotEqual(mine, CloudKitService.clipRecordName(code: "KPADC7", authorID: "a-1", day: 4))
-        XCTAssertNotEqual(mine, CloudKitService.clipRecordName(code: "GPP5RL", authorID: "a-1", day: 3))
+        let mine = RoomAPIClient.clipRecordName(code: "KPADC7", authorID: "a-1", day: 3)
+        XCTAssertNotEqual(mine, RoomAPIClient.clipRecordName(code: "KPADC7", authorID: "a-2", day: 3))
+        XCTAssertNotEqual(mine, RoomAPIClient.clipRecordName(code: "KPADC7", authorID: "a-1", day: 4))
+        XCTAssertNotEqual(mine, RoomAPIClient.clipRecordName(code: "GPP5RL", authorID: "a-1", day: 3))
     }
 
     func testEveryPersonAndMomentLandsOnItsOwnRecord() {
@@ -270,7 +270,7 @@ final class RoomOfflineTests: XCTestCase {
             for author in authors {
                 for day in days {
                     names.insert(
-                        CloudKitService.clipRecordName(
+                        RoomAPIClient.clipRecordName(
                             code: code, authorID: author, day: day))
                     expected += 1
                 }
@@ -283,21 +283,21 @@ final class RoomOfflineTests: XCTestCase {
 
     func testTheSameReactionAlwaysDerivesTheSameRecordName() {
         let name = { (emoji: String) in
-            CloudKitService.reactionRecordName(
+            RoomAPIClient.reactionRecordName(
                 code: "KPADC7", targetAuthorID: "a-1", authorID: "a-2", day: 3, emoji: emoji)
         }
         XCTAssertEqual(name("🔥"), name("🔥"))
         XCTAssertNotEqual(name("🔥"), name("❤️"))
         XCTAssertNotEqual(
             name("🔥"),
-            CloudKitService.reactionRecordName(
+            RoomAPIClient.reactionRecordName(
                 code: "KPADC7", targetAuthorID: "a-2", authorID: "a-1", day: 3, emoji: "🔥"),
             "reacting to somebody is not the same as them reacting to you")
     }
 
     func testAReactionRecordNameIsSomethingCloudKitWillAccept() {
         for emoji in ["🔥", "❤️", "👍🏽", "🎉"] {
-            let name = CloudKitService.reactionRecordName(
+            let name = RoomAPIClient.reactionRecordName(
                 code: "KPADC7", targetAuthorID: "a-1", authorID: "a-2", day: 3, emoji: emoji)
             XCTAssertTrue(
                 name.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "_-.".contains($0)) },

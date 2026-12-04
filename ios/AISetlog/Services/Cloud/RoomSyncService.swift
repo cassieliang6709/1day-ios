@@ -4,10 +4,10 @@ import Observation
 @MainActor
 @Observable
 final class RoomSyncService {
-    var remoteClips: [String: [CloudKitService.RemoteClip]] = [:]
-    var remoteReactions: [String: [CloudKitService.RemoteReaction]] = [:]
-    var remoteComments: [String: [CloudKitService.RemoteComment]] = [:]
-    var remoteMembers: [String: [String: CloudKitService.RemoteMember]] = [:]
+    var remoteClips: [String: [RoomAPIClient.RemoteClip]] = [:]
+    var remoteReactions: [String: [RoomAPIClient.RemoteReaction]] = [:]
+    var remoteComments: [String: [RoomAPIClient.RemoteComment]] = [:]
+    var remoteMembers: [String: [String: RoomAPIClient.RemoteMember]] = [:]
     private(set) var syncing: Set<String> = []
     @ObservationIgnored private var uploading: Set<String> = []
     @ObservationIgnored private var roomGenerations: [String: UUID] = [:]
@@ -72,7 +72,7 @@ final class RoomSyncService {
         if pendingRoomTitles[code] != nil { setPendingRoomTitle(nil, code: code) }
     }
 
-    func syncClips(code: String) async -> [CloudKitService.RemoteClip]? {
+    func syncClips(code: String) async -> [RoomAPIClient.RemoteClip]? {
         let interval = Perf.begin("room-sync")
         defer { interval.end() }
         restoreCachedContent(code: code)
@@ -91,9 +91,9 @@ final class RoomSyncService {
         return await pull.value
     }
 
-    @ObservationIgnored private var clipPulls: [String: Task<[CloudKitService.RemoteClip]?, Never>] = [:]
+    @ObservationIgnored private var clipPulls: [String: Task<[RoomAPIClient.RemoteClip]?, Never>] = [:]
 
-    private func pullClips(code: String, generation: UUID?) async -> [CloudKitService.RemoteClip]? {
+    private func pullClips(code: String, generation: UUID?) async -> [RoomAPIClient.RemoteClip]? {
         let accountID = cacheAccountID()
         syncing.insert(code)
         defer { syncing.remove(code) }
@@ -131,7 +131,7 @@ final class RoomSyncService {
     }
 
     func fetchInteractions(code: String) async -> (
-        reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]
+        reactions: [RoomAPIClient.RemoteReaction], comments: [RoomAPIClient.RemoteComment]
     )? {
         restoreCachedContent(code: code)
         let generation = roomGenerations[code]
@@ -259,11 +259,11 @@ final class RoomSyncService {
         try? RoomContentCache.saveInteractions(saved, in: directory, accountID: accountID)
     }
 
-    func fetchRoom(code: String) async throws -> CloudKitService.RemoteRoom {
+    func fetchRoom(code: String) async throws -> RoomAPIClient.RemoteRoom {
         try await transport.fetchRoom(code)
     }
 
-    func findMyRooms(userID: String) async -> CloudKitService.MyRooms? {
+    func findMyRooms(userID: String) async -> RoomAPIClient.MyRooms? {
         do {
             return try await transport.findMyRooms(userID)
         } catch {
@@ -339,7 +339,7 @@ final class RoomSyncService {
         let fm = FileManager.default
         let members = cached.map { c in
             let avatar = c.avatarFileName.map { dir.appendingPathComponent($0) }
-            return CloudKitService.RemoteMember(
+            return RoomAPIClient.RemoteMember(
                 userID: c.userID, displayName: c.displayName,
                 avatarURL: avatar.flatMap { fm.fileExists(atPath: $0.path) ? $0 : nil },
                 moodKind: c.moodKind, moodDay: c.moodDay,
@@ -348,7 +348,7 @@ final class RoomSyncService {
         remoteMembers[code] = Dictionary(members.map { ($0.userID, $0) }, uniquingKeysWith: { a, _ in a })
     }
 
-    private func saveCachedMembers(_ members: [CloudKitService.RemoteMember], code: String) {
+    private func saveCachedMembers(_ members: [RoomAPIClient.RemoteMember], code: String) {
         let cached = members.map {
             CachedMember(
                 userID: $0.userID, displayName: $0.displayName,
@@ -376,7 +376,7 @@ final class RoomSyncService {
     static let publishedProfilesKey = "memberProfile.published.v1"
 
     @discardableResult
-    func publishProfile(_ write: CloudKitService.MemberProfileWrite, signature: String) async -> Bool {
+    func publishProfile(_ write: RoomAPIClient.MemberProfileWrite, signature: String) async -> Bool {
         guard publishedProfiles[write.code] != signature else { return false }
         let generation = roomGenerations[write.code]
         do {

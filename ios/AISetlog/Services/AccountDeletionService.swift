@@ -20,11 +20,11 @@ final class AccountDeletionService {
         store: ChallengeStore,
         journalURL: URL? = nil,
         cleanRemote: @escaping ([String]) async throws -> Void = { roomCodes in
-            try await CloudKitService.deletePrivateData()
-            for code in roomCodes { try await CloudKitService.anonymizeOwnedRoom(code: code) }
+            try await RoomAPIClient.deletePrivateData()
+            for code in roomCodes { try await RoomAPIClient.anonymizeOwnedRoom(code: code) }
         },
         deleteRecords: @escaping (Set<String>) async throws -> Set<String> = {
-            try await CloudKitService.deleteRecordsConfirmingEachOne($0)
+            try await RoomAPIClient.deleteRecordsConfirmingEachOne($0)
         }
     ) {
         self.store = store
@@ -120,10 +120,10 @@ final class AccountDeletionService {
         var names: Set<String> = []
         for challenge in store.challenges {
             guard let code = challenge.roomCode else { continue }
-            names.insert(CloudKitService.memberRecordName(code: code, authorID: authorID))
+            names.insert(RoomAPIClient.memberRecordName(code: code, authorID: authorID))
             for card in challenge.cards {
                 names.insert(
-                    CloudKitService.clipRecordName(
+                    RoomAPIClient.clipRecordName(
                         code: code, authorID: authorID, day: card.day))
                 for comment in card.comments where comment.authorID == authorID {
                     names.insert(comment.id.uuidString)
@@ -136,7 +136,7 @@ final class AccountDeletionService {
             for reaction in store.roomSync.remoteReactions[code] ?? []
             where reaction.authorID == authorID {
                 names.insert(
-                    CloudKitService.reactionRecordName(
+                    RoomAPIClient.reactionRecordName(
                         code: code, targetAuthorID: reaction.targetAuthorID,
                         authorID: authorID, day: reaction.day, emoji: reaction.emoji))
             }

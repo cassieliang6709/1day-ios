@@ -4,8 +4,8 @@ enum RoomContentCache {
     static let confirmationGrace: TimeInterval = 120
 
     enum ConfirmedChange: Codable {
-        case reaction(CloudKitService.RemoteReaction, on: Bool)
-        case comment(CloudKitService.RemoteComment)
+        case reaction(RoomAPIClient.RemoteReaction, on: Bool)
+        case comment(RoomAPIClient.RemoteComment)
         case deletedComment(id: String, at: Date)
 
         private enum Target: Equatable {
@@ -50,8 +50,8 @@ enum RoomContentCache {
     }
 
     struct Interactions: Codable {
-        var reactions: [CloudKitService.RemoteReaction] = []
-        var comments: [CloudKitService.RemoteComment] = []
+        var reactions: [RoomAPIClient.RemoteReaction] = []
+        var comments: [RoomAPIClient.RemoteComment] = []
         var confirmedChanges: [ConfirmedChange]?
 
         mutating func confirm(_ change: ConfirmedChange, now: Date = .now) {
@@ -92,7 +92,7 @@ enum RoomContentCache {
         let captionsJSON: String?
     }
 
-    static func saveClips(_ clips: [CloudKitService.RemoteClip], in directory: URL, accountID: String?) throws {
+    static func saveClips(_ clips: [RoomAPIClient.RemoteClip], in directory: URL, accountID: String?) throws {
         let records = clips.filter {
             $0.localURL.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL
         }.map {
@@ -104,7 +104,7 @@ enum RoomContentCache {
         try save(records, name: "clips.json", in: directory, accountID: accountID)
     }
 
-    static func loadClips(in directory: URL, accountID: String?) -> [CloudKitService.RemoteClip]? {
+    static func loadClips(in directory: URL, accountID: String?) -> [RoomAPIClient.RemoteClip]? {
         guard let clips: [Clip] = load(name: "clips.json", in: directory, accountID: accountID) else { return nil }
         return clips.compactMap { clip in
             guard !clip.fileName.isEmpty, clip.fileName != ".", clip.fileName != "..",
@@ -112,7 +112,7 @@ enum RoomContentCache {
             else { return nil }
             let url = directory.appendingPathComponent(clip.fileName)
             guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 else { return nil }
-            return CloudKitService.RemoteClip(
+            return RoomAPIClient.RemoteClip(
                 id: clip.id, day: clip.day, authorID: clip.authorID, authorName: clip.authorName,
                 recordedAt: clip.recordedAt, localURL: url, overlayText: clip.overlayText,
                 captionSticker: clip.captionSticker, captionsJSON: clip.captionsJSON)
