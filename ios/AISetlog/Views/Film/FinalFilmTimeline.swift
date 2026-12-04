@@ -6,6 +6,11 @@ struct FinalFilmTimeline: View {
     let filmURL: URL
     let isSaving: Bool
     var isSaved = false
+
+    private var saveLabel: String {
+        if isSaved { return Strings.savedLabel }
+        return isSaving ? Strings.saving : Strings.saveAction
+    }
     let saveMessage: String?
     var onOpenSettings: (() -> Void)?
     let onSave: (URL) -> Void
@@ -177,7 +182,7 @@ struct FinalFilmTimeline: View {
                         } else {
                             Image(systemName: isSaved ? "checkmark.circle.fill" : "square.and.arrow.down")
                         }
-                        Text(isSaved ? Strings.savedLabel : (isSaving ? Strings.saving : Strings.saveAction))
+                        Text(saveLabel)
                             .lineLimit(1)
                     }
                 }

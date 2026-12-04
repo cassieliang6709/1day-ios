@@ -75,7 +75,7 @@ struct DayPickerSheet: View {
                 Text("\(calendar.component(.day, from: day))")
                     .font(OneDay.Font.rounded(.subheadline, weight: .heavy))
                     .monospacedDigit()
-                    .foregroundStyle(isSelected ? OneDay.onBrand : (isToday ? OneDay.brandText : OneDay.ink))
+                    .foregroundStyle(Self.numberColor(isSelected: isSelected, isToday: isToday))
                 ZStack {
                     if let mood = mood(day) {
                         // 固定尺寸：月历格子里的心情小图
@@ -99,5 +99,10 @@ struct DayPickerSheet: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    static func numberColor(isSelected: Bool, isToday: Bool) -> Color {
+        if isSelected { return OneDay.onBrand }
+        return isToday ? OneDay.brandText : OneDay.ink
     }
 }

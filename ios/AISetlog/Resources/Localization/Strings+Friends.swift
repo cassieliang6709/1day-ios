@@ -45,7 +45,7 @@ extension Strings {
     static var copyCode: String { zh ? "复制邀请码" : "Copy code" }
     static var codeCopied: String { zh ? "已复制" : "Copied" }
     static var shareCode: String { zh ? "发给朋友" : "Share" }
-    static func memberCount(_ n: Int) -> String { zh ? "\(n) 人" : (n == 1 ? "1 person" : "\(n) people") }
+    static func memberCount(_ n: Int) -> String { zh ? "\(n) 人" : english(n, one: "1 person", other: "\(n) people") }
     static func inviteCodeLine(_ code: String) -> String { zh ? "邀请码 \(code)" : "Code \(code)" }
 
     static func inviteCardHeadline(inviter: String?) -> String {

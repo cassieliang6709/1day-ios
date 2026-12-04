@@ -234,7 +234,7 @@ enum Strings {
     }
 
     static func momentWord(_ count: Int) -> String {
-        lang == .chinese ? "个瞬间" : (count == 1 ? "moment" : "moments")
+        lang == .chinese ? "个瞬间" : english(count, one: "moment", other: "moments")
     }
 
     static func storyLabel(oneDay: Bool) -> String {
@@ -424,7 +424,7 @@ enum Strings {
     static var libraryToday: String { lang == .chinese ? "今天" : "Today" }
     static var libraryYesterday: String { lang == .chinese ? "昨天" : "Yesterday" }
     static func libraryClipCount(_ n: Int) -> String {
-        lang == .chinese ? "\(n) 段" : (n == 1 ? "1 clip" : "\(n) clips")
+        lang == .chinese ? "\(n) 段" : english(n, one: "1 clip", other: "\(n) clips")
     }
     static var libraryAllDays: String { lang == .chinese ? "看全部日期" : "All dates" }
     static var libraryEmpty: String {

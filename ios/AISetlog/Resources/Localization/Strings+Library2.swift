@@ -15,7 +15,7 @@ extension Strings {
     static var filmReminderTitle: String { zh ? "今天还没拍" : "Nothing filmed today" }
     static var filmReminderBody: String { zh ? "拍几秒，留住今天" : "Film a few seconds of today" }
     static func libraryMakeVlog(count: Int) -> String {
-        zh ? "生成 · \(count) 段" : (count == 1 ? "Make · 1 clip" : "Make · \(count) clips")
+        zh ? "生成 · \(count) 段" : english(count, one: "Make · 1 clip", other: "Make · \(count) clips")
     }
     static var libraryMakeVlogCTA: String { zh ? "生成 vlog" : "Make vlog" }
 
