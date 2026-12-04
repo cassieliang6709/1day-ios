@@ -37,6 +37,7 @@ struct RemotePromptSuggestionService: PromptSuggesting {
     var session: URLSession = .shared
     var endpoint: URL = RemotePromptSuggestionService.defaultEndpoint
     var deviceID: String = DeviceIdentity.installID
+    var sessionToken: () async -> String? = { try? await OneDayAPI.shared.token() }
 
     func suggest(intent: String, count: Int, language: AppLanguage) async throws -> [String] {
         try await suggestStory(intent: intent, count: count, language: language).prompts
@@ -67,6 +68,9 @@ struct RemotePromptSuggestionService: PromptSuggesting {
         request.httpMethod = "POST"
         request.timeoutInterval = Self.timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let token = await sessionToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        }
         request.httpBody = try? JSONEncoder().encode(
             Request(
                 intent: intent,
