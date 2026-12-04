@@ -7,15 +7,15 @@ final class ClipThumbnailCacheTests: XCTestCase {
     private var root: URL!
     private var thumbnailDirectory: URL { root.appendingPathComponent("cache") }
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("thumbnail-tests-\(UUID())")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         try? FileManager.default.removeItem(at: root)
         root = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func source(_ name: String = "clip.mov") throws -> URL {

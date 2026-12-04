@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class StorySuggestionTests: XCTestCase {
     func testOptionalTitleKeepsLegacyAndMalformedTitleCompatible() throws {
         for field in ["", #", "title":null"#, #", "title":42"#, #", "title":"   ""#] {

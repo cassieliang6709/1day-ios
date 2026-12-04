@@ -3,6 +3,7 @@ import XCTest
 @testable import AISetlog
 #endif
 
+@MainActor
 final class RoomChatStateTests: XCTestCase {
     private let scope = RoomChatScope(accountID: "alice", roomCode: "ABCDEF")
 

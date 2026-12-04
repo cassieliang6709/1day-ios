@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class AccountDeletionProgressTests: XCTestCase {
     func testLateWriteMustSettleBeforeDiscoveryAndBeIncludedInCleanup() throws {
         let token = UUID()

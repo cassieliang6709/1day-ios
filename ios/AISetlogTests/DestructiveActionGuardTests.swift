@@ -1,11 +1,12 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class DestructiveActionGuardTests: XCTestCase {
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func inChinese() { UserDefaults.standard.set(AppLanguage.chinese.rawValue, forKey: AppLanguage.storageKey) }

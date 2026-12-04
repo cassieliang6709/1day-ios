@@ -2,6 +2,7 @@ import AVFoundation
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class SharedRoomFilmTests: XCTestCase {
     private let mine = "iPhone 17 Pro Max"
     private let theirs = "1DAY-B"

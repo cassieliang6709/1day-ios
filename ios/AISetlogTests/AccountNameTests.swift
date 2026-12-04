@@ -2,6 +2,7 @@ import XCTest
 import AuthenticationServices
 @testable import AISetlog
 
+@MainActor
 final class AccountNameTests: XCTestCase {
     func testAName() {
         XCTAssertEqual(AccountStore.normalized("Cassie"), "Cassie")

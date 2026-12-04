@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class SevenDayCalendarBoundaryTests: XCTestCase {
     private func calendar(_ zone: String) throws -> Calendar {
         var value = Calendar(identifier: .gregorian)

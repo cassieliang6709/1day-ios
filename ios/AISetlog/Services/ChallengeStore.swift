@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+@MainActor
 @Observable
 final class ChallengeStore {
     var challenges: [Challenge] = [] {
@@ -123,7 +124,6 @@ final class ChallengeStore {
 
     enum IsolationError: Error { case cloudRoomManagementDisabled }
 
-    @MainActor
     @discardableResult
     func createSharedRoom(
         title: String,
@@ -168,7 +168,6 @@ final class ChallengeStore {
 
     static let roomsAccountKey = "rooms.accountID.v1"
 
-    @MainActor
     func reconcileAccountRooms(defaults: UserDefaults = .standard) async {
         roomSync.reconcileCacheAccount()
         guard let me = account?.account else {
@@ -189,7 +188,6 @@ final class ChallengeStore {
         await restoreMyRooms()
     }
 
-    @MainActor
     func restoreMyRooms() async {
         guard effects.allowsCloudRoomManagement, let me = account?.account
         else { return }
@@ -239,7 +237,6 @@ final class ChallengeStore {
             roomCode: room.code, ownerName: room.ownerName, ownerID: room.ownerID)
     }
 
-    @MainActor
     private func adoptMyTakes(_ remote: [CloudKitService.RemoteClip], code: String, into id: UUID) {
         guard let me = account?.account,
             let ci = challenges.firstIndex(where: { $0.id == id })
@@ -258,7 +255,6 @@ final class ChallengeStore {
         }
     }
 
-    @MainActor
     @discardableResult
     func joinRoom(code: String) async throws -> Challenge {
         guard effects.allowsCloudRoomManagement else { throw IsolationError.cloudRoomManagementDisabled }
@@ -307,7 +303,6 @@ final class ChallengeStore {
         return challenge
     }
 
-    @MainActor
     func syncRoom(_ id: UUID) async {
         guard let challenge = challenge(id), let code = challenge.roomCode else { return }
         guard !effects.allowsCloudRoomManagement || account?.isSignedIn == true else {
@@ -360,7 +355,6 @@ final class ChallengeStore {
 
     static let myInteractionGrace = RoomContentCache.confirmationGrace
 
-    @MainActor
     private func keepingMyRecentInteractions(
         _ fetched: (reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]),
         code: String, now: Date = .now
@@ -386,7 +380,6 @@ final class ChallengeStore {
         return (reactions, comments)
     }
 
-    @MainActor
     func renameRoom(_ id: UUID, to title: String) async {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, let index = challenges.firstIndex(where: { $0.id == id }),
@@ -397,7 +390,6 @@ final class ChallengeStore {
         await roomSync.publishRoomTitle(code: code, authorID: me.id, displayName: me.displayName, title: title)
     }
 
-    @MainActor
     private func syncRoomTitle(_ id: UUID, code: String) async {
         if effects.allowsCloudRoomManagement, let me = account?.account {
             await roomSync.publishRoomTitle(code: code, authorID: me.id, displayName: me.displayName)
@@ -409,7 +401,6 @@ final class ChallengeStore {
         challenges[index].title = latest
     }
 
-    @MainActor
     private func uploadMissingClips(
         in challenge: Challenge, code: String, remote: [CloudKitService.RemoteClip]
     ) async -> Bool {
@@ -464,7 +455,6 @@ final class ChallengeStore {
         return uploadedAny
     }
 
-    @MainActor
     private func pushStaleCaptions(
         in id: UUID, code: String, remote: [CloudKitService.RemoteClip]
     ) async {
@@ -500,7 +490,6 @@ final class ChallengeStore {
             || zip(local, theirs).contains { $0.trimmedText != $1.trimmedText || $0.sticker != $1.sticker }
     }
 
-    @MainActor
     func syncSharedRooms() async {
         let ids = challenges.filter(\.isShared).map(\.id)
         Log.sync.info("syncSharedRooms \(ids.count) rooms")
@@ -519,7 +508,6 @@ final class ChallengeStore {
 
     static let sharedRoomSyncWidth = 3
 
-    @MainActor
     private func mergeInteractions(
         _ remote: (reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]),
         into id: UUID
@@ -611,7 +599,6 @@ final class ChallengeStore {
         }
     }
 
-    @MainActor
     func signOut() {
         for challenge in challenges {
             if let code = challenge.roomCode { roomSync.clearRoom(code) }
@@ -641,7 +628,6 @@ final class ChallengeStore {
         return names.sorted()
     }
 
-    @MainActor
     func wipeLocalAccountData() async {
         for challenge in challenges {
             fileStore.deleteClips(challengeID: challenge.id)

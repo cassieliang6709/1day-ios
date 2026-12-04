@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class RoomChatRecordCodecTests: XCTestCase {
     private func message(moment: Int? = nil) -> RoomChatMessage {
         .init(

@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class LocalRoomDemoStorageTests: XCTestCase {
     func testSessionsKeepIndependentMemoryAndFilesWithoutChangingOriginal() throws {
         let a = try LocalRoomDemoStorage()

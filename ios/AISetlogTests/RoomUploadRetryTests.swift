@@ -11,7 +11,7 @@ final class RoomUploadRetryTests: XCTestCase {
     private var store: ChallengeStore!
     private var me: AccountStore.Account!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         try super.setUpWithError()
         dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("RoomUploadRetryTests-\(UUID().uuidString)", isDirectory: true)
@@ -28,7 +28,7 @@ final class RoomUploadRetryTests: XCTestCase {
         me = account.account
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: "account.v1")
         try? FileManager.default.removeItem(at: dir)
         store = nil

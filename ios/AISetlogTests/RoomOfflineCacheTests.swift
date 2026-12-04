@@ -15,7 +15,7 @@ final class RoomOfflineCacheTests: XCTestCase {
         id: UUID(), title: "Friends", startDate: Date(), cards: [DayCard(day: 1)],
         roomCode: "ROOM", ownerName: "Friend", ownerID: "friend")
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         files = OfflineRoomFiles()
         owner = "account-a"
         offline = false
@@ -25,10 +25,10 @@ final class RoomOfflineCacheTests: XCTestCase {
         fetchCount = 0
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         try? FileManager.default.removeItem(at: files.root)
         files = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func transport() -> RoomSyncTransport {

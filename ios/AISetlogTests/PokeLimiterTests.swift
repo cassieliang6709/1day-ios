@@ -1,16 +1,17 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class PokeLimiterTests: XCTestCase {
     private var defaults: UserDefaults!
     private let suite = "PokeLimiterTests"
 
-    override func setUp() {
+    override func setUp() async throws {
         defaults = UserDefaults(suiteName: suite)
         defaults.removePersistentDomain(forName: suite)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         defaults.removePersistentDomain(forName: suite)
     }
 

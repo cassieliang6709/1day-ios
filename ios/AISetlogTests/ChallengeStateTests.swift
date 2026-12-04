@@ -2,15 +2,16 @@ import XCTest
 import AVFoundation
 @testable import AISetlog
 
+@MainActor
 final class ChallengeStateTests: XCTestCase {
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         UserDefaults.standard.set(AppLanguage.english.rawValue, forKey: AppLanguage.storageKey)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
-        super.tearDown()
+        try await super.tearDown()
     }
 
     func testDayCardStatesCoverDoneTodayMissedAndLocked() {

@@ -1,13 +1,14 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class RoomChatTimelineTests: XCTestCase {
     private let myID = "me"
     private let base = Date(timeIntervalSince1970: 2_000_000)
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func message(_ text: String, at minutes: Double, author: String = "ana") -> RoomChatEntry {

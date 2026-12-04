@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class RoomProgressTests: XCTestCase {
     private let me = "me"
 

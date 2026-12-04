@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class StorySuggestionRoundTripTests: XCTestCase {
     func testNewResponseTraversesProtocolAndOldMethodStillReturnsPrompts() async throws {
         let config = URLSessionConfiguration.ephemeral

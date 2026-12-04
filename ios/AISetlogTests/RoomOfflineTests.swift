@@ -8,8 +8,8 @@ final class RoomOfflineTests: XCTestCase {
     private var store: ChallengeStore!
     private var me: AccountStore.Account!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         files = RecordingClipFileStore()
         sync = RoomSyncService(fileStore: files)
         store = ChallengeStore(
@@ -20,13 +20,13 @@ final class RoomOfflineTests: XCTestCase {
         me = account.account
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: "account.v1")
         store = nil
         sync = nil
         files = nil
         me = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func sharedChallenge(

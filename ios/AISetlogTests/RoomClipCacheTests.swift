@@ -1,19 +1,20 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class RoomClipCacheTests: XCTestCase {
     private var dir: URL!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("room-clip-cache-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         try? FileManager.default.removeItem(at: dir)
         dir = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func entry(_ name: String, _ version: String?) -> RoomClipCache.RemoteEntry {

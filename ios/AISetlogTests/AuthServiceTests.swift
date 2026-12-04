@@ -1,21 +1,22 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class AuthServiceTests: XCTestCase {
     private var session: URLSession!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [AuthStubProtocol.self]
         session = URLSession(configuration: config)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         AuthStubProtocol.reset()
         SessionKeychain(service: Self.testService).delete()
         session = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private static let testService = "com.cassie.oneday.session.tests"

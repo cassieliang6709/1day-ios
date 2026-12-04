@@ -4,6 +4,7 @@ import GoogleSignIn
 import UIKit
 import Observation
 
+@MainActor
 @Observable
 final class AccountStore {
     struct Account: Codable {
@@ -25,7 +26,7 @@ final class AccountStore {
     }
     private(set) static var identityRevision: UInt64 = 0
 
-    static var persistedUserID: String? {
+    nonisolated static var persistedUserID: String? {
         guard let data = UserDefaults.standard.data(forKey: key),
             let account = try? JSONDecoder().decode(Account.self, from: data)
         else { return nil }
@@ -134,7 +135,6 @@ final class AccountStore {
 
     static let googlePrefix = "google:"
 
-    @MainActor
     func signInWithGoogle() async throws {
         guard let presenter = Self.topViewController() else { throw SignInError.unexpectedCredential }
         let user = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter).user
@@ -146,7 +146,6 @@ final class AccountStore {
             Account(id: id, displayName: name), .google, identityToken: user.idToken?.tokenString)
     }
 
-    @MainActor
     private static func topViewController() -> UIViewController? {
         let window = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
@@ -157,7 +156,6 @@ final class AccountStore {
         return top
     }
 
-    @MainActor
     private func signIn(_ acct: Account, _ provider: AuthService.Provider, identityToken: String?) async throws {
         guard defaults != nil else {
             persist(acct)
@@ -214,7 +212,6 @@ final class AccountStore {
 
     private var existingAccountRelay: ExistingAccountRelay?
 
-    @MainActor
     func offerExistingAccount() {
         guard !isSignedIn, defaults != nil, existingAccountRelay == nil else { return }
         let request = ASAuthorizationAppleIDProvider().createRequest()

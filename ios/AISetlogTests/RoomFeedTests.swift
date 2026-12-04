@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class RoomFeedTests: XCTestCase {
     private let myID = "me"
 

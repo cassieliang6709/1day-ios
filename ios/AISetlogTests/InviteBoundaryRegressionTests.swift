@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class InviteBoundaryRegressionTests: XCTestCase {
     func testPasteNeverSalvagesPrefixOrSuffixOfMalformedCode() {
         for code in ["KPADC77", "KPADC70", "0KPADC7", "IKPADC7", "KPADC7O", "KPADC7XYZ"] {

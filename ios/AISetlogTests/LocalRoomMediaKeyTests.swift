@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class LocalRoomMediaKeyTests: XCTestCase {
     func testStableIdentityDoesNotReuseReplacedMediaOrCaptionCache() {
         func clip(_ file: String, caption: String? = nil) -> DayClip {

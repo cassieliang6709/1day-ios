@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class LegacyRoomChatRecoveryTests: XCTestCase {
     private let scope = RoomChatScope(accountID: "alice", roomCode: "LOCAL")
 

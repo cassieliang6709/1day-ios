@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class ClipLibraryTests: XCTestCase {
     private let url = URL(fileURLWithPath: "/tmp/x.mov")
     private let me = "me-id"

@@ -1,20 +1,21 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class PromptSuggestionServiceTests: XCTestCase {
     private var session: URLSession!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
         session = URLSession(configuration: config)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         StubURLProtocol.reset()
         session = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func service() -> RemotePromptSuggestionService {

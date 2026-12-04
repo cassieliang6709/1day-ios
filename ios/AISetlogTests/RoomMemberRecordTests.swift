@@ -14,8 +14,8 @@ final class RoomMemberRecordTests: XCTestCase {
     private var memberFails = false
     private var account: AccountStore!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         members = [:]
         memberWrites = 0
         memberFails = false
@@ -23,10 +23,10 @@ final class RoomMemberRecordTests: XCTestCase {
         account.signInAsTester(named: "Guest")
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: "account.v1")
         account = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func room(_ code: String) -> CloudKitService.RemoteRoom {

@@ -7,7 +7,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
     private var files: LifecycleClipFiles!
     private var account: AccountStore!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         files = LifecycleClipFiles(root: directory)
@@ -15,7 +15,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
         account.signInAsTester(named: "First")
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: "account.v1")
         UserDefaults.standard.removeObject(forKey: RoomSyncService.publishedProfilesKey)
         UserDefaults.standard.removeObject(forKey: RoomSyncService.pendingRoomTitlesKey)
@@ -227,6 +227,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 }
 
+@MainActor
 final class NotificationInboxLifecycleTests: XCTestCase {
     func testInspectingARouteDoesNotConsumeItBeforeTheCameraCanLeave() {
         let route = NotificationRecordRoute(challengeID: UUID(), day: 2)

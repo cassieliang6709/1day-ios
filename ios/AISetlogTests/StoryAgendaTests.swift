@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class StoryAgendaTests: XCTestCase {
     private let myID = "me"
     private let friendID = "friend"

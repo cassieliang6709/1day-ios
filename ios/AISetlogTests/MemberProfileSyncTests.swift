@@ -14,8 +14,8 @@ final class MemberProfileSyncTests: XCTestCase {
     private var myRooms: CloudKitService.MyRooms?
     private var account: AccountStore!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         writes = []
         writeFails = false
         fetched = []
@@ -31,12 +31,12 @@ final class MemberProfileSyncTests: XCTestCase {
         account.signInAsTester(named: "Guest")
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.removeObject(forKey: "account.v1")
         UserDefaults.standard.removeObject(forKey: RoomSyncService.publishedProfilesKey)
         UserDefaults.standard.removeObject(forKey: RoomSyncService.pendingRoomTitlesKey)
         account = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func transport() -> RoomSyncTransport {

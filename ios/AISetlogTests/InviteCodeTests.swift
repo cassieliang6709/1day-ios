@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class InviteCodeTests: XCTestCase {
     func testExtractsCodeFromEnglishShareBlurb() {
         let blurb = Strings.shareMessageInvite(title: "A perfect day", code: "KPADC7")

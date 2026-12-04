@@ -1,6 +1,7 @@
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class FilmRenderOutcomeTests: XCTestCase {
     func testAFinishedStitchWithAnOpenScopeShowsTheFilm() {
         XCTAssertEqual(

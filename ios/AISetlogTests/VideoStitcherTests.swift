@@ -2,6 +2,7 @@ import AVFoundation
 import XCTest
 @testable import AISetlog
 
+@MainActor
 final class VideoStitcherTests: XCTestCase {
     func testSequentialStitchExportsPlayableVideo() async throws {
         let clips = try await sampleClips(count: 3)
