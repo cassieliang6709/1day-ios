@@ -38,7 +38,9 @@ final class BackgroundFilmExportTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: output) }
         session.outputURL = output
         session.outputFileType = .mov
-        let operation = Task { try await VideoExportSession.run(session) }
+        // 交给 Task 之后用例不再碰这个 session。
+        nonisolated(unsafe) let exporting = session
+        let operation = Task { try await VideoExportSession.run(exporting) }
         operation.cancel()
         do {
             try await operation.value

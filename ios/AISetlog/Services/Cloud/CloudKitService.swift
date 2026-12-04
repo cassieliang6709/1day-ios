@@ -396,7 +396,7 @@ enum CloudKitService {
     /// so covers show up one by one instead of after the whole room has downloaded.
     static func fetchClips(
         code: String, into cacheDir: URL,
-        onProgress: @escaping @MainActor ([RemoteClip]) -> Void = { _ in }
+        onProgress: @escaping @MainActor @Sendable ([RemoteClip]) -> Void = { _ in }
     ) async throws -> [RemoteClip] {
         try Task.checkCancellation()
         struct Body: Decodable { let clips: [ClipBody] }

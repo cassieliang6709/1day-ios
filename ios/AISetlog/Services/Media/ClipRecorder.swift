@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
-import AVFoundation
+// AVFoundation 的采集对象都只在 sessionQueue 上用，SDK 还没给它们标 Sendable。
+@preconcurrency import AVFoundation
 import Observation
 
 @Observable
@@ -185,7 +186,7 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         }
         if connectionObservers.isEmpty {
             let center = NotificationCenter.default
-            let reapply: (Notification) -> Void = { [weak self] _ in
+            let reapply: @Sendable (Notification) -> Void = { [weak self] _ in
                 Task { @MainActor in self?.applyAngles() }
             }
             connectionObservers = [
@@ -747,7 +748,9 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         }
     }
 
-    func attachSecondaryPreview(_ layer: AVCaptureVideoPreviewLayer) {
+    func attachSecondaryPreview(_ previewLayer: AVCaptureVideoPreviewLayer) {
+        // 交给 sessionQueue 后主线程不再碰这个 layer 的连接，AVFoundation 要求在这条队列上建连接。
+        nonisolated(unsafe) let layer = previewLayer
         Self.sessionQueue.async { [self] in
             secondaryPreviewLayer = layer
             guard let secondaryInput, let port = Self.videoPort(of: secondaryInput),

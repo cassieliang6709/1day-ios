@@ -3,7 +3,7 @@ import Foundation
 struct RoomSyncTransport {
     /// Third argument receives partial lists while videos are still downloading.
     var fetchClips:
-        @MainActor (String, URL, @escaping @MainActor ([CloudKitService.RemoteClip]) -> Void) async throws ->
+        @MainActor (String, URL, @escaping @MainActor @Sendable ([CloudKitService.RemoteClip]) -> Void) async throws ->
             [CloudKitService.RemoteClip]
     var fetchInteractions:
         @MainActor (String) async throws -> (
