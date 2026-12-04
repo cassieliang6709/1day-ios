@@ -100,7 +100,7 @@ struct OneDayAPI {
         }
         Self.logResponse(request, response, started: started, bytes: nil)
         defer { try? FileManager.default.removeItem(at: temp) }
-        try check(response)
+        try check(response, sentWith: request)
         try Task.checkCancellation()
         try FileManager.default.createDirectory(
             at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -128,7 +128,7 @@ struct OneDayAPI {
             throw Failure.unavailable
         }
         Self.logResponse(request, response, started: started, bytes: data.count)
-        try check(response)
+        try check(response, sentWith: request)
         return data
     }
 
@@ -158,12 +158,16 @@ struct OneDayAPI {
         )
     }
 
-    private func check(_ response: URLResponse) throws {
+    private func check(_ response: URLResponse, sentWith request: URLRequest) throws {
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw Failure.unavailable }
         switch status {
         case 200..<300: return
         case 401:
-            if fixedSession == nil, keychain.service == SessionKeychain.standard.service {
+            // A slow request can come back 401 after the person has already signed in again;
+            // only the session that request carried may be thrown away.
+            let sentToken = request.value(forHTTPHeaderField: "authorization")
+            let currentToken = keychain.load().map { "Bearer \($0.token)" }
+            if fixedSession == nil, keychain.service == SessionKeychain.standard.service, sentToken == currentToken {
                 keychain.delete()
                 DispatchQueue.main.async {
                     NotificationCenter.default.post(name: .oneDaySessionEnded, object: nil)
