@@ -20,6 +20,8 @@ final class SpeechDictation {
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
     @ObservationIgnored private var tapInstalled = false
+    @ObservationIgnored private var categoryBeforeDictation:
+        (category: AVAudioSession.Category, mode: AVAudioSession.Mode, options: AVAudioSession.CategoryOptions)?
     @ObservationIgnored private var generation = 0
 
     var isListening: Bool { status == .listening }
@@ -65,12 +67,21 @@ final class SpeechDictation {
         task?.finish()
         request = nil
         task = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        let session = AVAudioSession.sharedInstance()
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        // `.record` silences playback, so put back whatever the app was using before dictation started.
+        if let previous = categoryBeforeDictation {
+            try? session.setCategory(previous.category, mode: previous.mode, options: previous.options)
+            categoryBeforeDictation = nil
+        }
         if status == .listening { status = .idle }
     }
 
     private func begin(with recognizer: SFSpeechRecognizer) throws {
         let session = AVAudioSession.sharedInstance()
+        if categoryBeforeDictation == nil {
+            categoryBeforeDictation = (session.category, session.mode, session.categoryOptions)
+        }
         try session.setCategory(.record, mode: .measurement, options: .duckOthers)
         try session.setActive(true, options: .notifyOthersOnDeactivation)
 
