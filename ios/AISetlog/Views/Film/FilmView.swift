@@ -78,7 +78,7 @@ struct FilmView: View {
                     isSaving: isSaving,
                     isSaved: isSaved,
                     saveMessage: saveMessage,
-                    onOpenSettings: photosDenied ? openSystemSettings : nil,
+                    onOpenSettings: photosDenied ? { openSystemSettings() } : nil,
                     onSave: { url in Task { await saveToPhotos(url) } },
                     onAdjust: { showAdjust = true },
                     people: people,

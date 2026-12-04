@@ -8,6 +8,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.9"
+    SWIFT_STRICT_CONCURRENCY: complete
 packages:
   GoogleSignIn:
     url: https://github.com/google/GoogleSignIn-iOS
