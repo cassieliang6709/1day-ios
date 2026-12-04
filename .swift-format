@@ -59,7 +59,7 @@
     "OmitExplicitReturns": false,
     "OneCasePerLine": true,
     "OneVariableDeclarationPerLine": true,
-    "OnlyOneTrailingClosureArgument": true,
+    "OnlyOneTrailingClosureArgument": false,
     "OrderedImports": false,
     "ReplaceForEachWithForLoop": true,
     "ReturnVoidInsteadOfEmptyTuple": false,

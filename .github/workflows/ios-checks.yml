@@ -19,6 +19,8 @@ jobs:
             echo "::error::Models layer references Strings — move display text to ChallengePresenter"
             exit 1
           fi
+      - name: Keep Swift files under 400 lines
+        run: ./scripts/check-file-length.sh
 
   unit:
     name: Build and unit tests
@@ -29,6 +31,11 @@ jobs:
         id: setup
         with:
           lane: unit
+      - name: Lint with swift-format
+        working-directory: ios
+        run: |
+          git ls-files 'AISetlog*' 'Capture*' 'LockedCapture' | grep '\.swift$' \
+            | xargs -n 30 xcrun swift-format lint --strict --configuration ../.swift-format
       - name: Run unit tests
         working-directory: ios
         run: |
