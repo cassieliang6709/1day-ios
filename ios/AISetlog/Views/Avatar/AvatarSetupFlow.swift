@@ -330,7 +330,7 @@ struct AvatarSetupFlow: View {
 
     /// 抠图很快，白边动画至少放这么久，不让人干等
     static let minimumDrawSeconds: Double = 3
-    static let frames = 12
+    nonisolated static let frames = 12
 
     private func start(with image: UIImage) {
         guard let cg = AvatarComposer.upright(image) else {

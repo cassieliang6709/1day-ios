@@ -10,14 +10,15 @@ final class RoomDemoPlaybackSurface: UIView {
     private var looper: AVPlayerLooper?
     private var statusObservation: NSKeyValueObservation?
     private var itemObservation: NSKeyValueObservation?
-    private var timeObserver: Any?
+    // deinit 不在主线程上，要读这三个属性做清理；那时已经没有别的引用。
+    nonisolated(unsafe) private var timeObserver: Any?
     private var output: AVPlayerItemVideoOutput?
     private weak var outputItem: AVPlayerItem?
     private var orientationTask: Task<Void, Never>?
     private var imageTransform = CGAffineTransform.identity
     private var orientationReady = false
-    private var timeout: Timer?
-    private var notifications: [NSObjectProtocol] = []
+    nonisolated(unsafe) private var timeout: Timer?
+    nonisolated(unsafe) private var notifications: [NSObjectProtocol] = []
     private let status = UILabel()
     private let retry = UIButton(type: .system)
     private let picture = UIImageView()
@@ -58,21 +59,24 @@ final class RoomDemoPlaybackSurface: UIView {
             self?.orientationReady = true
         }
         statusObservation = queue.observe(\.currentItem, options: [.new]) { [weak self] _, _ in
-            DispatchQueue.main.async { self?.observeCurrentItem() }
+            guard let self else { return }
+            Task { @MainActor in self.observeCurrentItem() }
         }
         timeObserver = queue.addPeriodicTimeObserver(
             forInterval: CMTime(value: 1, timescale: 15), queue: .main
-        ) { [weak self] time in self?.presentFrame(at: time) }
+        ) { [weak self] time in MainActor.assumeIsolated { self?.presentFrame(at: time) } }
         notifications.append(
             NotificationCenter.default.addObserver(
                 forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
-            ) { [weak self] _ in self?.queue.pause() })
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.queue.pause() } })
         notifications.append(
             NotificationCenter.default.addObserver(
                 forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
             ) { [weak self] _ in
-                guard let self, !self.stopped, self.window != nil else { return }
-                self.queue.play()
+                MainActor.assumeIsolated {
+                    guard let self, !self.stopped, self.window != nil else { return }
+                    self.queue.play()
+                }
             })
         restart()
     }
@@ -107,8 +111,10 @@ final class RoomDemoPlaybackSurface: UIView {
         observeCurrentItem()
         if window != nil { queue.play() }
         timeout = Timer.scheduledTimer(withTimeInterval: 12, repeats: false) { [weak self] _ in
-            guard let self, self.renderedFrameCount == 0 else { return }
-            self.showFailure(nil)
+            MainActor.assumeIsolated {
+                guard let self, self.renderedFrameCount == 0 else { return }
+                self.showFailure(nil)
+            }
         }
     }
 
@@ -128,8 +134,9 @@ final class RoomDemoPlaybackSurface: UIView {
         output = next
         outputItem = item
         itemObservation = item.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
-            guard item.status == .failed else { return }
-            DispatchQueue.main.async { self?.showFailure(item.error as NSError?) }
+            guard item.status == .failed, let self else { return }
+            let error = item.error as NSError?
+            Task { @MainActor in self.showFailure(error) }
         }
     }
 

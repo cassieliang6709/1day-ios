@@ -1,4 +1,5 @@
 import AVFoundation
+import ExtensionKit
 import LockedCameraCapture
 import SwiftUI
 import UniformTypeIdentifiers

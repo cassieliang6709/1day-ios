@@ -14,7 +14,7 @@ final class AccountStore {
         var name: String? { displayName.isEmpty ? nil : displayName }
     }
 
-    private static let key = "account.v1"
+    nonisolated private static let key = "account.v1"
 
     private static let manufacturedNames: Set<String> = ["朋友", "Friend"]
 
@@ -65,7 +65,7 @@ final class AccountStore {
         sessionObserver = NotificationCenter.default.addObserver(
             forName: .oneDaySessionEnded, object: nil, queue: .main
         ) { [weak self] _ in
-            self?.hasSession = false
+            MainActor.assumeIsolated { self?.hasSession = false }
         }
     }
 
@@ -79,7 +79,8 @@ final class AccountStore {
         if let sessionObserver { NotificationCenter.default.removeObserver(sessionObserver) }
     }
 
-    @ObservationIgnored private var sessionObserver: NSObjectProtocol?
+    // 只在 init 里写一次，deinit 里读；deinit 不在主线程上。
+    @ObservationIgnored nonisolated(unsafe) private var sessionObserver: NSObjectProtocol?
 
     private func revalidate(_ userID: String) {
         #if DEBUG
@@ -92,7 +93,7 @@ final class AccountStore {
         }
     }
 
-    static func signsOut(on state: ASAuthorizationAppleIDProvider.CredentialState) -> Bool {
+    nonisolated static func signsOut(on state: ASAuthorizationAppleIDProvider.CredentialState) -> Bool {
         state == .revoked
     }
 

@@ -2,6 +2,7 @@ import SwiftUI
 import AVKit
 import Observation
 
+@MainActor
 @Observable
 final class VlogPlayback {
     let player: AVPlayer
@@ -10,7 +11,8 @@ final class VlogPlayback {
     var duration: Double = 0
     var isScrubbing = false
 
-    private var timeObserver: Any?
+    // deinit 不在主线程上，要读它解除观察；那时已经没有别的引用。
+    @ObservationIgnored nonisolated(unsafe) private var timeObserver: Any?
 
     init(url: URL) {
         player = AVPlayer(url: url)
@@ -26,12 +28,14 @@ final class VlogPlayback {
             forInterval: CMTime(seconds: 0.05, preferredTimescale: 600),
             queue: .main
         ) { [weak self] time in
-            guard let self, !isScrubbing else { return }
-            current = time.seconds
-            if let itemDuration = player.currentItem?.duration.seconds,
-                itemDuration.isFinite, itemDuration > 0
-            {
-                duration = itemDuration
+            MainActor.assumeIsolated {
+                guard let self, !self.isScrubbing else { return }
+                self.current = time.seconds
+                if let itemDuration = self.player.currentItem?.duration.seconds,
+                    itemDuration.isFinite, itemDuration > 0
+                {
+                    self.duration = itemDuration
+                }
             }
         }
 
@@ -40,9 +44,11 @@ final class VlogPlayback {
             object: player.currentItem,
             queue: .main
         ) { [weak self] _ in
-            guard let self else { return }
-            isPlaying = false
-            current = duration
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.isPlaying = false
+                self.current = self.duration
+            }
         }
     }
 

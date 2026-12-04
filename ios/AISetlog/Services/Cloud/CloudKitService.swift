@@ -39,6 +39,7 @@ enum CloudKitService {
         }
     }
 
+    @discardableResult
     private static func mapped<T>(_ fallback: CKServiceError, _ body: () async throws -> T) async throws -> T {
         do {
             return try await body()

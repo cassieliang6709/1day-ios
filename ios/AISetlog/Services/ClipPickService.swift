@@ -28,7 +28,7 @@ struct RemoteClipPicker: Sendable {
     var session: URLSession = .shared
     var endpoint: URL = RemoteClipPicker.defaultEndpoint
     var deviceID: String = DeviceIdentity.installID
-    var sessionToken: () async -> String? = { try? await OneDayAPI.shared.token() }
+    var sessionToken: @Sendable () async -> String? = { try? await OneDayAPI.shared.token() }
 
     func pick(_ clips: [ClipPickInput], targetSeconds: Int, language: AppLanguage) async throws -> ClipPick {
         var request = URLRequest(url: endpoint)

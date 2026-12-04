@@ -7,15 +7,16 @@ actor ClipThumbnailCache {
         .appendingPathComponent("ClipThumbnails", isDirectory: true)
     static let shared = ClipThumbnailCache()
     private static let storageLock = NSLock()
-    private static var epochs: [Scope: UUID] = [:]
-    private let generate: (URL) async -> UIImage?
+    // 只在 storageLock.withLock 里读写。
+    nonisolated(unsafe) private static var epochs: [Scope: UUID] = [:]
+    private let generate: @Sendable (URL) async -> UIImage?
     private let limit: Int
     private nonisolated let directory: URL
     private var pending: [Request: Task<UIImage?, Never>] = [:]
 
     init(
         directory: URL = ClipThumbnailCache.defaultDirectory, limit: Int = 128,
-        generate: @escaping (URL) async -> UIImage? = ClipThumbnailCache.generateImage
+        generate: @escaping @Sendable (URL) async -> UIImage? = ClipThumbnailCache.generateImage
     ) {
         self.limit = max(1, limit)
         self.generate = generate
@@ -128,7 +129,7 @@ actor ClipThumbnailCache {
         for file in kept.dropFirst(limit - 1) { try? manager.removeItem(at: file) }
     }
 
-    private static func generateImage(_ url: URL) async -> UIImage? {
+    @Sendable private static func generateImage(_ url: URL) async -> UIImage? {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 600, height: 600)
