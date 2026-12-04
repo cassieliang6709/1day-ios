@@ -30,33 +30,21 @@ final class DiskClipFileStore: ClipFileStore {
 
     @discardableResult
     func storeClip(from tempURL: URL, day: Int, challengeID: UUID) -> String? {
-        let dir = clipsDirectory(for: challengeID)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        for ext in ["mov", "mp4"] {
-            try? FileManager.default.removeItem(at: dir.appendingPathComponent("day\(day).\(ext)"))
-        }
-        let dest = dir.appendingPathComponent("day\(day).\(tempURL.pathExtension)")
-        do {
-            try FileManager.default.copyItem(at: tempURL, to: dest)
-            return dest.lastPathComponent
-        } catch {
-            return nil
-        }
+        install(tempURL, as: "day\(day)", in: clipsDirectory(for: challengeID))
     }
 
     @discardableResult
     func storeExtraTake(from tempURL: URL, day: Int, takeID: UUID, challengeID: UUID) -> String? {
-        let dir = clipsDirectory(for: challengeID)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        for ext in ["mov", "mp4"] {
-            try? FileManager.default.removeItem(
-                at: dir.appendingPathComponent("day\(day)_\(takeID.uuidString).\(ext)"))
-        }
-        let dest = dir.appendingPathComponent(
-            "day\(day)_\(takeID.uuidString).\(tempURL.pathExtension)")
+        install(tempURL, as: "day\(day)_\(takeID.uuidString)", in: clipsDirectory(for: challengeID))
+    }
+
+    // The old take stays on disk until the new one is in place, so a failed copy never empties the day.
+    private func install(_ tempURL: URL, as baseName: String, in directory: URL) -> String? {
+        let destination = directory.appendingPathComponent("\(baseName).\(tempURL.pathExtension)")
+        let otherExtensions = ["mov", "mp4"].map { directory.appendingPathComponent("\(baseName).\($0)") }
         do {
-            try FileManager.default.copyItem(at: tempURL, to: dest)
-            return dest.lastPathComponent
+            try AtomicFile.install(copyOf: tempURL, at: destination, removingAfterSuccess: otherExtensions)
+            return destination.lastPathComponent
         } catch {
             return nil
         }

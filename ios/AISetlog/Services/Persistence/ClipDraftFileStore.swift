@@ -26,9 +26,7 @@ final class DiskClipDraftFileStore: ClipDraftFileStore {
         let name = "\(draftID.uuidString).\(tempURL.pathExtension)"
         let dest = dir.appendingPathComponent(name)
         do {
-            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            try? FileManager.default.removeItem(at: dest)
-            try FileManager.default.copyItem(at: tempURL, to: dest)
+            try AtomicFile.install(copyOf: tempURL, at: dest)
         } catch {
             throw ClipDraftFileStoreError.copyFailed(error.localizedDescription)
         }
