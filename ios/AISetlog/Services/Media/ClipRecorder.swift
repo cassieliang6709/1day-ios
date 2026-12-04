@@ -42,7 +42,7 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         }
     }
     var secondaryConnections: [AVCaptureConnection] = []
-    var secondaryPreviewLayer: AVCaptureVideoPreviewLayer?
+    weak var secondaryPreviewLayer: AVCaptureVideoPreviewLayer?
 
     var isDualCamera = false
     var isSwapped = false
