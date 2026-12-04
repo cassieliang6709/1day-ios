@@ -80,4 +80,36 @@ final class LockedCaptureImporterTests: XCTestCase {
         try await LockedCaptureImporter.importDirectory(directory, into: store, receipts: defaults)
         XCTAssertEqual(store.count, 1)
     }
+
+    func testCorruptHandoffNoLongerBlocksTheGoodOnes() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let suite = "LockedCaptureImporterTests.\(UUID())"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = ClipDraftStore(repository: UserDefaultsClipDraftRepository(defaults: defaults))
+
+        let broken = LockedCaptureManifest(id: UUID(), recordedAt: .now, landscape: false)
+        try Data([0, 1, 2]).write(to: directory.appendingPathComponent(broken.movieName))
+        try JSONEncoder().encode(broken).write(to: directory.appendingPathComponent(broken.manifestName))
+
+        let good = LockedCaptureManifest(id: UUID(), recordedAt: .now, landscape: false)
+        let generated = await ClipFixtureFactory.makeClip(index: 1)
+        let source = try XCTUnwrap(generated)
+        defer { try? FileManager.default.removeItem(at: source) }
+        try FileManager.default.copyItem(at: source, to: directory.appendingPathComponent(good.movieName))
+        try JSONEncoder().encode(good).write(to: directory.appendingPathComponent(good.manifestName))
+
+        do {
+            try await LockedCaptureImporter.importDirectory(directory, into: store, receipts: defaults)
+            XCTFail("A corrupt handoff should still be reported so it is kept for a retry")
+        } catch {
+            XCTAssertEqual(store.drafts.map(\.id), [good.id])
+            XCTAssertEqual(defaults.stringArray(forKey: "capture.importedIDs.v1"), [good.id.uuidString])
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: directory.appendingPathComponent(broken.movieName).path))
+        }
+        if let draft = store.drafts.first { store.remove(draft) }
+    }
 }
