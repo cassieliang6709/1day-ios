@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class LocalRoomImportConcurrencyTests: XCTestCase {
-    private final class Gate {
+    @MainActor private final class Gate {
         var continuation: CheckedContinuation<URL, Never>?
         func prepare(_ input: URL) async -> URL {
             await withCheckedContinuation { continuation = $0 }

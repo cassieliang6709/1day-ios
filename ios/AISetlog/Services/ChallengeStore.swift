@@ -497,11 +497,11 @@ final class ChallengeStore {
         await withTaskGroup(of: Void.self) { group in
             for _ in 0..<Self.sharedRoomSyncWidth {
                 guard let id = pending.next() else { break }
-                group.addTask { @MainActor in await self.syncRoom(id) }
+                group.addTask { await self.syncRoom(id) }
             }
             while await group.next() != nil {
                 guard let id = pending.next() else { continue }
-                group.addTask { @MainActor in await self.syncRoom(id) }
+                group.addTask { await self.syncRoom(id) }
             }
         }
     }

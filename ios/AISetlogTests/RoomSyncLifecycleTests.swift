@@ -240,7 +240,7 @@ final class NotificationInboxLifecycleTests: XCTestCase {
 }
 
 @MainActor
-private final class HeldResponse<Value> {
+private final class HeldResponse<Value: Sendable> {
     let started = XCTestExpectation(description: "Request reached the remote boundary")
     private var continuation: CheckedContinuation<Value, Never>?
 

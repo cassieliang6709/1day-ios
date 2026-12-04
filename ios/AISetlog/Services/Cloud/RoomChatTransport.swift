@@ -1,5 +1,6 @@
 import Foundation
 
+@MainActor
 protocol RoomChatTransport {
     func fetch(roomCode: String) async throws -> [RoomChatMessage]
     func send(_ message: RoomChatMessage) async throws

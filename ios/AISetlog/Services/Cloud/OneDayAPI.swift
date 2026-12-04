@@ -10,7 +10,8 @@ struct OneDayAPI {
         case badResponse(Int)
     }
 
-    static var shared = OneDayAPI()
+    // 生产代码只读；只有测试在用例开始前替换它，再在结束时换回去。
+    nonisolated(unsafe) static var shared = OneDayAPI()
 
     var baseURL: URL = AuthService.defaultBaseURL
     var session: URLSession = .shared

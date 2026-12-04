@@ -360,7 +360,8 @@ final class RoomOfflineCacheTests: XCTestCase {
 }
 
 private final class OfflineClipProtocol: URLProtocol {
-    static var payload = Data()
+    // 每个用例开始前写一次，之后 URLProtocol 只读。
+    nonisolated(unsafe) static var payload = Data()
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {

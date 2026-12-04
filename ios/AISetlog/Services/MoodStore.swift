@@ -44,6 +44,7 @@ enum MoodDay {
     }
 }
 
+@MainActor
 protocol MoodSyncing {
     func push(_ entries: [MoodEntry]) async throws
     func fetchChanges() async throws -> [MoodEntry]
@@ -245,7 +246,7 @@ final class MoodStore {
             .appendingPathComponent("moods.json")
     }
 
-    nonisolated static var defaultSync: MoodSyncing? {
+    static var defaultSync: MoodSyncing? {
         let env = ProcessInfo.processInfo.environment
         if env["XCTestConfigurationFilePath"] != nil { return nil }
         if env["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return nil }

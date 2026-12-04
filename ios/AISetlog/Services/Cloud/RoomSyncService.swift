@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 
+@MainActor
 @Observable
 final class RoomSyncService {
     var remoteClips: [String: [CloudKitService.RemoteClip]] = [:]
@@ -71,7 +72,6 @@ final class RoomSyncService {
         if pendingRoomTitles[code] != nil { setPendingRoomTitle(nil, code: code) }
     }
 
-    @MainActor
     func syncClips(code: String) async -> [CloudKitService.RemoteClip]? {
         let interval = Perf.begin("room-sync")
         defer { interval.end() }
@@ -93,7 +93,6 @@ final class RoomSyncService {
 
     @ObservationIgnored private var clipPulls: [String: Task<[CloudKitService.RemoteClip]?, Never>] = [:]
 
-    @MainActor
     private func pullClips(code: String, generation: UUID?) async -> [CloudKitService.RemoteClip]? {
         let accountID = cacheAccountID()
         syncing.insert(code)
@@ -131,7 +130,6 @@ final class RoomSyncService {
         }
     }
 
-    @MainActor
     func fetchInteractions(code: String) async -> (
         reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]
     )? {
@@ -150,7 +148,6 @@ final class RoomSyncService {
         return (merged.reactions, merged.comments)
     }
 
-    @MainActor
     func uploadClip(
         code: String, day: Int, authorID: String, authorName: String,
         fileURL: URL, overlayText: String?, recordedAt: Date,
@@ -162,7 +159,6 @@ final class RoomSyncService {
             takeID: takeID)
     }
 
-    @MainActor
     func uploadClip(
         code: String, day: Int, authorID: String, authorName: String,
         fileURL: URL, captions: [Caption], recordedAt: Date,
@@ -186,7 +182,6 @@ final class RoomSyncService {
         }
     }
 
-    @MainActor
     func updateClipCaption(
         code: String, day: Int, authorID: String, overlayText: String?, takeID: UUID? = nil
     ) async {
@@ -195,7 +190,6 @@ final class RoomSyncService {
             takeID: takeID)
     }
 
-    @MainActor
     func updateClipCaption(
         code: String, day: Int, authorID: String, captions: [Caption], takeID: UUID? = nil
     ) async {
@@ -206,7 +200,6 @@ final class RoomSyncService {
         }
     }
 
-    @MainActor
     func setReaction(
         code: String, day: Int, authorID: String, authorName: String,
         targetAuthorID: String, emoji: String, on: Bool
@@ -226,7 +219,6 @@ final class RoomSyncService {
         } catch { return }
     }
 
-    @MainActor
     func postComment(
         code: String, day: Int, id: String, text: String,
         authorID: String, authorName: String, targetAuthorID: String
@@ -246,7 +238,6 @@ final class RoomSyncService {
         } catch { return }
     }
 
-    @MainActor
     func deleteComment(id: String, code: String) async {
         reconcileCacheAccount()
         let generation = roomGenerations[code]
@@ -268,12 +259,10 @@ final class RoomSyncService {
         try? RoomContentCache.saveInteractions(saved, in: directory, accountID: accountID)
     }
 
-    @MainActor
     func fetchRoom(code: String) async throws -> CloudKitService.RemoteRoom {
         try await transport.fetchRoom(code)
     }
 
-    @MainActor
     func findMyRooms(userID: String) async -> CloudKitService.MyRooms? {
         do {
             return try await transport.findMyRooms(userID)
@@ -283,7 +272,6 @@ final class RoomSyncService {
         }
     }
 
-    @MainActor
     func recordMembership(code: String, authorID: String, displayName: String, joinedAt: Date = .now) async {
         do {
             try await transport.saveMember(code, authorID, displayName, joinedAt)
@@ -292,7 +280,6 @@ final class RoomSyncService {
         }
     }
 
-    @MainActor
     func syncMembers(code: String) async {
         let generation = roomGenerations[code]
         while let running = memberPulls[code] {
@@ -310,7 +297,6 @@ final class RoomSyncService {
 
     @ObservationIgnored private var memberPulls: [String: Task<Void, Never>] = [:]
 
-    @MainActor
     private func pullMembers(code: String, generation: UUID?) async {
         do {
             let members = try await transport.fetchMembers(code, membersDir(code))
@@ -375,7 +361,6 @@ final class RoomSyncService {
         try? data.write(to: cachedMembersFile(code), options: .atomic)
     }
 
-    @MainActor
     func peopleInRoom(code: String, ownerID: String) async -> Set<String>? {
         guard
             let members = try? await transport.fetchMembers(
@@ -390,7 +375,6 @@ final class RoomSyncService {
         UserDefaults.standard.dictionary(forKey: RoomSyncService.publishedProfilesKey) as? [String: String] ?? [:]
     static let publishedProfilesKey = "memberProfile.published.v1"
 
-    @MainActor
     @discardableResult
     func publishProfile(_ write: CloudKitService.MemberProfileWrite, signature: String) async -> Bool {
         guard publishedProfiles[write.code] != signature else { return false }
@@ -416,7 +400,6 @@ final class RoomSyncService {
         UserDefaults.standard.set(publishedProfiles, forKey: Self.publishedProfilesKey)
     }
 
-    @MainActor
     @discardableResult
     func leaveRemotely(code: String, authorID: String) async -> Bool {
         do {
@@ -442,7 +425,6 @@ final class RoomSyncService {
     }()
     static let pendingRoomTitlesKey = "roomTitle.pending.v1"
 
-    @MainActor
     func publishRoomTitle(code: String, authorID: String, displayName: String, title: String? = nil, at: Date = .now)
         async
     {
