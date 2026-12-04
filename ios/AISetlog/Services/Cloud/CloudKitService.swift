@@ -600,30 +600,8 @@ enum CloudKitService {
         return Set(names).union([memberRecordName(code: code, authorID: authorID)])
     }
 
-    static func deleteMyRoomData(
-        authorID: String,
-        clips: [(code: String, day: Int)],
-        reactions: [(code: String, targetAuthorID: String, day: Int, emoji: String)],
-        commentIDs: [String],
-        roomCodes: [String],
-        otherRecordNames: [String] = []
-    ) async throws {
-        var names = Set(otherRecordNames)
-        for clip in clips {
-            names.insert(clipRecordName(code: clip.code, authorID: authorID, day: clip.day))
-        }
-        for reaction in reactions {
-            names.insert(
-                reactionRecordName(
-                    code: reaction.code, targetAuthorID: reaction.targetAuthorID,
-                    authorID: authorID, day: reaction.day, emoji: reaction.emoji))
-        }
-        names.formUnion(commentIDs)
-        _ = try? await deleteRecordsConfirmingEachOne(names)
-
-        for code in roomCodes {
-            _ = try? await anonymizeOwnedRoom(code: code)
-        }
+    static func deletePrivateData() async throws {
+        try await api.send("DELETE", ["me", "private"])
     }
 
     static func anonymizeOwnedRoom(code: String) async throws {

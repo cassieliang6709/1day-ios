@@ -44,7 +44,13 @@ final class LocalRoomStoreTests: XCTestCase {
             _ = try await store.joinRoom(code: "KPADC7")
             XCTFail("must reject")
         } catch ChallengeStore.IsolationError.cloudRoomManagementDisabled {}
-        await store.deleteAccountAndAllData()
+        let journal = FileManager.default.temporaryDirectory.appendingPathComponent("deletion-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: journal) }
+        let deleted = await AccountDeletionService(
+            store: store, journalURL: journal, cleanRemote: { _ in XCTFail("a preview must not touch the server") },
+            deleteRecords: { _ in [] }
+        ).run()
+        XCTAssertFalse(deleted)
         XCTAssertEqual(store.challenges.map(\.id), [story.id])
         XCTAssertEqual(files.loadChallenges().map(\.id), [story.id])
         XCTAssertTrue(identity.isSignedIn)

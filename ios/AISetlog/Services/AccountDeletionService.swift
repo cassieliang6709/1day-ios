@@ -14,10 +14,15 @@ final class AccountDeletionService {
     private let store: ChallengeStore
     private let journalURL: URL
     private let deleteRecords: (Set<String>) async throws -> Set<String>
+    private let cleanRemote: ([String]) async throws -> Void
 
     init(
         store: ChallengeStore,
         journalURL: URL? = nil,
+        cleanRemote: @escaping ([String]) async throws -> Void = { roomCodes in
+            try await CloudKitService.deletePrivateData()
+            for code in roomCodes { try await CloudKitService.anonymizeOwnedRoom(code: code) }
+        },
         deleteRecords: @escaping (Set<String>) async throws -> Set<String> = {
             try await CloudKitService.deleteRecordsConfirmingEachOne($0)
         }
@@ -29,6 +34,7 @@ final class AccountDeletionService {
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("account-deletion.json")
         self.deleteRecords = deleteRecords
+        self.cleanRemote = cleanRemote
     }
 
     @discardableResult
@@ -62,7 +68,12 @@ final class AccountDeletionService {
                     save: { try journal.save($0) },
                     discover: { _, cursor in Self.page(of: inventory, after: cursor) },
                     delete: { [deleteRecords] _, batch in try await deleteRecords(batch) },
-                    cleanLocal: { [store] _ in await store.wipeLocalAccountData() }))
+                    cleanLocal: { [store, cleanRemote] _ in
+                        // Moods, push devices and the owner name on rooms live outside the record inventory;
+                        // if removing them fails the device keeps everything so the deletion can be retried.
+                        try await cleanRemote(store.challenges.compactMap(\.roomCode))
+                        await store.wipeLocalAccountData()
+                    }))
         } catch {
             state = .failed("journal")
             return false

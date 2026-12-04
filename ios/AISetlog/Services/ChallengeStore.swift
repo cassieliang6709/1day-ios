@@ -617,50 +617,6 @@ final class ChallengeStore {
         account?.signOut()
     }
 
-    @MainActor
-    func deleteAccountAndAllData() async {
-        guard effects.allowsCloudRoomManagement else { return }
-        if let me = account?.account {
-            var clips: [(code: String, day: Int)] = []
-            var reactions: [(code: String, targetAuthorID: String, day: Int, emoji: String)] = []
-            var commentIDs: [String] = []
-            var roomCodes: [String] = []
-            var otherRecordNames: [String] = []
-
-            for challenge in challenges {
-                guard let code = challenge.roomCode else { continue }
-                roomCodes.append(code)
-                for card in challenge.cards {
-                    clips.append((code, card.day))
-                }
-                otherRecordNames += extraTakeRecordNames(in: challenge, authorID: me.id)
-                for reaction in roomSync.remoteReactions[code] ?? []
-                where reaction.authorID == me.id {
-                    reactions.append((code, reaction.targetAuthorID, reaction.day, reaction.emoji))
-                }
-                for comment in roomSync.remoteComments[code] ?? []
-                where comment.authorID == me.id {
-                    commentIDs.append(comment.id)
-                }
-                for card in challenge.cards {
-                    for comment in card.comments where comment.authorID == me.id {
-                        commentIDs.append(comment.id.uuidString)
-                    }
-                }
-            }
-
-            try? await CloudKitService.deleteMyRoomData(
-                authorID: me.id,
-                clips: clips,
-                reactions: reactions,
-                commentIDs: commentIDs,
-                roomCodes: roomCodes,
-                otherRecordNames: otherRecordNames)
-        }
-
-        await wipeLocalAccountData()
-    }
-
     func extraTakeRecordNames(in challenge: Challenge, authorID: String) -> [String] {
         guard let code = challenge.roomCode else { return [] }
         var names: Set<String> = []

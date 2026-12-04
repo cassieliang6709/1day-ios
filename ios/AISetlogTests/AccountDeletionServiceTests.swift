@@ -22,7 +22,7 @@ final class AccountDeletionServiceTests: XCTestCase {
         XCTAssertGreaterThan(before, 0, "the fixture has to have something to lose")
 
         let service = AccountDeletionService(
-            store: store, journalURL: journalURL,
+            store: store, journalURL: journalURL, cleanRemote: { _ in },
             deleteRecords: { _ in throw StubFailure.offline })
 
         let gone = await service.run()
@@ -39,7 +39,7 @@ final class AccountDeletionServiceTests: XCTestCase {
     func testAFailedRunLeavesAJournalToResumeFrom() async throws {
         let store = try makeStore()
         let service = AccountDeletionService(
-            store: store, journalURL: journalURL,
+            store: store, journalURL: journalURL, cleanRemote: { _ in },
             deleteRecords: { _ in throw StubFailure.offline })
         _ = await service.run()
 
@@ -47,7 +47,7 @@ final class AccountDeletionServiceTests: XCTestCase {
 
         var seen: Set<String> = []
         let retry = AccountDeletionService(
-            store: store, journalURL: journalURL,
+            store: store, journalURL: journalURL, cleanRemote: { _ in },
             deleteRecords: { batch in
                 seen.formUnion(batch)
                 return batch
@@ -64,7 +64,7 @@ final class AccountDeletionServiceTests: XCTestCase {
         var deviceStillFullWhenCloudRan = false
 
         let service = AccountDeletionService(
-            store: store, journalURL: journalURL,
+            store: store, journalURL: journalURL, cleanRemote: { _ in },
             deleteRecords: { batch in
                 deviceStillFullWhenCloudRan = !store.challenges.isEmpty
                 deleted.formUnion(batch)
@@ -87,16 +87,51 @@ final class AccountDeletionServiceTests: XCTestCase {
     func testRecordsTheCloudNoLongerHasCountAsDeleted() async throws {
         let store = try makeStore()
         let service = AccountDeletionService(
-            store: store, journalURL: journalURL,
+            store: store, journalURL: journalURL, cleanRemote: { _ in },
             deleteRecords: { $0 })
         let gone = await service.run()
         XCTAssertTrue(gone)
     }
 
+    func testPrivateServerDataIsRemovedBeforeTheDeviceIsWiped() async throws {
+        let store = try makeStore()
+        let rooms = store.challenges.compactMap(\.roomCode)
+        var cleanedRooms: [String]?
+        var deviceStillFullWhenServerCleaned = false
+        let service = AccountDeletionService(
+            store: store, journalURL: journalURL,
+            cleanRemote: { codes in
+                cleanedRooms = codes
+                deviceStillFullWhenServerCleaned = !store.challenges.isEmpty
+            },
+            deleteRecords: { $0 })
+
+        let gone = await service.run()
+
+        XCTAssertTrue(gone)
+        XCTAssertEqual(cleanedRooms, rooms)
+        XCTAssertTrue(deviceStillFullWhenServerCleaned)
+    }
+
+    func testAFailedPrivateCleanupKeepsTheDeviceAndReportsFailure() async throws {
+        let store = try makeStore()
+        let before = store.challenges.count
+        let service = AccountDeletionService(
+            store: store, journalURL: journalURL,
+            cleanRemote: { _ in throw StubFailure.offline },
+            deleteRecords: { $0 })
+
+        let gone = await service.run()
+
+        XCTAssertFalse(gone)
+        XCTAssertEqual(store.challenges.count, before)
+        XCTAssertTrue(store.account?.isSignedIn == true)
+    }
+
     func testAPreviewRuntimeCanNeverReachARealAccount() async throws {
         let store = try makeStore(effects: .isolated)
         let service = AccountDeletionService(
-            store: store, journalURL: journalURL,
+            store: store, journalURL: journalURL, cleanRemote: { _ in },
             deleteRecords: { batch in
                 XCTFail("a preview must not touch CloudKit")
                 return batch
@@ -109,7 +144,7 @@ final class AccountDeletionServiceTests: XCTestCase {
     func testSignedOutThereIsNothingToDelete() async throws {
         let store = try makeStore(signedIn: false)
         let service = AccountDeletionService(
-            store: store, journalURL: journalURL,
+            store: store, journalURL: journalURL, cleanRemote: { _ in },
             deleteRecords: { batch in
                 XCTFail("no account, no records")
                 return batch
@@ -158,7 +193,7 @@ final class AccountDeletionServiceTests: XCTestCase {
 
         var deleted: Set<String> = []
         let service = AccountDeletionService(
-            store: store, journalURL: journalURL,
+            store: store, journalURL: journalURL, cleanRemote: { _ in },
             deleteRecords: { batch in
                 deleted.formUnion(batch)
                 return batch
