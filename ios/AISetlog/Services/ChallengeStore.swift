@@ -156,6 +156,8 @@ final class ChallengeStore {
         return challenge
     }
 
+    // 固定的公历日期，组件齐全，不会是 nil。
+    // swift-format-ignore: NeverForceUnwrap
     static let ownerMemberRecordsSince = DateComponents(
         calendar: .init(identifier: .gregorian), timeZone: .init(identifier: "Asia/Shanghai"),
         year: 2026, month: 10, day: 28

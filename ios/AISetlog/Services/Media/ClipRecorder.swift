@@ -1273,6 +1273,8 @@ struct CameraPreview: UIViewRepresentable {
 
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+        // layerClass 已经声明成这个类型，强转一定成功。
+        // swift-format-ignore: NeverForceUnwrap
         var previewLayer: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
     }
 

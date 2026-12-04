@@ -26,6 +26,8 @@ enum PromptSuggestionError: Error, Equatable {
 }
 
 struct RemotePromptSuggestionService: PromptSuggesting {
+    // 字面量地址，格式固定，解析不会失败。
+    // swift-format-ignore: NeverForceUnwrap
     static let defaultEndpoint = URL(
         string: "https://oneday-api.liangyue.site/api/suggest-prompts")!
 

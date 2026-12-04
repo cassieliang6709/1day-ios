@@ -117,7 +117,7 @@ enum MomentCatalog {
 
     static func localize(_ token: String, _ lang: AppLanguage = .effective) -> String {
         if let e = entries[token] { return e.text.resolved(lang) }
-        if let key = reverseIndex[token] { return entries[key]!.text.resolved(lang) }
+        if let key = reverseIndex[token], let entry = entries[key] { return entry.text.resolved(lang) }
         return token
     }
 
@@ -128,7 +128,7 @@ enum MomentCatalog {
     static func icon(for token: String?) -> String {
         guard let token else { return "video.circle.fill" }
         if let e = entries[token] { return e.icon }
-        if let key = reverseIndex[token] { return entries[key]!.icon }
+        if let key = reverseIndex[token], let entry = entries[key] { return entry.icon }
         return "video.circle.fill"
     }
 

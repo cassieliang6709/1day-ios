@@ -146,7 +146,7 @@ final class ClipDraftStoreTests: XCTestCase {
                 templateName: nil,
                 momentTitles: ["one", "two"])
         }
-        defer { targets.forEach { fileStore.deleteClips(challengeID: $0.id) } }
+        defer { for target in targets { fileStore.deleteClips(challengeID: target.id) } }
 
         let source = try makeTempClip(named: "shared.mov", bytes: 256)
 

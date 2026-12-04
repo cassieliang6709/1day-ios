@@ -7,6 +7,8 @@ enum InviteCode {
     private static let allowed = Set(alphabet)
 
     static func make() -> String {
+        // alphabet 是非空常量，randomElement 不会是 nil。
+        // swift-format-ignore: NeverForceUnwrap
         String((0..<length).map { _ in alphabet.randomElement()! })
     }
 

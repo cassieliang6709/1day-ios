@@ -155,7 +155,7 @@ final class RoomDemoPlaybackSurface: UIView {
         timeout?.invalidate()
         status.isHidden = false
         status.text = chinese ? "视频未能显示，请重试。" : "Video could not be displayed. Please retry."
-        if let error { status.text! += "\n\(error.domain) (\(error.code))" }
+        if let error { status.text = (status.text ?? "") + "\n\(error.domain) (\(error.code))" }
         retry.isHidden = false
     }
 
@@ -165,7 +165,7 @@ final class RoomDemoPlaybackSurface: UIView {
         orientationTask?.cancel()
         if let timeObserver { queue.removeTimeObserver(timeObserver) }
         timeObserver = nil
-        notifications.forEach { NotificationCenter.default.removeObserver($0) }
+        for observer in notifications { NotificationCenter.default.removeObserver(observer) }
         notifications = []
         statusObservation = nil
         itemObservation = nil
@@ -181,7 +181,7 @@ final class RoomDemoPlaybackSurface: UIView {
         timeout?.invalidate()
         orientationTask?.cancel()
         if let timeObserver { queue.removeTimeObserver(timeObserver) }
-        notifications.forEach { NotificationCenter.default.removeObserver($0) }
+        for observer in notifications { NotificationCenter.default.removeObserver(observer) }
     }
 }
 #endif

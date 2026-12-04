@@ -28,6 +28,8 @@ private struct LoopingPlayerLayerView: UIViewRepresentable {
 
     final class PlayerView: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
+        // layerClass 已经声明成这个类型，强转一定成功。
+        // swift-format-ignore: NeverForceUnwrap
         var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
     }
 

@@ -135,6 +135,8 @@ final class LocalRoomRuntime {
                 for index in 0..<memberCount {
                     try Task.checkCancellation()
                     let daysBack = moments.count - 1 - slot
+                    // 公历按天加减不会返回 nil。
+                    // swift-format-ignore: NeverForceUnwrap
                     let filmed =
                         naming.spreadsDays
                         ? Calendar.current.date(byAdding: .day, value: -daysBack, to: Date())!

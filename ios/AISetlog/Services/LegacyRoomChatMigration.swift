@@ -32,8 +32,7 @@ enum LegacyRoomChatMigration {
         var result = Plan()
         let existing = Dictionary(archive.entries.map { ($0.id, $0.message) }, uniquingKeysWith: { first, _ in first })
         let grouped = Dictionary(grouping: candidates, by: { $0.message.id })
-        for id in grouped.keys.sorted(by: { $0.uuidString < $1.uuidString }) {
-            let group = grouped[id]!
+        for (id, group) in grouped.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
             guard group.allSatisfy({ $0.message.roomCode == archive.scope.roomCode }) else {
                 result.unresolved.insert(id)
                 continue

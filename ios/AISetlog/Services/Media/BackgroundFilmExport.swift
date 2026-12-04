@@ -36,7 +36,7 @@ final class BackgroundFilmExport {
     func resetForAccountChange() {
         let previous = resetTask
         let workers = jobs.values.compactMap(\.worker)
-        workers.forEach { $0.cancel() }
+        for worker in workers { worker.cancel() }
         resetTask = Task {
             await previous?.value
             for worker in workers { _ = try? await worker.value }

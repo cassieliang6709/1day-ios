@@ -37,6 +37,8 @@ struct OneDayAPI {
             components
             .map { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? $0 }
             .joined(separator: "/")
+        // 路径段都已做过百分号编码，拼出来的地址一定合法。
+        // swift-format-ignore: NeverForceUnwrap
         var url = URL(string: baseURL.absoluteString.trimmingSuffix("/") + "/" + path)!
         if !query.isEmpty { url.append(queryItems: query) }
         return url

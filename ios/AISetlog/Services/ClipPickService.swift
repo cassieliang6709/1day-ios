@@ -20,6 +20,8 @@ enum ClipPickError: Error, Equatable {
 }
 
 struct RemoteClipPicker: Sendable {
+    // 字面量地址，格式固定，解析不会失败。
+    // swift-format-ignore: NeverForceUnwrap
     static let defaultEndpoint = URL(string: "https://oneday-api.liangyue.site/api/pick-clips")!
     static let timeout: TimeInterval = 8
 

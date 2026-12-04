@@ -140,7 +140,7 @@ extension PlansHomeView {
     }
 
     static func latestClip(_ clips: [DayClip]) -> DayClip? {
-        clips.filter { $0.recordedAt != nil }.max { $0.recordedAt! < $1.recordedAt! }
+        clips.filter { $0.recordedAt != nil }.max { ($0.recordedAt ?? .distantPast) < ($1.recordedAt ?? .distantPast) }
     }
 
     func latestLine(_ clip: DayClip?) -> String? {

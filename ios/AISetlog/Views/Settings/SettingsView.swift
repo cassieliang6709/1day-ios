@@ -363,6 +363,8 @@ struct SettingsView: View {
         draftName = account.account?.displayName ?? ""
     }
 
+    // 字面量地址，格式固定，解析不会失败。
+    // swift-format-ignore: NeverForceUnwrap
     static var privacyPolicyURL: URL {
         AppLanguage.effective == .chinese
             ? URL(string: "https://1day.liangyue.site/zh/privacy")!

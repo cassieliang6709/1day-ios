@@ -147,7 +147,7 @@ enum VideoStitcher {
             let naturalSize = try await video.load(.naturalSize)
             let transform = try await video.load(.preferredTransform)
             let audio = try await asset.loadTracks(withMediaType: .audio).first
-            let audioRange = audio == nil ? CMTimeRange.zero : try await audio!.load(.timeRange)
+            let audioRange = try await audio?.load(.timeRange) ?? .zero
             let frameDuration = (try? await video.load(.minFrameDuration)) ?? .invalid
             loaded.append(
                 LoadedClip(
@@ -544,7 +544,7 @@ enum VideoStitcher {
             videoRange: try await video.load(.timeRange),
             videoTrack: video,
             audioTrack: audio,
-            audioRange: audio == nil ? .zero : try await audio!.load(.timeRange),
+            audioRange: try await audio?.load(.timeRange) ?? .zero,
             naturalSize: try await video.load(.naturalSize),
             preferredTransform: try await video.load(.preferredTransform),
             frameDuration: (try? await video.load(.minFrameDuration)) ?? .invalid,

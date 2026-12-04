@@ -17,6 +17,8 @@ struct AuthService {
         case unavailable
     }
 
+    // 字面量地址，格式固定，解析不会失败。
+    // swift-format-ignore: NeverForceUnwrap
     static let defaultBaseURL = URL(string: "https://auth.liangyue.site")!
     static let timeout: TimeInterval = 10
 

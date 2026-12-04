@@ -34,6 +34,8 @@ enum DebugFakeFriends {
                         seconds: 3, orientation: orientation)
                 }
                 guard let url = rendered[key] else { continue }
+                // 公历按天加减不会返回 nil。
+                // swift-format-ignore: NeverForceUnwrap
                 let at = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now)!
                     .addingTimeInterval(-Double(15 * 60 * (index + 1)))
                 out.append(
