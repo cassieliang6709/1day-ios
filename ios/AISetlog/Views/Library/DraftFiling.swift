@@ -26,12 +26,10 @@ enum DraftFiler {
                 continue
             }
             guard let day = ClipFiling.targetDay(in: challenge) else { continue }
-            store.saveClip(
+            if store.saveClip(
                 from: drafts.url(for: draft), day: day,
                 challengeID: challenge.id, captions: draft.captions,
                 recordedAt: draft.recordedAt)
-            if store.challenge(challenge.id)?.cards
-                .first(where: { $0.day == day })?.clipFileName != nil
             {
                 landed.append(challenge)
             }

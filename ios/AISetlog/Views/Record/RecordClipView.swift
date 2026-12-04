@@ -501,19 +501,24 @@ struct RecordClipView: View {
 
     private func file(_ url: URL, to challenges: [Challenge]) {
         var landed = 0
+        var failed = 0
         var lastTitle = ""
 
         for challenge in challenges {
             guard let day = ClipFiling.targetDay(in: challenge) else { continue }
-            store.saveClip(
+            let saved = store.saveClip(
                 from: url, day: day, challengeID: challenge.id,
                 overlayText: trimmedOverlayText)
+            guard saved else {
+                failed += 1
+                continue
+            }
             landed += 1
             lastTitle = ChallengePresenter(challenge: challenge).displayTitle
         }
 
         guard landed > 0 else {
-            showToast(Strings.storyIsFull)
+            showToast(failed > 0 ? Strings.draftArchiveFailed : Strings.storyIsFull)
             return
         }
 

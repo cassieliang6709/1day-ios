@@ -705,6 +705,7 @@ final class ChallengeStore {
         challenges.removeAll { $0.id == id }
     }
 
+    @discardableResult
     func saveClip(
         from tempURL: URL,
         day: Int,
@@ -713,10 +714,10 @@ final class ChallengeStore {
         captions: [Caption]? = nil,
         recordedAt: Date = .now,
         take: TakeTarget = .replace(nil)
-    ) {
+    ) -> Bool {
         let captions = (captions ?? .single(overlayText)).drawable
-        guard let ci = challenges.firstIndex(where: { $0.id == challengeID }) else { return }
-        guard let idx = challenges[ci].cards.firstIndex(where: { $0.day == day }) else { return }
+        guard let ci = challenges.firstIndex(where: { $0.id == challengeID }) else { return false }
+        guard let idx = challenges[ci].cards.firstIndex(where: { $0.day == day }) else { return false }
 
         let card = challenges[ci].cards[idx]
         let extraIndex: Int? =
@@ -729,7 +730,9 @@ final class ChallengeStore {
         let fileName: String
         let takeID: UUID?
         if writesTakeOne {
-            guard let stored = fileStore.storeClip(from: tempURL, day: day, challengeID: challengeID) else { return }
+            guard let stored = fileStore.storeClip(from: tempURL, day: day, challengeID: challengeID) else {
+                return false
+            }
             fileName = stored
             takeID = nil
             challenges[ci].cards[idx].clipFileName = fileName
@@ -740,7 +743,7 @@ final class ChallengeStore {
             guard
                 let stored = fileStore.storeExtraTake(
                     from: tempURL, day: day, takeID: id, challengeID: challengeID)
-            else { return }
+            else { return false }
             fileName = stored
             takeID = id
             challenges[ci].cards[idx].moreTakes[t].fileName = stored
@@ -751,7 +754,7 @@ final class ChallengeStore {
             guard
                 let stored = fileStore.storeExtraTake(
                     from: tempURL, day: day, takeID: id, challengeID: challengeID)
-            else { return }
+            else { return false }
             fileName = stored
             takeID = id
             challenges[ci].cards[idx].moreTakes.append(
@@ -773,6 +776,7 @@ final class ChallengeStore {
                 }
             }
         }
+        return true
     }
 
     func clipURL(for card: DayCard, in challengeID: UUID) -> URL? {
