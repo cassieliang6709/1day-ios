@@ -99,7 +99,10 @@ struct FilmSoundtrackPanel: View {
         do {
             let url = try await FilmSoundtrack.render(
                 film: baseURL, mode: mode, track: track, voiceover: voiceover)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else {
+                if url != baseURL { try? FileManager.default.removeItem(at: url) }
+                return
+            }
             let old = mixedURL
             mixedURL = url == baseURL ? nil : url
             if let old, old != url { try? FileManager.default.removeItem(at: old) }

@@ -606,6 +606,10 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         #endif
 
         Task { @MainActor in
+            // Upright, PiP and style passes are several exports; without this they fail as soon as the app is
+            // backgrounded and silently fall back to the raw take.
+            let background = BackgroundTime.begin("clip-post-processing")
+            defer { background.end() }
             let file: URL? = finishedSuccessfully ? outputFileURL : nil
             if !finishedSuccessfully {
                 try? FileManager.default.removeItem(at: outputFileURL)

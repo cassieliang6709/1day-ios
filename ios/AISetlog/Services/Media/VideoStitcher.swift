@@ -281,7 +281,7 @@ enum VideoStitcher {
         }
         guard export.status == .completed else {
             Log.media.info(
-                "stitch: export status=\(String(describing: export.status.rawValue)) error=\(String(describing: String(describing: export.error)))"
+                "stitch: export status=\(String(describing: export.status.rawValue)) error=\(String(describing: export.error))"
             )
             throw StitchError.exportFailed(export.error?.localizedDescription ?? "unknown")
         }

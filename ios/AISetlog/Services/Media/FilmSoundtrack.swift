@@ -113,11 +113,12 @@ enum FilmSoundtrack {
         export.outputURL = outURL
         export.outputFileType = .mp4
         export.audioMix = mix
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-            export.exportAsynchronously { cont.resume() }
-        }
-        guard export.status == .completed else {
-            Log.media.error("soundtrack: export failed: \(String(describing: String(describing: export.error)))")
+        do {
+            try await VideoExportSession.run(export)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            Log.media.error("soundtrack: export failed: \(String(describing: error))")
             throw RenderError.exportFailed
         }
         return outURL
