@@ -27,6 +27,7 @@ struct AISetlogApp: App {
             if let data = try? Data(contentsOf: url) { AvatarStore.shared.save(pngData: data) }
         }
         store.forgetAvatar = { AvatarStore.shared.remove() }
+        store.forgetMoods = { [weak moods] in moods?.forgetAccount() }
         _moods = State(initialValue: moods)
         ReminderService.reconcile(for: store.challenges)
         SharedActivityNotificationService.reconcileSubscriptions(for: store.challenges)

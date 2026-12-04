@@ -148,11 +148,57 @@ final class MoodStoreTests: XCTestCase {
             XCTAssertNotNil(UIImage(named: mood.imageName, in: Bundle(for: MoodStore.self), with: nil), mood.imageName)
         }
     }
+
+    func testAnotherAccountsMoodsAreNeverPushedIntoTheNewAccount() async {
+        let sync = FakeSync()
+        sync.account = "apple:a"
+        let store = makeStore(sync: sync)
+        store.setMood(.happy)
+        await store.syncNow()
+        sync.pushed = []
+
+        sync.account = "apple:b"
+        await store.syncNow()
+
+        XCTAssertEqual(sync.pushed, [])
+        XCTAssertTrue(store.entries.isEmpty)
+        XCTAssertEqual(sync.feedRestarts, 1)
+    }
+
+    func testMoodsWrittenWhileSignedOutGoToTheFirstAccount() async {
+        let sync = FakeSync()
+        let store = makeStore(sync: sync)
+        store.setMood(.calm)
+        await store.syncNow()
+
+        sync.account = "apple:a"
+        await store.syncNow()
+
+        XCTAssertEqual(store.today?.mood, .calm)
+        XCTAssertEqual(sync.feedRestarts, 0)
+    }
+
+    func testForgettingTheAccountClearsItsMoodsAndSurvivesRelaunch() async {
+        let sync = FakeSync()
+        sync.account = "apple:a"
+        let store = makeStore(sync: sync)
+        store.setMood(.happy)
+        await store.syncNow()
+
+        store.forgetAccount()
+
+        XCTAssertTrue(store.entries.isEmpty)
+        XCTAssertTrue(makeStore().entries.isEmpty)
+    }
 }
 
 private final class FakeSync: MoodSyncing {
     var pushed: [MoodEntry] = []
+    var account: String?
+    var feedRestarts = 0
     func push(_ entries: [MoodEntry]) async throws { pushed.append(contentsOf: entries) }
     func fetchChanges() async throws -> [MoodEntry] { [] }
     func isAvailable() async -> Bool { true }
+    func accountID() -> String? { account }
+    func restartChangeFeed() { feedRestarts += 1 }
 }

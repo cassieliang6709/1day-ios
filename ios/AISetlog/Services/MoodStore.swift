@@ -50,11 +50,15 @@ protocol MoodSyncing {
     func isAvailable() async -> Bool
     func wantsFullUpload() -> Bool
     func didFullUpload()
+    func accountID() -> String?
+    func restartChangeFeed()
 }
 
 extension MoodSyncing {
     func wantsFullUpload() -> Bool { false }
     func didFullUpload() {}
+    func accountID() -> String? { nil }
+    func restartChangeFeed() {}
 }
 
 @MainActor
@@ -62,6 +66,7 @@ extension MoodSyncing {
 final class MoodStore {
     private(set) var entries: [String: MoodEntry] = [:]
     private var pending: Set<String> = []
+    private var ownerID: String?
 
     private let fileURL: URL?
     private let sync: MoodSyncing?
@@ -73,6 +78,7 @@ final class MoodStore {
     private struct Snapshot: Codable {
         var entries: [MoodEntry]
         var pending: [String]
+        var ownerID: String?
     }
 
     init(
@@ -137,8 +143,17 @@ final class MoodStore {
         } while needsAnotherPass
     }
 
+    func forgetAccount() {
+        guard ownerID != nil else { return }
+        entries = [:]
+        pending = []
+        ownerID = nil
+        save()
+    }
+
     private func syncPass(_ sync: MoodSyncing) async {
         guard await sync.isAvailable() else { return }
+        adopt(sync.accountID(), feed: sync)
 
         let full = sync.wantsFullUpload()
         let outgoing = full ? Array(entries.values) : pending.compactMap { entries[$0] }
@@ -163,6 +178,18 @@ final class MoodStore {
         }
     }
 
+    // Moods written while signed out go to whoever signs in first; another account's diary never does.
+    private func adopt(_ account: String?, feed: MoodSyncing) {
+        guard let account, account != ownerID else { return }
+        if ownerID != nil {
+            entries = [:]
+            pending = []
+            feed.restartChangeFeed()
+        }
+        ownerID = account
+        save()
+    }
+
     func merge(_ remote: [MoodEntry]) {
         var changed = false
         for entry in remote {
@@ -184,13 +211,15 @@ final class MoodStore {
                 a.updatedAt >= b.updatedAt ? a : b
             })
         pending = Set(snapshot.pending)
+        ownerID = snapshot.ownerID
     }
 
     private func save() {
         guard let fileURL else { return }
         let snapshot = Snapshot(
             entries: entries.values.sorted { $0.day < $1.day },
-            pending: pending.sorted())
+            pending: pending.sorted(),
+            ownerID: ownerID)
         do {
             try FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)

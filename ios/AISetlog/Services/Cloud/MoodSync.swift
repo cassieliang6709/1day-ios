@@ -76,6 +76,14 @@ struct MoodSync: MoodSyncing {
         defaults.set(true, forKey: fullUploadDefaultsKey)
     }
 
+    func accountID() -> String? {
+        api.keychain.load()?.userId
+    }
+
+    func restartChangeFeed() {
+        defaults.removeObject(forKey: cursorDefaultsKey)
+    }
+
     private var fullUploadDefaultsKey: String {
         "moodSync.fullUpload.v1.\(api.keychain.load()?.userId ?? "")"
     }

@@ -22,6 +22,7 @@ final class ChallengeStore {
     var myRoomProfile: @MainActor () -> MyRoomProfile? = { nil }
     var adoptAvatar: @MainActor (URL) -> Void = { _ in }
     var forgetAvatar: @MainActor () -> Void = {}
+    var forgetMoods: @MainActor () -> Void = {}
 
     let roomSync: RoomSyncService
 
@@ -610,10 +611,12 @@ final class ChallengeStore {
         }
     }
 
+    @MainActor
     func signOut() {
         for challenge in challenges {
             if let code = challenge.roomCode { roomSync.clearRoom(code) }
         }
+        forgetMoods()
         account?.signOut()
     }
 
@@ -645,6 +648,7 @@ final class ChallengeStore {
             if let code = challenge.roomCode { roomSync.clearRoom(code) }
         }
         challenges = []
+        forgetMoods()
         account?.signOut()
         effects.resetNotificationPreferences()
     }
