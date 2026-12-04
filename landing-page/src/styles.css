@@ -149,7 +149,7 @@ a:focus-visible { outline: 3px solid var(--accent-ink); outline-offset: 5px; bor
 
 .beta-button { display: inline-flex; }
 @media (max-width: 500px) {
-  html[lang='zh-CN'] .hero h1 { font-size: clamp(36px, 10.5vw, 52px); line-height: 1.15; }
+  html[lang='zh-CN'] .hero h1 { font-size: clamp(32px, 9.5vw, 52px); line-height: 1.15; }
   .beta-invite span { display: block; }
 }
 .hero-copy { min-width: 0; }

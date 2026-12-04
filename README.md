@@ -2,11 +2,11 @@
 
 **English** · [中文](README.zh-CN.md)
 
-**Give today a theme. Live it on your own or with friends, and turn it into a short film on-device.**
+**Film a few 2-second clips a day, share them in a room with friends, and stitch a vlog on your iPhone.**
 
-1Day is a native iOS video diary (SwiftUI + AVFoundation). Pick a theme, record 2–10 second clips across one day or seven, and let the app assemble a finished MP4 locally without sending personal footage to a render server.
+1Day is a native iOS video diary (SwiftUI + AVFoundation). Tap once to record 2-second clips in a camcorder-style frame, keep them in your own dated diary or share a room with friends, and render a finished MP4 locally without sending personal footage to a render server.
 
-[Website](https://1day.cassieliang.com) · [中文官网](https://1day.cassieliang.com/zh) · [App Store](https://apps.apple.com/us/app/1-day/id6794565199) · [TestFlight](https://testflight.apple.com/join/cRQm6Va2) · [Release notes](https://1day.cassieliang.com/updates)
+[Website](https://1day.cassieliang.com) · [中文官网](https://1day.cassieliang.com/zh) · [App Store](https://apps.apple.com/app/id6794565199) · [Release notes](https://1day.cassieliang.com/updates)
 
 <p align="center">
   <img src="landing-page/public/assets/app-theme-en.png" width="230" alt="Choose a theme in the 1Day app">
@@ -20,12 +20,13 @@ Captured from an isolated iOS Simulator build. Illustrated scenes and shared par
 
 ## What it does
 
-- **Solo or shared rooms**: Run one-day or seven-day challenges solo (no account required), or open a shared room with a six-character code, clip cards, chat, emoji reactions, comments, pokes, and APNs alerts.
-- **Short clips, automatic editing**: Record 2, 5, or 10-second clips in portrait or landscape. `VideoStitcher` assembles audio crossfades, title cards, captions, reactions, and comments into an MP4 on-device; mixed orientations sit on a blurred backdrop instead of cropping.
-- **Plans, mood, and recap (v1.5 dev)**: Weekly calendar for daily plans and mood, Reminders import, optional AI to-do expansion, custom clip ordering, and gentle playback/export look controls.
-- **Bilingual & account control**: Full English and Simplified Chinese UI. Sign in with Apple or Google is only needed for shared rooms; leaving a room or deleting an account removes the corresponding cloud records.
+- **Camcorder-style capture**: Tap once to film 2-second clips with REC, date, and border filmed into the video. Supports 0.5x/1x/2x zoom, landscape capture, and front-and-back picture-in-picture with a movable, resizable window.
+- **Dated rooms with friends**: Create a room and invite friends with a 6-character code. Clips are grouped by date at the top of the room and displayed uncropped; tap an avatar for today's clips, long-press for all of theirs, double-tap to nudge, double-tap a clip for a heart, long-press for reactions, and chat with APNs push notifications.
+- **Personal diary ("Mine")**: Clips stay on your iPhone, organized by day with a calendar picker and daily mood entries.
+- **On-device vlog & "Pick for me"**: `VideoStitcher` assembles clips locally on iPhone with original sound, music, both, or recorded voiceover. Optional AI "Pick for me" selects clips and suggests a title using only timestamps and captions—never video.
+- **Bilingual & account control**: Full English and Simplified Chinese UI. Sign in with Apple or Google keeps rooms across devices; leaving a room or deleting an account removes the corresponding cloud records.
 
-> **Release status**: Development is on **1.5 (build 35)** via [TestFlight](https://testflight.apple.com/join/cRQm6Va2). The latest App Store release verified on September 8, 2026 is **1.1** (August 25, 2026).
+> **Release status**: **1.6** is live on the [App Store](https://apps.apple.com/app/id6794565199) (approved December 3, 2026). Active development on `main` is on **1.6.1 (build 39)**.
 
 ## How it works
 

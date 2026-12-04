@@ -2,14 +2,11 @@
 
 [English](README.md) · **中文**
 
-**给今天定一个主题。用自己的方式过，一个人或和朋友一起，最后做成一支 vlog。**
+**每天拍几段 2 秒的片子，和朋友放在同一个房间里，在 iPhone 上一键拼成 vlog。**
 
-1Day 从一个问题开始：**今天想怎么过？** 选一个主题，跟着几条瞬间提示，一个人或和朋友一起把这一天拍下来。
-做好的 vlog 就是留念。原生 iOS App 支持一天和七天的故事，成片完全在手机上合成。
+1Day 是一款原生 iOS 视频日记（SwiftUI + AVFoundation）。点一下拍 2 秒，DV 机取景框和日期直接拍进画面；留在「我的」日记里，或发到朋友房间按天互看，最后在手机本地合成 MP4，不把个人素材传给渲染服务器。
 
-**主题 → 瞬间 → 一起 → 成片**
-
-[官网](https://1day.liangyue.site) · [中文官网](https://1day.liangyue.site/zh) · [App Store](https://apps.apple.com/us/app/1-day/id6794565199) · [TestFlight](https://testflight.apple.com/join/cRQm6Va2) · [更新日志](https://1day.liangyue.site/updates)
+[官网](https://1day.cassieliang.com) · [中文官网](https://1day.cassieliang.com/zh) · [App Store](https://apps.apple.com/app/id6794565199) · [更新日志](https://1day.cassieliang.com/zh/updates)
 
 <p align="center">
   <img src="landing-page/public/assets/app-theme-en.png" width="230" alt="在真实的 1Day App 里选主题">
@@ -19,20 +16,18 @@
   <img src="landing-page/public/assets/app-film-en.png" width="230" alt="1Day 里的成片">
 </p>
 
-截图是在独立的 iOS 模拟器构建里截的真实 App 界面。Blue 的插画故事和共享成员都是演示数据，不是用户素材，也不能证明有真实的多人使用。
+截图是在独立的 iOS 模拟器构建里截的真实 App 界面。插画故事和共享成员都是演示数据，不是用户素材，也不能证明有真实的多人使用。
 
-## 1.5 版：房间和自己的一天
+## 1.6 版（App Store 已上线）
 
-当前开发版（1.5，build 35）有两个 tab：**相机**和**房间**。自己的时间线从房间页进入。
+**1.6 已于 2026 年 12 月 3 日通过 App Store 审核并上线**（[App Store](https://apps.apple.com/app/id6794565199)），`main` 分支当前开发版本为 **1.6.1 (build 39)**。底部有两个入口：**相机**和**房间**。
 
-- **房间。** 每个成员一张片段卡片。横拍房间上下排 16:9 卡片，竖拍房间按人数排格子。点头像只看这个人的片段，全屏连播。右上角日历按钮选看哪天。
-- **聊天和回应。** 房间里有聊天、表情回应、评论和拍一拍。推送通知显示聊天原文，并跟随 App 语言。
-- **计划和心情。** 首页的周日历显示每天的计划和心情。可以写计划、从提醒事项导入，或让 AI 把一句话写成待办清单。过去的日子可以生成回顾。
-- **成片。** 可以拖动片段，按自己的顺序排房间成片。「温柔滤镜」可调柔和度、亮度和暖度，用于回看和导出。横竖混拍的片段放在模糊底图上，不再被裁掉。
-- **头像。** 可以选照片或小人，贴纸会按脸裁切。
-- **账号。** 支持 Apple 和 Google 登录。退出房间会删掉你在房间里的片段、回应、评论和成员记录。删除账号会从云端删掉你的房间和片段。
-
-1.5 **尚未上架**。2026 年 9 月 8 日核实的 App Store 最新版本是 **1.1**，发布于 2026 年 8 月 25 日。仓库里的功能可能比商店版本新，最新构建通过 [TestFlight](https://testflight.apple.com/join/cRQm6Va2) 发放。
+- **复古 DV 相机**：点一下拍 2 秒，REC、日期和边框直接拍进片子；支持 0.5x、1x、2x 三档变焦、横屏，以及前后双摄同时拍（小窗可拖动、缩放）。
+- **全新房间页**：建房间并把 6 位邀请码发给朋友。顶部一排日期，有人拍过的日子下面带点，点哪天看哪天；片子完整显示不再裁边。
+- **轻互动与通知**：点朋友头像只看 TA 今天的片子，长按看 TA 的全部，双击拍一拍；双击片子回爱心，长按选其他表情；房间内可聊天，支持 APNs 推送通知。
+- **自己的日记**：存在「我的」里的片子只留在你的 iPhone 上，按天排好并可记心情，右上角日历可直达某一天。
+- **一键拼成 vlog**：在 iPhone 本地用 AVFoundation 合成 MP4，支持原声、音乐、混合或自己录旁白；新增「帮我挑」，让 AI 挑片段并起标题（只发时间和字幕文字，不发视频）。
+- **账号与清理**：支持 Apple 和 Google 登录，换手机后房间仍在。退出房间或删除账号会删掉对应的云端记录。
 
 ## 想法
 
@@ -121,7 +116,6 @@ flowchart TD
 | 网站 | React 19、Vite 6、预渲染的双语路由、Vercel |
 | 可选的提示建议 | Cloudflare Worker（`workers/suggest-prompts`）、DeepSeek |
 | 工程生成 | XcodeGen |
-| 测试 | XCTest，带真实 MP4 导出夹具 |
 
 ## 仓库结构
 
@@ -137,9 +131,8 @@ ios/
 │   │   ├── Media/         # 相机拍摄和 AVFoundation 合成器
 │   │   └── Persistence/   # 元数据仓库和片段文件存储
 │   └── Views/             # 首页、计划、心情、拍摄、成片、房间、头像、设置
-├── AISetlogTests/          # 状态、本地化、迁移和导出测试
 └── project.yml             # XcodeGen 工程定义
-landing-page/               # React/Vite 产品官网
+landing-page/               # React/Vite 产品官网（1day.cassieliang.com）
 workers/api/                # 后端：认证、房间、片段、聊天、推送（D1 + R2）
 workers/suggest-prompts/    # 可选的拍摄提示服务
 docs/                       # 产品文档、内测流程和素材
@@ -164,9 +157,9 @@ open AISetlog.xcodeproj
 
 ## 运行官网
 
-源码：[`landing-page/`](landing-page)。线上站点是 [1day.liangyue.site](https://1day.liangyue.site)。
+源码：[`landing-page/`](landing-page)。线上站点是 [1day.cassieliang.com](https://1day.cassieliang.com)（原 `1day.liangyue.site` 已 301 永久重定向至新域名）。
 
-路由：`/` 和 `/en` 是产品站，`/updates` 和 `/en/updates` 是 App 更新日志，`/privacy` 和 `/en/privacy` 是隐私说明。
+路由：`/`、`/updates`、`/privacy`、`/about` 是英文版，`/zh`、`/zh/updates`、`/zh/privacy`、`/zh/about` 是中文版。
 
 ```bash
 cd landing-page
@@ -181,25 +174,16 @@ npm run build
 npm run preview
 ```
 
-构建会生成客户端包并预渲染全部六个路由。App 截图和插画演示视频放在 `landing-page/public/assets`。演示视频有可选的中英文字幕；首屏以下的图片懒加载，视频等到播放时才加载。
+构建会生成客户端包并预渲染全部八个路由。
 
-## 测试
+## 测试与限制
 
-```bash
-cd ios
-xcodegen generate --spec project.yml
-xcodebuild test \
-  -project AISetlog.xcodeproj \
-  -scheme AISetlog \
-  -destination 'platform=iOS Simulator,name=iPhone 17' \
-  CODE_SIGNING_ALLOWED=NO
-```
-
-测试覆盖挑战和卡片状态、本地化提示解析、旧数据解码、删除账号、房间同步和聊天、头像、心情，以及用真实媒体夹具导出可播放的 AVFoundation MP4。
+- 仓库内目前没有自动化测试套件（已于 2026 年 11 月 21 日移除），改动通过真机编译与实测验证。
+- 内测流程和保护隐私的结果模板留在 [docs/BETA_TESTING.md](docs/BETA_TESTING.md)；仓库不声称未经测量的留存或使用量数据。
 
 ## 项目状态
 
-1Day 已在 [App Store](https://apps.apple.com/cn/app/1-day/id6794565199?uo=4) 上架。测试流程和保护隐私的结果模板仍在 [docs/BETA_TESTING.md](docs/BETA_TESTING.md)；仓库不会声称没有实际测量过的使用量或完成率数据。
+1Day 1.6 已在 [App Store](https://apps.apple.com/app/id6794565199) 上架。
 
 ## 许可证
 
