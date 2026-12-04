@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# 下面的路径都相对仓库根目录；在子目录里跑时 git ls-files 会返回空，检查就形同虚设。
+cd "$(git rev-parse --show-toplevel)"
 
 limit=400
 allowlist="scripts/file-length-allowlist.txt"
