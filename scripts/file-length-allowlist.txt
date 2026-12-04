@@ -5,7 +5,3 @@
 942 ios/AISetlog/Views/Record/RecordClipView.swift
 582 ios/AISetlogTests/MemberProfileSyncTests.swift
 573 ios/AISetlogTests/RoomUploadRetryTests.swift
-437 ios/AISetlog/Views/Film/FilmView.swift
-433 ios/AISetlog/Views/RootShellView.swift
-426 ios/AISetlog/Views/Film/FilmFilterSheet.swift
-404 ios/AISetlog/Views/Timeline/StoryTimelineView.swift
