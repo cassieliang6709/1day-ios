@@ -14,9 +14,14 @@ final class AccountDeletionJournalStoreTests: XCTestCase {
         XCTAssertNil(try store.load())
         let token = UUID()
         let initial = try store.begin(inFlightWrites: [token])
-        let coordinator = AccountDeletionCoordinator(journal: initial, dependencies: .init(
-            save: store.save, discover: { _, _ in .init(recordIDs: ["first"], nextCursor: "page2") },
-            delete: { _, _ in XCTFail(); return [] }, cleanLocal: { _ in XCTFail() }))
+        let coordinator = AccountDeletionCoordinator(
+            journal: initial,
+            dependencies: .init(
+                save: store.save, discover: { _, _ in .init(recordIDs: ["first"], nextCursor: "page2") },
+                delete: { _, _ in
+                    XCTFail()
+                    return []
+                }, cleanLocal: { _ in XCTFail() }))
         try coordinator.settleWrite(token, recordIDs: ["late"])
         try await coordinator.advance()
         try await coordinator.advance()
@@ -53,7 +58,8 @@ final class AccountDeletionJournalStoreTests: XCTestCase {
         let url = location()
         defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
         let store = try AccountDeletionJournalStore(url: url, accountID: "mock")
-        let journal = AccountDeletionCoordinator.Journal(progress: try AccountDeletionProgress(accountID: "mock", inFlightWrites: []))
+        let journal = AccountDeletionCoordinator.Journal(
+            progress: try AccountDeletionProgress(accountID: "mock", inFlightWrites: []))
         XCTAssertThrowsError(try store.save(journal))
         XCTAssertNil(try store.load())
         XCTAssertThrowsError(try AccountDeletionJournalStore(url: url, accountID: "  "))

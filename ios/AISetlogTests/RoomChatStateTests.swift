@@ -9,8 +9,9 @@ final class RoomChatStateTests: XCTestCase {
     func testWholeRoomIncludesDifferentAuthorsAndMoments() throws {
         var state = try RoomChatState(scope: scope)
         let messages = [1, 7].map { (moment: Int) in
-            RoomChatMessage(id: UUID(), roomCode: scope.roomCode, authorID: "friend-\(moment)",
-                            authorName: "Friend", text: "hello", createdAt: Date(), moment: moment)
+            RoomChatMessage(
+                id: UUID(), roomCode: scope.roomCode, authorID: "friend-\(moment)",
+                authorName: "Friend", text: "hello", createdAt: Date(), moment: moment)
         }
         try state.mergeSuccessfulFetch(messages)
         XCTAssertEqual(Set(state.entries.map(\.id)), Set(messages.map(\.id)))
@@ -43,8 +44,9 @@ final class RoomChatStateTests: XCTestCase {
 
     func testWrongRoomBatchIsRejectedAtomically() throws {
         var state = try RoomChatState(scope: scope)
-        let other = RoomChatMessage(id: UUID(), roomCode: "OTHER", authorID: "bob",
-                                    authorName: "Bob", text: "private", createdAt: Date(), moment: nil)
+        let other = RoomChatMessage(
+            id: UUID(), roomCode: "OTHER", authorID: "bob",
+            authorName: "Bob", text: "private", createdAt: Date(), moment: nil)
         XCTAssertThrowsError(try state.mergeSuccessfulFetch([other]))
         XCTAssertTrue(state.entries.isEmpty)
     }
@@ -101,8 +103,10 @@ final class RoomChatStateTests: XCTestCase {
         let date = Date(timeIntervalSince1970: 1)
         let ids = ["00000000-0000-0000-0000-000000000002", "00000000-0000-0000-0000-000000000001"]
         for id in ids {
-            try state.acknowledge(.init(id: UUID(uuidString: id)!, roomCode: scope.roomCode,
-                                       authorID: "bob", authorName: "Bob", text: "hello", createdAt: date, moment: nil))
+            try state.acknowledge(
+                .init(
+                    id: UUID(uuidString: id)!, roomCode: scope.roomCode,
+                    authorID: "bob", authorName: "Bob", text: "hello", createdAt: date, moment: nil))
         }
         XCTAssertEqual(state.orderedEntries.map { $0.id.uuidString }, ids.sorted())
     }

@@ -31,7 +31,6 @@ struct FirstRunOnboardingView: View {
                             .minimumScaleFactor(0.76)
                             .padding(.top, isCompactHeight ? 20 : 26)
 
-
                         Spacer(minLength: isCompactHeight ? 26 : 38)
 
                         primaryAction
@@ -131,28 +130,32 @@ private struct SameDayAnimation: View {
 
     private var takes: [Take] {
         [
-            Take(name: Strings.firstRunTakeYou, initial: nil,
-                 tint: Color(uiColor: .identityAmber),
-                 colors: [Color(red: 0.62, green: 0.82, blue: 1), Color(red: 0.8, green: 0.88, blue: 1)],
-                 apart: CGPoint(x: 46, y: 118), tilt: -8,
-                 together: CGPoint(x: 62, y: 114)),
-            Take(name: "Mia", initial: "M",
-                 tint: Color.oneDayBrand,
-                 colors: [.oneDayButter, .oneDayBlush],
-                 apart: CGPoint(x: 130, y: 100), tilt: 2,
-                 together: CGPoint(x: 130, y: 114)),
-            Take(name: "Sam", initial: "S",
-                 tint: Color(uiColor: .identityTeal),
-                 colors: [Color(red: 0.78, green: 0.94, blue: 0.86), Color(red: 0.62, green: 0.86, blue: 0.95)],
-                 apart: CGPoint(x: 214, y: 122), tilt: 8,
-                 together: CGPoint(x: 198, y: 114)),
+            Take(
+                name: Strings.firstRunTakeYou, initial: nil,
+                tint: Color(uiColor: .identityAmber),
+                colors: [Color(red: 0.62, green: 0.82, blue: 1), Color(red: 0.8, green: 0.88, blue: 1)],
+                apart: CGPoint(x: 46, y: 118), tilt: -8,
+                together: CGPoint(x: 62, y: 114)),
+            Take(
+                name: "Mia", initial: "M",
+                tint: Color.oneDayBrand,
+                colors: [.oneDayButter, .oneDayBlush],
+                apart: CGPoint(x: 130, y: 100), tilt: 2,
+                together: CGPoint(x: 130, y: 114)),
+            Take(
+                name: "Sam", initial: "S",
+                tint: Color(uiColor: .identityTeal),
+                colors: [Color(red: 0.78, green: 0.94, blue: 0.86), Color(red: 0.62, green: 0.86, blue: 0.95)],
+                apart: CGPoint(x: 214, y: 122), tilt: 8,
+                together: CGPoint(x: 198, y: 114)),
         ]
     }
 
     var body: some View {
         GeometryReader { proxy in
-            let scale = min(proxy.size.width / Self.canvas.width,
-                            proxy.size.height / Self.canvas.height)
+            let scale = min(
+                proxy.size.width / Self.canvas.width,
+                proxy.size.height / Self.canvas.height)
             Group {
                 if reduceMotion {
                     drawing(at: .playing)
@@ -233,10 +236,10 @@ private struct SameDayAnimation: View {
                         Image(systemName: "person.fill").font(.system(size: 9, weight: .bold))
                     }
                 }
-                    .foregroundStyle(.white)
-                    .frame(width: 20, height: 20)
-                    .background(take.tint, in: Circle())
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                .foregroundStyle(.white)
+                .frame(width: 20, height: 20)
+                .background(take.tint, in: Circle())
+                .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
                 Text(take.name)
                     .font(.system(size: 11, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
@@ -277,7 +280,8 @@ private struct TakeScene: View {
         TimelineView(.animation(paused: reduceMotion)) { context in
             let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
             GeometryReader { proxy in
-                let w = proxy.size.width, h = proxy.size.height
+                let w = proxy.size.width
+                let h = proxy.size.height
                 ZStack {
                     props(t: t, w: w, h: h)
                     Image(imageName)

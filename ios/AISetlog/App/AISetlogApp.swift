@@ -70,7 +70,7 @@ struct AISetlogApp: App {
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .roomActivityArrived)) { note in
                     guard let code = note.userInfo?["roomCode"] as? String,
-                          let id = store.challenges.first(where: { $0.roomCode == code })?.id
+                        let id = store.challenges.first(where: { $0.roomCode == code })?.id
                     else { return }
                     Task { await store.syncRoom(id) }
                 }
@@ -136,8 +136,9 @@ struct RootView: View {
                     @unknown default: continue
                     }
                     for directory in directories {
-                        do { try await LockedCaptureImporter.receive(directory, into: drafts) }
-                        catch { captureImportFailed = true }
+                        do { try await LockedCaptureImporter.receive(directory, into: drafts) } catch {
+                            captureImportFailed = true
+                        }
                     }
                 }
             }
@@ -152,8 +153,9 @@ struct RootView: View {
                 Task {
                     if #available(iOS 18.0, *) {
                         for directory in LockedCameraCaptureManager.shared.sessionContentURLs {
-                            do { try await LockedCaptureImporter.receive(directory, into: drafts) }
-                            catch { captureImportFailed = true }
+                            do { try await LockedCaptureImporter.receive(directory, into: drafts) } catch {
+                                captureImportFailed = true
+                            }
                         }
                     }
                 }
@@ -186,14 +188,19 @@ struct RootView: View {
         .onOpenURL { url in
             #if DEBUG
             if url.host == "debug" {
-                if let link = DebugDeepLink(url) { handle(link) }
-                else { Log.debug.error("unknown link \(url.absoluteString, privacy: .public)") }
+                if let link = DebugDeepLink(url) {
+                    handle(link)
+                } else {
+                    Log.debug.error("unknown link \(url.absoluteString, privacy: .public)")
+                }
                 return
             }
             #endif
             if GIDSignIn.sharedInstance.handle(url) { return }
             guard let code = InviteCode.fromDeepLink(url) else {
-                Log.app.notice("unhandled url scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host ?? "", privacy: .public)")
+                Log.app.notice(
+                    "unhandled url scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host ?? "", privacy: .public)"
+                )
                 return
             }
             Log.app.info("join link")
@@ -228,7 +235,8 @@ extension RootView {
             }
         case .dumpState:
             let shared = store.challenges.filter(\.isShared).count
-            Log.debug.info("""
+            Log.debug.info(
+                """
                 state stories=\(store.challenges.count) rooms=\(shared) \
                 drafts=\(drafts.drafts.count) signedIn=\(account.isSignedIn) \
                 onboardingDone=\(hasCompletedOnboarding)

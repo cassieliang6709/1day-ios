@@ -19,7 +19,7 @@ struct RoomPeek: Equatable {
 
     func isLocked(_ clip: DayClip) -> Bool {
         guard !iFilmedToday, !ClipDeck.isMine(clip, myID: myID),
-              let at = clip.recordedAt
+            let at = clip.recordedAt
         else { return false }
         return calendar.isDate(at, inSameDayAs: today)
     }

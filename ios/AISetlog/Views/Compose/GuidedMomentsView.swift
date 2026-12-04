@@ -53,11 +53,19 @@ struct GuidedMomentsView: View {
         }
     }
 
-
     private var list: some View {
         List {
-            Section { intentRow } footer: { noteFooter }
-            Section { listRows; addRow } header: { SectionLabel(text: Strings.listSection) }
+            Section {
+                intentRow
+            } footer: {
+                noteFooter
+            }
+            Section {
+                listRows
+                addRow
+            } header: {
+                SectionLabel(text: Strings.listSection)
+            }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
@@ -125,9 +133,10 @@ struct GuidedMomentsView: View {
                 focused: $focused,
                 rowID: row.id,
                 onSubmit: { focusNext(after: row.id) },
-                onRemove: { remove(row.id) })
-                .deleteDisabled(true)
-                .listRowBackground(OneDay.surface)
+                onRemove: { remove(row.id) }
+            )
+            .deleteDisabled(true)
+            .listRowBackground(OneDay.surface)
         }
         .onMove { rows.move(fromOffsets: $0, toOffset: $1) }
     }
@@ -142,7 +151,9 @@ struct GuidedMomentsView: View {
                 .accessibilityIdentifier("list-add-row")
             }
             if rows.count < StoryMoments.maxCount {
-                Button { showReminders = true } label: {
+                Button {
+                    showReminders = true
+                } label: {
                     PillLabel(text: Strings.remindersImport, systemImage: "checklist")
                 }
                 .buttonStyle(PillButtonStyle(filled: false))
@@ -166,17 +177,17 @@ struct GuidedMomentsView: View {
         .padding(.bottom, 8)
     }
 
-
     private var filledAnswers: [String] {
         rows.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 
     private var filledCount: Int { filledAnswers.count }
     private var canSave: Bool {
-        filledCount >= 2 && !rows.contains {
-            ($0.slot.map(filmedSlots.contains) ?? false)
-                && $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        }
+        filledCount >= 2
+            && !rows.contains {
+                ($0.slot.map(filmedSlots.contains) ?? false)
+                    && $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
     }
 
     private var trimmedIntent: String {
@@ -197,8 +208,9 @@ struct GuidedMomentsView: View {
     private func seed() {
         guard rows.isEmpty else { return }
         rows = initialMoments.enumerated().map { index, text in
-            ListRow(text: MomentCatalog.localize(text),
-                    slot: initialSlots.indices.contains(index) ? initialSlots[index] : nil)
+            ListRow(
+                text: MomentCatalog.localize(text),
+                slot: initialSlots.indices.contains(index) ? initialSlots[index] : nil)
         }
         while rows.count < 2 { rows.append(ListRow(text: "")) }
     }
@@ -238,8 +250,9 @@ struct GuidedMomentsView: View {
 
     private func setTexts(_ texts: [String]) {
         rows = texts.enumerated().map { index, text in
-            ListRow(id: index < rows.count ? rows[index].id : UUID(), text: text,
-                    slot: index < rows.count ? rows[index].slot : nil)
+            ListRow(
+                id: index < rows.count ? rows[index].id : UUID(), text: text,
+                slot: index < rows.count ? rows[index].slot : nil)
         }
     }
 
@@ -256,8 +269,9 @@ struct GuidedMomentsView: View {
                 let suggestion = try await suggestions.suggestStory(
                     intent: sentence, count: Self.suggestionCount, language: appLanguage)
                 metrics.recordGenerated()
-                setTexts(SuggestedPromptFill.apply(
-                    suggestion.prompts, to: rows.map(\.text), replacing: offeredPrompts))
+                setTexts(
+                    SuggestedPromptFill.apply(
+                        suggestion.prompts, to: rows.map(\.text), replacing: offeredPrompts))
                 offeredPrompts = suggestion.prompts
                 suggestedName = suggestion.title ?? IntentStoryName.derive(from: sentence)
             } catch PromptSuggestionError.rateLimited {
@@ -279,10 +293,11 @@ struct GuidedMomentsView: View {
         let moments = kept.map(\.0)
         guard moments.count >= 2 else { return }
         metrics.recordAdopted(offered: offeredPrompts, saved: moments)
-        onDone(CustomStoryDraft(
-            moments: moments,
-            slots: kept.map(\.1),
-            suggestedName: suggestedName))
+        onDone(
+            CustomStoryDraft(
+                moments: moments,
+                slots: kept.map(\.1),
+                suggestedName: suggestedName))
         dismiss()
     }
 }

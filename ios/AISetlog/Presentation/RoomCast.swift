@@ -29,14 +29,18 @@ struct RoomCast: Equatable {
         where momentCount > 0 && (1...momentCount).contains(clip.day) {
             footage[clip.authorID ?? RoomProgress.soloAuthorID] = clip.authorName
         }
-        let iFilmed = footage.keys.contains(myID)
+        let iFilmed =
+            footage.keys.contains(myID)
             || footage.keys.contains(RoomProgress.soloAuthorID)
 
         var known: Set<String> = [myID, RoomProgress.soloAuthorID]
-        var roster = [(
-            id: myID,
-            name: Self.firstNamed(members.first { $0.id == myID }?.name, myName)
-                ?? Strings.youLabel)]
+        var roster = [
+            (
+                id: myID,
+                name: Self.firstNamed(members.first { $0.id == myID }?.name, myName)
+                    ?? Strings.youLabel
+            )
+        ]
 
         for member in members where known.insert(member.id).inserted {
             roster.append(member)
@@ -46,7 +50,8 @@ struct RoomCast: Equatable {
             roster.append((authorID, authorName ?? ""))
         }
 
-        self.members = roster
+        self.members =
+            roster
             .map { member in
                 let isMe = member.id == myID
                 return Member(
@@ -65,7 +70,6 @@ struct RoomCast: Equatable {
         candidates.compactMap { $0 }.first { !$0.isEmpty }
     }
 
-
     var me: Member? { members.first(where: \.isMe) }
     var others: [Member] { members.filter { !$0.isMe } }
 
@@ -74,7 +78,6 @@ struct RoomCast: Equatable {
     var iFilmed: Bool { me?.hasFilmed ?? false }
     var othersWhoFilmed: [Member] { others.filter(\.hasFilmed) }
     var othersYetToFilm: [Member] { others.filter { !$0.hasFilmed } }
-
 
     var rosterNames: [String] { members.map(\.name) }
 

@@ -45,8 +45,9 @@ struct StorySchedule {
 
         guard challenge.isOneDay else {
             let start = challenge.startDate
-            let end = Calendar.current.date(
-                byAdding: .day, value: max(challenge.cards.count - 1, 0), to: start) ?? start
+            let end =
+                Calendar.current.date(
+                    byAdding: .day, value: max(challenge.cards.count - 1, 0), to: start) ?? start
             return "\(start.formatted(dateFmt)) – \(end.formatted(dateFmt))"
         }
 

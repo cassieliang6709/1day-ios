@@ -125,23 +125,25 @@ struct RoomPeopleRow: View {
     ) -> some View {
         let isPicked = selected == column.id
         return VStack(spacing: OneDay.Space.xs) {
-            MemberFace(id: column.id, name: column.isMine ? nil : column.name,
-                       size: Self.faceSize, isYou: column.isMine, showsMood: false)
-                .opacity(filmed ? 1 : 0.4)
-                .padding(OneDay.Space.xs)
-                .overlay {
-                    Circle().strokeBorder(Color.oneDayBrand, lineWidth: filmed ? (isPicked ? 3.5 : 2) : 0)
+            MemberFace(
+                id: column.id, name: column.isMine ? nil : column.name,
+                size: Self.faceSize, isYou: column.isMine, showsMood: false
+            )
+            .opacity(filmed ? 1 : 0.4)
+            .padding(OneDay.Space.xs)
+            .overlay {
+                Circle().strokeBorder(Color.oneDayBrand, lineWidth: filmed ? (isPicked ? 3.5 : 2) : 0)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if showsPlus {
+                    Image(systemName: "plus")
+                        .font(OneDay.Font.micro)
+                        .foregroundStyle(OneDay.onBrand)
+                        .frame(width: 20, height: 20)
+                        .background(Color.oneDayBrand, in: Circle())
+                        .overlay(Circle().strokeBorder(OneDay.canvas, lineWidth: 2))
                 }
-                .overlay(alignment: .bottomTrailing) {
-                    if showsPlus {
-                        Image(systemName: "plus")
-                            .font(OneDay.Font.micro)
-                            .foregroundStyle(OneDay.onBrand)
-                            .frame(width: 20, height: 20)
-                            .background(Color.oneDayBrand, in: Circle())
-                            .overlay(Circle().strokeBorder(OneDay.canvas, lineWidth: 2))
-                    }
-                }
+            }
             Text(poked ? Strings.roomTilePoked : column.name)
                 .font(OneDay.Font.caption)
                 .foregroundStyle(poked ? OneDay.inkFaint : OneDay.inkSoft)

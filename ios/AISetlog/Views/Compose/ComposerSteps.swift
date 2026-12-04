@@ -1,11 +1,9 @@
 import SwiftUI
 
-
 enum ComposerLayout {
     static let margin: CGFloat = 16
     static let rowRadius: CGFloat = 16
 }
-
 
 enum ComposerEntry: Hashable {
     case writeList
@@ -23,17 +21,18 @@ struct WhatToFilmSection: View {
             ChoiceRow(
                 title: Strings.composerWriteList, lead: Strings.composerWriteListLead,
                 isOn: entry == .writeList,
-                opensPage: true, icon: "checklist", action: onWriteList)
-                .accessibilityIdentifier("write-own-entry")
+                opensPage: true, icon: "checklist", action: onWriteList
+            )
+            .accessibilityIdentifier("write-own-entry")
             ChoiceRow(
                 title: Strings.composerByTimeTitle, lead: Strings.composerByTimeLead,
-                isOn: entry == .byTime, icon: "alarm.fill", action: onByTime)
-                .accessibilityIdentifier("by-time-entry")
+                isOn: entry == .byTime, icon: "alarm.fill", action: onByTime
+            )
+            .accessibilityIdentifier("by-time-entry")
         }
         .padding(.horizontal, ComposerLayout.margin)
     }
 }
-
 
 struct DaysSection: View {
     @Binding var days: Challenge.Mode
@@ -43,12 +42,14 @@ struct DaysSection: View {
             SectionLabel(text: Strings.composerHowManyDays)
             ChoiceRow(
                 title: Strings.composerPlanOneDay, lead: Strings.composerPlanOneDayLead,
-                isOn: days == .oneDay) { days = .oneDay }
-                .accessibilityIdentifier("plan-one-day")
+                isOn: days == .oneDay
+            ) { days = .oneDay }
+            .accessibilityIdentifier("plan-one-day")
             ChoiceRow(
                 title: Strings.composerPlanSevenDay, lead: Strings.composerPlanSevenDayLead,
-                isOn: days == .sevenDay) { days = .sevenDay }
-                .accessibilityIdentifier("plan-seven-day")
+                isOn: days == .sevenDay
+            ) { days = .sevenDay }
+            .accessibilityIdentifier("plan-seven-day")
         }
         .padding(.horizontal, ComposerLayout.margin)
     }
@@ -108,12 +109,13 @@ private struct ChoiceRow: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
         .background(OneDay.surface, in: shape)
-        .overlay(shape.strokeBorder(
-            isOn ? Color.oneDayBrand : OneDay.hairline, lineWidth: isOn ? 1.5 : 1))
+        .overlay(
+            shape.strokeBorder(
+                isOn ? Color.oneDayBrand : OneDay.hairline, lineWidth: isOn ? 1.5 : 1)
+        )
         .contentShape(shape)
     }
 }
-
 
 struct SetupStep: View {
     @Binding var title: String
@@ -165,8 +167,9 @@ struct SetupStep: View {
         .padding(.horizontal, 14)
         .frame(minHeight: 52)
         .background(OneDay.surface, in: RoundedRectangle(cornerRadius: ComposerLayout.rowRadius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: ComposerLayout.rowRadius, style: .continuous)
-            .strokeBorder(OneDay.hairline, lineWidth: 1))
+        .overlay(
+            RoundedRectangle(cornerRadius: ComposerLayout.rowRadius, style: .continuous)
+                .strokeBorder(OneDay.hairline, lineWidth: 1))
     }
 }
 
@@ -194,9 +197,13 @@ private struct ListSummaryRow: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 48)
-            .background(OneDay.surface, in: RoundedRectangle(cornerRadius: ComposerLayout.rowRadius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: ComposerLayout.rowRadius, style: .continuous)
-                .strokeBorder(OneDay.hairline, lineWidth: 1))
+            .background(
+                OneDay.surface, in: RoundedRectangle(cornerRadius: ComposerLayout.rowRadius, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: ComposerLayout.rowRadius, style: .continuous)
+                    .strokeBorder(OneDay.hairline, lineWidth: 1)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -228,8 +235,10 @@ private struct CompanySegment: View {
         .animation(OneDay.Motion.snap, value: withFriends)
     }
 
-    private func segment(_ title: String, isOn: Bool, id: String,
-                         action: @escaping () -> Void) -> some View {
+    private func segment(
+        _ title: String, isOn: Bool, id: String,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 14.5, weight: isOn ? .bold : .semibold, design: .rounded))
@@ -247,4 +256,3 @@ private struct CompanySegment: View {
         .accessibilityIdentifier(id)
     }
 }
-

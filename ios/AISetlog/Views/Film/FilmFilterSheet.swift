@@ -6,7 +6,6 @@ struct FilmFilterTarget: Identifiable {
     var id: String { person ?? "" }
 }
 
-
 struct FilmPeopleRow: View {
     let people: [FilmPerson]
     let selection: FilmSelection
@@ -76,18 +75,19 @@ private struct FilmPersonBadge: View {
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundStyle(included ? OneDay.ink : OneDay.inkFaint)
                 .lineLimit(1)
-            Text(included
-                ? Strings.filmClipsKept(keptCount, of: person.clips.count)
-                : Strings.filmLeftOut)
-                .font(.system(size: 11, weight: .medium, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(OneDay.inkFaint)
+            Text(
+                included
+                    ? Strings.filmClipsKept(keptCount, of: person.clips.count)
+                    : Strings.filmLeftOut
+            )
+            .font(.system(size: 11, weight: .medium, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(OneDay.inkFaint)
         }
         .frame(width: max(size + 18, 64))
         .accessibilityElement(children: .combine)
     }
 }
-
 
 struct FilmFilterSheet: View {
     let people: [FilmPerson]
@@ -126,12 +126,16 @@ struct FilmFilterSheet: View {
                                 } label: {
                                     FilmPersonBadge(person: person, selection: draft, size: 52)
                                         .overlay(alignment: .topTrailing) {
-                                            Image(systemName: draft.includes(person: person.id)
-                                                ? "checkmark.circle.fill" : "circle")
-                                                .font(.system(size: 18, weight: .semibold))
-                                                .foregroundStyle(draft.includes(person: person.id)
-                                                    ? Color.oneDayBrand : OneDay.inkFaint)
-                                                .background(Circle().fill(.white))
+                                            Image(
+                                                systemName: draft.includes(person: person.id)
+                                                    ? "checkmark.circle.fill" : "circle"
+                                            )
+                                            .font(.system(size: 18, weight: .semibold))
+                                            .foregroundStyle(
+                                                draft.includes(person: person.id)
+                                                    ? Color.oneDayBrand : OneDay.inkFaint
+                                            )
+                                            .background(Circle().fill(.white))
                                         }
                                 }
                                 .buttonStyle(.plain)
@@ -219,7 +223,6 @@ struct FilmFilterSheet: View {
     }
 }
 
-
 private struct FilmPersonPage: View {
     let person: FilmPerson
     @Binding var draft: FilmSelection
@@ -244,10 +247,13 @@ private struct FilmPersonPage: View {
     var body: some View {
         Form {
             Section {
-                Toggle(Strings.filmPersonIncluded, isOn: Binding(
-                    get: { included },
-                    set: { draft.set(person: person.id, included: $0) }))
-                    .accessibilityIdentifier("film-person-include")
+                Toggle(
+                    Strings.filmPersonIncluded,
+                    isOn: Binding(
+                        get: { included },
+                        set: { draft.set(person: person.id, included: $0) })
+                )
+                .accessibilityIdentifier("film-person-include")
                 Toggle(Strings.filmPersonAllHeld, isOn: allHeld)
                     .disabled(!included)
                     .accessibilityIdentifier("film-person-hold-all")
@@ -323,8 +329,9 @@ private struct FilmClipPickRow: View {
                                     value: Binding(
                                         get: { min(heldAt, duration) },
                                         set: { draft.set(freeze: $0, for: clip.id) }),
-                                    in: 0...duration)
-                                    .accessibilityIdentifier("film-clip-hold-frame-\(index)")
+                                    in: 0...duration
+                                )
+                                .accessibilityIdentifier("film-clip-hold-frame-\(index)")
                             } else {
                                 ProgressView().controlSize(.small)
                             }
@@ -338,7 +345,8 @@ private struct FilmClipPickRow: View {
         }
         .padding(.vertical, 4)
         .task(id: clip.url) {
-            let seconds = (try? await AVURLAsset(url: clip.url).load(.duration))
+            let seconds =
+                (try? await AVURLAsset(url: clip.url).load(.duration))
                 .map(CMTimeGetSeconds) ?? 0
             duration = seconds.isFinite ? max(seconds - 1.0 / 30, 0) : 0
         }
@@ -381,7 +389,6 @@ private struct FrameThumbnail: View {
         }
     }
 }
-
 
 struct FilmOrderPage: View {
     static let route = "__film-order"

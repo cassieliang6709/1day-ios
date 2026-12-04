@@ -11,7 +11,6 @@ final class DestructiveActionGuardTests: XCTestCase {
     private func inChinese() { UserDefaults.standard.set(AppLanguage.chinese.rawValue, forKey: AppLanguage.storageKey) }
     private func inEnglish() { UserDefaults.standard.set(AppLanguage.english.rawValue, forKey: AppLanguage.storageKey) }
 
-
     func testDeletingAStorySaysHowManyClipsGoWithIt() {
         inChinese()
         XCTAssertTrue(Strings.deleteStoryWarning(3).contains("3"))
@@ -41,7 +40,6 @@ final class DestructiveActionGuardTests: XCTestCase {
         }
     }
 
-
     func testLeavingARoomWarnsTheClipsAreDeleted() {
         inChinese()
         let zh = Strings.leaveRoomWarning
@@ -56,14 +54,12 @@ final class DestructiveActionGuardTests: XCTestCase {
         XCTAssertNotEqual(en, Strings.deleteStoryWarning(3))
     }
 
-
     func testTheKeepOrDiscardFootnoteSaysWhereKeepPutsIt() {
         inChinese()
         XCTAssertTrue(Strings.keepClipFootnote.contains("我的"))
         inEnglish()
         XCTAssertTrue(Strings.keepClipFootnote.contains("Mine"))
     }
-
 
     func testDeniedCameraIsWordedDifferentlyFromAnUnavailableOne() {
         for setLanguage in [inChinese, inEnglish] {
@@ -76,7 +72,6 @@ final class DestructiveActionGuardTests: XCTestCase {
         inEnglish()
         XCTAssertTrue(Strings.cameraDeniedFootnote.contains("Settings"))
     }
-
 
     func testEveryNewWarningIsWrittenInBothLanguages() {
         inChinese()

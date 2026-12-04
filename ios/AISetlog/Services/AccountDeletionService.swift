@@ -23,7 +23,9 @@ final class AccountDeletionService {
         }
     ) {
         self.store = store
-        self.journalURL = journalURL ?? FileManager.default
+        self.journalURL =
+            journalURL
+            ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("account-deletion.json")
         self.deleteRecords = deleteRecords
@@ -109,8 +111,9 @@ final class AccountDeletionService {
             guard let code = challenge.roomCode else { continue }
             names.insert(CloudKitService.memberRecordName(code: code, authorID: authorID))
             for card in challenge.cards {
-                names.insert(CloudKitService.clipRecordName(
-                    code: code, authorID: authorID, day: card.day))
+                names.insert(
+                    CloudKitService.clipRecordName(
+                        code: code, authorID: authorID, day: card.day))
                 for comment in card.comments where comment.authorID == authorID {
                     names.insert(comment.id.uuidString)
                 }
@@ -121,9 +124,10 @@ final class AccountDeletionService {
             }
             for reaction in store.roomSync.remoteReactions[code] ?? []
             where reaction.authorID == authorID {
-                names.insert(CloudKitService.reactionRecordName(
-                    code: code, targetAuthorID: reaction.targetAuthorID,
-                    authorID: authorID, day: reaction.day, emoji: reaction.emoji))
+                names.insert(
+                    CloudKitService.reactionRecordName(
+                        code: code, targetAuthorID: reaction.targetAuthorID,
+                        authorID: authorID, day: reaction.day, emoji: reaction.emoji))
             }
             for comment in store.roomSync.remoteComments[code] ?? []
             where comment.authorID == authorID {

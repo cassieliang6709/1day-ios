@@ -18,7 +18,6 @@ struct SettingsView: View {
     @State private var draftName = ""
     @FocusState private var nameFocused: Bool
 
-
     @AppStorage(AppLanguage.storageKey) private var appLanguage: AppLanguage = .system
     @AppStorage(AppAppearance.storageKey) private var appAppearance: AppAppearance = .system
     @AppStorage(AppSkin.storageKey) private var appSkin: AppSkin = .cream
@@ -57,11 +56,14 @@ struct SettingsView: View {
             .sheet(isPresented: $showSignIn) {
                 SignInView { showSignIn = false }
             }
-            .sheet(isPresented: $showAvatarPreview, onDismiss: {
-                guard retakeAfterPreview else { return }
-                retakeAfterPreview = false
-                showAvatarSetup = true
-            }) { avatarPreview }
+            .sheet(
+                isPresented: $showAvatarPreview,
+                onDismiss: {
+                    guard retakeAfterPreview else { return }
+                    retakeAfterPreview = false
+                    showAvatarSetup = true
+                }
+            ) { avatarPreview }
             .fullScreenCover(isPresented: $showAvatarSetup) {
                 AvatarSetupFlow(onFinish: { _ in showAvatarSetup = false }, skipLabel: Strings.cancel)
             }
@@ -120,7 +122,6 @@ struct SettingsView: View {
         .presentationDetents([.large])
     }
 
-
     @ViewBuilder
     private var identityHeader: some View {
         if account.isSignedIn {
@@ -145,11 +146,19 @@ struct SettingsView: View {
                 .font(.system(size: 17, weight: .heavy, design: .rounded))
                 .foregroundStyle(OneDay.ink)
                 .padding(.bottom, 14)
-            AppleSignInButton(height: 46) { signInError = nil } onError: { signInError = $0 }
-                .clipShape(Capsule())
-                .accessibilityIdentifier("settings-sign-in")
-            GoogleAccountButton(height: 46) { signInError = nil } onError: { signInError = $0 }
-                .padding(.top, 10)
+            AppleSignInButton(height: 46) {
+                signInError = nil
+            } onError: {
+                signInError = $0
+            }
+            .clipShape(Capsule())
+            .accessibilityIdentifier("settings-sign-in")
+            GoogleAccountButton(height: 46) {
+                signInError = nil
+            } onError: {
+                signInError = $0
+            }
+            .padding(.top, 10)
             if let signInError {
                 Text(signInError)
                     .font(.footnote)
@@ -191,7 +200,11 @@ struct SettingsView: View {
         .padding(.horizontal, 20)
         .padding(.top, 16)
         .padding(.bottom, 28)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { avatarPreviewHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: {
+            avatarPreviewHeight = $0
+        }
         .presentationDetents([.height(avatarPreviewHeight)])
         .presentationDragIndicator(.visible)
     }
@@ -248,7 +261,6 @@ struct SettingsView: View {
         }
     }
 
-
     private func group<Rows: View>(_ title: String, rows: Rows) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             SectionLabel(text: title)
@@ -270,7 +282,6 @@ struct SettingsView: View {
         .frame(maxWidth: .infinity)
         .padding(.top, 6)
     }
-
 
     @ViewBuilder
     private var displayRows: some View {
@@ -307,7 +318,6 @@ struct SettingsView: View {
                 selection: $appLanguage)
         }
     }
-
 
     @ViewBuilder
     private var accountRows: some View {
@@ -368,7 +378,6 @@ struct SettingsView: View {
 
 }
 
-
 private struct SettingsIcon: View {
     let symbol: String
     let accent: Color
@@ -378,8 +387,10 @@ private struct SettingsIcon: View {
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(accent)
             .frame(width: 28, height: 28)
-            .background(accent.opacity(0.14), in: RoundedRectangle(
-                cornerRadius: 9, style: .continuous))
+            .background(
+                accent.opacity(0.14),
+                in: RoundedRectangle(
+                    cornerRadius: 9, style: .continuous))
     }
 }
 
@@ -509,8 +520,9 @@ private struct DebugTestRoomRows: View {
             title: creating ? Strings.debugCreatingTestRoom : Strings.debugCreateTestRoom,
             caption: message ?? Strings.debugTestRoomCaption,
             isDisabled: creating,
-            action: create)
-            .accessibilityIdentifier("settings-debug-create-test-room")
+            action: create
+        )
+        .accessibilityIdentifier("settings-debug-create-test-room")
         if let created {
             RoomInviteCodeCard(challenge: created)
         }

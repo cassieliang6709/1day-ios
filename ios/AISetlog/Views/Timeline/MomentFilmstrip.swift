@@ -47,9 +47,10 @@ struct MomentFilmstrip: View {
         }
     }
 
-
     private func filmButton(_ slot: Int, anyFilmed: Bool) -> some View {
-        Button { onFilm(slot) } label: {
+        Button {
+            onFilm(slot)
+        } label: {
             Label(buttonTitle(for: slot, anyFilmed: anyFilmed), systemImage: "camera.fill")
                 .font(.system(size: 15.5, weight: .heavy, design: .rounded))
                 .foregroundStyle(OneDay.onBrand)
@@ -57,7 +58,8 @@ struct MomentFilmstrip: View {
                 .padding(.vertical, 15)
                 .background(
                     OneDay.brandHorizontal,
-                    in: RoundedRectangle(cornerRadius: OneDay.Radius.card, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: OneDay.Radius.card, style: .continuous)
+                )
                 .oneDayGlow(strength: 0.7)
         }
         .buttonStyle(.plain)
@@ -70,7 +72,6 @@ struct MomentFilmstrip: View {
         }
         return anyFilmed ? Strings.filmNextMoment : Strings.captureThisMoment
     }
-
 
     @ViewBuilder
     private func row(_ slot: Int, index: Int, count: Int, filmedCount: Int) -> some View {
@@ -96,10 +97,14 @@ struct MomentFilmstrip: View {
 
     private func filmedContent(_ slot: Int, clip: DayClip) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Button { onPlay(slot) } label: { thumbnail(clip) }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(accessibilityTitle(slot, clip: clip)))
-                .accessibilityIdentifier("diary-play-\(slot)")
+            Button {
+                onPlay(slot)
+            } label: {
+                thumbnail(clip)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(accessibilityTitle(slot, clip: clip)))
+            .accessibilityIdentifier("diary-play-\(slot)")
 
             VStack(alignment: .leading, spacing: 8) {
                 captionText(slot, clip: clip)
@@ -124,7 +129,8 @@ struct MomentFilmstrip: View {
     @ViewBuilder
     private func captionText(_ slot: Int, clip: DayClip) -> some View {
         if let text = clip.overlayText?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !text.isEmpty {
+            !text.isEmpty
+        {
             Text(text)
                 .font(.system(size: 15, weight: .bold, design: .rounded))
                 .foregroundStyle(OneDay.ink)
@@ -142,7 +148,9 @@ struct MomentFilmstrip: View {
     }
 
     private func addYoursButton(_ slot: Int) -> some View {
-        Button { onFilm(slot) } label: {
+        Button {
+            onFilm(slot)
+        } label: {
             Label(Strings.addYourTake, systemImage: "plus")
                 .font(.system(size: 12, weight: .heavy, design: .rounded))
                 .foregroundStyle(OneDay.brandText)
@@ -156,7 +164,9 @@ struct MomentFilmstrip: View {
 
     private func emptyContent(_ slot: Int, isNext: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        return Button { onFilm(slot) } label: {
+        return Button {
+            onFilm(slot)
+        } label: {
             HStack(spacing: 6) {
                 Image(systemName: "plus").font(.system(size: 13, weight: .bold))
                 if isNext { Text(Strings.filmThisOne) }
@@ -164,12 +174,17 @@ struct MomentFilmstrip: View {
             .font(.system(size: 13, weight: .heavy, design: .rounded))
             .foregroundStyle(isNext ? OneDay.brandText : OneDay.inkFaint)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(shape.fill(isNext
-                ? AnyShapeStyle(Color.oneDayBrand.opacity(0.07))
-                : AnyShapeStyle(OneDay.surfaceSoft.opacity(0.5))))
-            .overlay(shape.strokeBorder(
-                isNext ? Color.oneDayBrand : OneDay.inkFaint.opacity(0.45),
-                style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+            .background(
+                shape.fill(
+                    isNext
+                        ? AnyShapeStyle(Color.oneDayBrand.opacity(0.07))
+                        : AnyShapeStyle(OneDay.surfaceSoft.opacity(0.5)))
+            )
+            .overlay(
+                shape.strokeBorder(
+                    isNext ? Color.oneDayBrand : OneDay.inkFaint.opacity(0.45),
+                    style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            )
             .contentShape(shape)
         }
         .buttonStyle(.plain)

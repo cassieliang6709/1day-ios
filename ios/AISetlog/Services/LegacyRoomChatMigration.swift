@@ -13,9 +13,10 @@ enum LegacyRoomChatMigration {
         let evidence: Evidence
 
         init(comment: ClipComment, roomCode: String, moment: Int?, evidence: Evidence) {
-            message = RoomChatMessage(id: comment.id, roomCode: roomCode,
-                                      authorID: comment.authorID, authorName: comment.authorName,
-                                      text: comment.text, createdAt: comment.createdAt, moment: moment)
+            message = RoomChatMessage(
+                id: comment.id, roomCode: roomCode,
+                authorID: comment.authorID, authorName: comment.authorName,
+                text: comment.text, createdAt: comment.createdAt, moment: moment)
             self.evidence = evidence
         }
     }
@@ -54,8 +55,9 @@ enum LegacyRoomChatMigration {
             case .confirmedNeverUploaded:
                 let message = candidate.message
                 guard message.authorID == archive.scope.accountID,
-                      !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                      message.text.count <= RoomChatState.maximumMessageLength else {
+                    !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    message.text.count <= RoomChatState.maximumMessageLength
+                else {
                     result.unresolved.insert(id)
                     continue
                 }

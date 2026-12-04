@@ -5,7 +5,10 @@ final class LocalRoomDemoStorageTests: XCTestCase {
     func testSessionsKeepIndependentMemoryAndFilesWithoutChangingOriginal() throws {
         let a = try LocalRoomDemoStorage()
         let b = try LocalRoomDemoStorage()
-        defer { a.close(); b.close() }
+        defer {
+            a.close()
+            b.close()
+        }
         let source = FileManager.default.temporaryDirectory.appendingPathComponent("demo-storage-test-\(UUID()).mov")
         let bytes = Data("fixture bytes, not a playable video".utf8)
         try bytes.write(to: source)
@@ -37,8 +40,10 @@ final class LocalRoomDemoStorageTests: XCTestCase {
         let storage = try LocalRoomDemoStorage()
         defer { storage.close() }
         for name in ["../outside", "/absolute/path", "..", "LOCAL-DEMO"] {
-            for url in [storage.remoteCacheDir(roomCode: name),
-                        storage.clipURL(fileName: name, challengeID: UUID())] {
+            for url in [
+                storage.remoteCacheDir(roomCode: name),
+                storage.clipURL(fileName: name, challengeID: UUID()),
+            ] {
                 XCTAssertTrue(url.standardizedFileURL.path.hasPrefix(storage.root.standardizedFileURL.path + "/"))
             }
         }

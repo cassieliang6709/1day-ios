@@ -30,11 +30,11 @@ struct OneDayAPI {
         userId.hasPrefix("apple:") ? String(userId.dropFirst("apple:".count)) : userId
     }
 
-
     func url(_ components: [String], query: [URLQueryItem] = []) -> URL {
         var allowed = CharacterSet.urlPathAllowed
         allowed.remove(charactersIn: "/?#")
-        let path = components
+        let path =
+            components
             .map { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? $0 }
             .joined(separator: "/")
         var url = URL(string: baseURL.absoluteString.trimmingSuffix("/") + "/" + path)!
@@ -139,9 +139,11 @@ struct OneDayAPI {
         let path = request.url?.path ?? "?"
         let size = bytes.map { " \($0)B" } ?? ""
         if (200..<300).contains(status) {
-            Log.api.info("\(method, privacy: .public) \(path, privacy: .public) \(status) \(ms)ms\(size, privacy: .public)")
+            Log.api.info(
+                "\(method, privacy: .public) \(path, privacy: .public) \(status) \(ms)ms\(size, privacy: .public)")
         } else {
-            Log.api.error("\(method, privacy: .public) \(path, privacy: .public) \(status) \(ms)ms\(size, privacy: .public)")
+            Log.api.error(
+                "\(method, privacy: .public) \(path, privacy: .public) \(status) \(ms)ms\(size, privacy: .public)")
         }
     }
 
@@ -149,7 +151,9 @@ struct OneDayAPI {
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         let method = request.httpMethod ?? "GET"
         let path = request.url?.path ?? "?"
-        Log.api.error("\(method, privacy: .public) \(path, privacy: .public) failed \(ms)ms: \(error.localizedDescription, privacy: .public)")
+        Log.api.error(
+            "\(method, privacy: .public) \(path, privacy: .public) failed \(ms)ms: \(error.localizedDescription, privacy: .public)"
+        )
     }
 
     private func check(_ response: URLResponse) throws {
@@ -172,7 +176,6 @@ struct OneDayAPI {
         }
     }
 
-
     func token() async throws -> String {
         if let fixedSession { return fixedSession.token }
         guard let saved = keychain.load(), saved.expiresAt > .now else { throw Failure.notSignedIn }
@@ -185,11 +188,15 @@ struct OneDayAPI {
         request.httpMethod = "POST"
         request.setValue("Bearer \(saved.token)", forHTTPHeaderField: "authorization")
         guard let (data, response) = try? await session.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200
+            (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
-        struct Body: Decodable { let token: String; let userId: String; let expiresAt: TimeInterval }
+        struct Body: Decodable {
+            let token: String
+            let userId: String
+            let expiresAt: TimeInterval
+        }
         guard let body = try? JSONDecoder().decode(Body.self, from: data),
-              body.userId == saved.userId
+            body.userId == saved.userId
         else { return nil }
         let fresh = AuthService.Session(
             token: body.token, userId: body.userId,
@@ -229,8 +236,8 @@ private struct AnyEncodable: Encodable {
     func encode(to encoder: Encoder) throws { try value.encode(to: encoder) }
 }
 
-private extension String {
-    func trimmingSuffix(_ suffix: String) -> String {
+extension String {
+    fileprivate func trimmingSuffix(_ suffix: String) -> String {
         hasSuffix(suffix) ? String(dropLast(suffix.count)) : self
     }
 }

@@ -45,7 +45,6 @@ final class RoomUploadRetryTests: XCTestCase {
             resetNotificationPreferences: {})
     }
 
-
     private func roomWithMyTake() throws -> Challenge {
         let room = Challenge(
             id: UUID(),
@@ -77,7 +76,6 @@ final class RoomUploadRetryTests: XCTestCase {
             day: day, authorID: me.id, authorName: "Me", recordedAt: date,
             localURL: dir.appendingPathComponent("remote-day\(day).mov"), overlayText: nil)
     }
-
 
     func testMyTakesInTheRoomBecomeThisPhonesAgain() async throws {
         let room = Challenge(
@@ -202,7 +200,6 @@ final class RoomUploadRetryTests: XCTestCase {
         XCTAssertTrue(server.uploads.isEmpty)
     }
 
-
     private func waitForUploads(_ count: Int) async {
         for _ in 0..<200 where server.uploads.count < count { await Task.yield() }
     }
@@ -220,9 +217,11 @@ final class RoomUploadRetryTests: XCTestCase {
         XCTAssertEqual(card.overlayText, "hi")
         XCTAssertTrue(card.moreTakes.isEmpty)
         var withTake = card
-        withTake.moreTakes = [ClipTake(
-            id: UUID(), fileName: "day1_x.mov", recordedAt: filmedAt,
-            overlayText: "two", captionSticker: nil)]
+        withTake.moreTakes = [
+            ClipTake(
+                id: UUID(), fileName: "day1_x.mov", recordedAt: filmedAt,
+                overlayText: "two", captionSticker: nil)
+        ]
         let back = try JSONDecoder().decode(DayCard.self, from: JSONEncoder().encode(withTake))
         XCTAssertEqual(back.moreTakes, withTake.moreTakes)
     }
@@ -265,9 +264,10 @@ final class RoomUploadRetryTests: XCTestCase {
         XCTAssertEqual(
             CloudKitService.takeID(fromClipRecordName: name, code: code, authorID: me.id, day: 1),
             take.id)
-        XCTAssertNil(CloudKitService.takeID(
-            fromClipRecordName: CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1),
-            code: code, authorID: me.id, day: 1))
+        XCTAssertNil(
+            CloudKitService.takeID(
+                fromClipRecordName: CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1),
+                code: code, authorID: me.id, day: 1))
         let ids = Set(server.clips.map(\.id))
         XCTAssertTrue(ids.contains(CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1)))
         XCTAssertTrue(ids.contains(name))
@@ -299,9 +299,11 @@ final class RoomUploadRetryTests: XCTestCase {
         let fileName = "day1_\(takeID.uuidString).mov"
         let takeFile = dir.appendingPathComponent(room.id.uuidString).appendingPathComponent(fileName)
         try Data("two".utf8).write(to: takeFile)
-        room.cards[0].moreTakes = [ClipTake(
-            id: takeID, fileName: fileName, recordedAt: filmedAt.addingTimeInterval(60),
-            overlayText: "two", captionSticker: nil)]
+        room.cards[0].moreTakes = [
+            ClipTake(
+                id: takeID, fileName: fileName, recordedAt: filmedAt.addingTimeInterval(60),
+                overlayText: "two", captionSticker: nil)
+        ]
         store.challenges = [room]
         server.clips = [myRoomCopy(day: 1, at: filmedAt)]
         let later = filmedAt.addingTimeInterval(600)
@@ -339,9 +341,11 @@ final class RoomUploadRetryTests: XCTestCase {
     func testAPendingExtraTakeShowsBesideTheRoomsTakeOne() throws {
         var room = try roomWithMyTake()
         let takeID = UUID()
-        room.cards[0].moreTakes = [ClipTake(
-            id: takeID, fileName: "day1_\(takeID.uuidString).mov",
-            recordedAt: filmedAt.addingTimeInterval(60), overlayText: "two", captionSticker: nil)]
+        room.cards[0].moreTakes = [
+            ClipTake(
+                id: takeID, fileName: "day1_\(takeID.uuidString).mov",
+                recordedAt: filmedAt.addingTimeInterval(60), overlayText: "two", captionSticker: nil)
+        ]
         store.challenges = [room]
         store.roomSync.remoteClips[code] = [myRoomCopy(day: 1, at: filmedAt)]
 
@@ -352,10 +356,11 @@ final class RoomUploadRetryTests: XCTestCase {
         XCTAssertEqual(Set(clips.map(\.id)).count, 2)
         XCTAssertEqual(clips.last?.overlayText, "two")
 
-        store.roomSync.remoteClips[code]?.append(CloudKitService.RemoteClip(
-            id: CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: takeID),
-            day: 1, authorID: me.id, authorName: "Me", recordedAt: filmedAt.addingTimeInterval(60),
-            localURL: dir.appendingPathComponent("remote-take2.mov"), overlayText: "two"))
+        store.roomSync.remoteClips[code]?.append(
+            CloudKitService.RemoteClip(
+                id: CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: takeID),
+                day: 1, authorID: me.id, authorName: "Me", recordedAt: filmedAt.addingTimeInterval(60),
+                localURL: dir.appendingPathComponent("remote-take2.mov"), overlayText: "two"))
         let synced = store.recordedClips(for: room.id)
         XCTAssertEqual(synced.count, 2)
         XCTAssertEqual(synced.last?.takeID, takeID)
@@ -366,12 +371,15 @@ final class RoomUploadRetryTests: XCTestCase {
         var room = try roomWithMyTake()
         let takeID = UUID()
         let fileName = "day1_\(takeID.uuidString).mov"
-        try Data("two".utf8).write(to: dir.appendingPathComponent(room.id.uuidString)
-            .appendingPathComponent(fileName))
+        try Data("two".utf8).write(
+            to: dir.appendingPathComponent(room.id.uuidString)
+                .appendingPathComponent(fileName))
         let second = filmedAt.addingTimeInterval(60)
-        room.cards[0].moreTakes = [ClipTake(
-            id: takeID, fileName: fileName, recordedAt: second,
-            overlayText: "two", captionSticker: nil)]
+        room.cards[0].moreTakes = [
+            ClipTake(
+                id: takeID, fileName: fileName, recordedAt: second,
+                overlayText: "two", captionSticker: nil)
+        ]
         store.challenges = [room]
         server.clips = [myRoomCopy(day: 1, at: filmedAt)]
 
@@ -389,9 +397,11 @@ final class RoomUploadRetryTests: XCTestCase {
     func testACaptionEditOnAnExtraTakeStaysOnThatTake() throws {
         var room = try roomWithMyTake()
         let takeID = UUID()
-        room.cards[0].moreTakes = [ClipTake(
-            id: takeID, fileName: "day1_x.mov", recordedAt: filmedAt,
-            overlayText: "two", captionSticker: nil)]
+        room.cards[0].moreTakes = [
+            ClipTake(
+                id: takeID, fileName: "day1_x.mov", recordedAt: filmedAt,
+                overlayText: "two", captionSticker: nil)
+        ]
         store.challenges = [room]
 
         store.updateOverlayText("edited", day: 1, challengeID: room.id, takeID: takeID)
@@ -408,33 +418,42 @@ final class RoomUploadRetryTests: XCTestCase {
         var room = try roomWithMyTake()
         let local = UUID()
         let elsewhere = UUID()
-        room.cards[0].moreTakes = [ClipTake(
-            id: local, fileName: "day1_x.mov", recordedAt: filmedAt,
-            overlayText: nil, captionSticker: nil)]
+        room.cards[0].moreTakes = [
+            ClipTake(
+                id: local, fileName: "day1_x.mov", recordedAt: filmedAt,
+                overlayText: nil, captionSticker: nil)
+        ]
         store.challenges = [room]
         let remoteOnly = CloudKitService.clipRecordName(
             code: code, authorID: me.id, day: 2, takeID: elsewhere)
-        store.roomSync.remoteClips[code] = [CloudKitService.RemoteClip(
-            id: remoteOnly, day: 2, authorID: me.id, authorName: "Me", recordedAt: filmedAt,
-            localURL: dir.appendingPathComponent("r.mov"), overlayText: nil)]
+        store.roomSync.remoteClips[code] = [
+            CloudKitService.RemoteClip(
+                id: remoteOnly, day: 2, authorID: me.id, authorName: "Me", recordedAt: filmedAt,
+                localURL: dir.appendingPathComponent("r.mov"), overlayText: nil)
+        ]
 
         let inventory = AccountDeletionService.inventory(of: store, authorID: me.id)
 
-        XCTAssertTrue(inventory.contains(
-            CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1)))
-        XCTAssertTrue(inventory.contains(
-            CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: local)))
+        XCTAssertTrue(
+            inventory.contains(
+                CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1)))
+        XCTAssertTrue(
+            inventory.contains(
+                CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: local)))
         XCTAssertTrue(inventory.contains(remoteOnly))
         XCTAssertEqual(
             store.extraTakeRecordNames(in: room, authorID: me.id).sorted(),
-            [CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: local),
-             remoteOnly].sorted())
+            [
+                CloudKitService.clipRecordName(code: code, authorID: me.id, day: 1, takeID: local),
+                remoteOnly,
+            ].sorted())
     }
 
-
     private var twoCaptions: [Caption] {
-        [Caption(text: "hi", sticker: CaptionSticker(x: 0.5, y: 0.2, style: .band)),
-         Caption(text: "second", sticker: CaptionSticker(x: 0.3, y: 0.8, style: .solid))]
+        [
+            Caption(text: "hi", sticker: CaptionSticker(x: 0.5, y: 0.2, style: .band)),
+            Caption(text: "second", sticker: CaptionSticker(x: 0.3, y: 0.8, style: .solid)),
+        ]
     }
 
     func testTheRetriedUploadCarriesEveryCaption() async throws {
@@ -475,11 +494,13 @@ final class RoomUploadRetryTests: XCTestCase {
     }
 }
 
-
 @MainActor
 private final class FakeRoomServer {
     struct Upload {
-        let day: Int; let authorID: String; let captions: [Caption]; let recordedAt: Date
+        let day: Int
+        let authorID: String
+        let captions: [Caption]
+        let recordedAt: Date
         var takeID: UUID? = nil
         var overlayText: String? { captions.firstText }
     }
@@ -499,18 +520,20 @@ private final class FakeRoomServer {
             },
             fetchInteractions: { _ in ([], []) },
             uploadClip: { [self] code, day, authorID, authorName, file, caption, recordedAt, takeID in
-                uploads.append(Upload(
-                    day: day, authorID: authorID, captions: caption, recordedAt: recordedAt,
-                    takeID: takeID))
+                uploads.append(
+                    Upload(
+                        day: day, authorID: authorID, captions: caption, recordedAt: recordedAt,
+                        takeID: takeID))
                 let name = CloudKitService.clipRecordName(
                     code: code, authorID: authorID, day: day, takeID: takeID)
                 clips.removeAll { $0.id == name }
-                clips.append(CloudKitService.RemoteClip(
-                    id: name,
-                    day: day, authorID: authorID, authorName: authorName, recordedAt: recordedAt,
-                    localURL: file, overlayText: caption.firstText,
-                    captionSticker: caption.first?.sticker,
-                    captionsJSON: Caption.cloudJSON(caption)))
+                clips.append(
+                    CloudKitService.RemoteClip(
+                        id: name,
+                        day: day, authorID: authorID, authorName: authorName, recordedAt: recordedAt,
+                        localURL: file, overlayText: caption.firstText,
+                        captionSticker: caption.first?.sticker,
+                        captionsJSON: Caption.cloudJSON(caption)))
             },
             updateClipCaption: { [self] _, _, _, captions, _ in captionUpdates.append(captions) },
             setReaction: { _, _, _, _, _, _, _ in },

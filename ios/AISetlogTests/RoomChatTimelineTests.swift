@@ -34,8 +34,9 @@ final class RoomChatTimelineTests: XCTestCase {
             entries: [message("hi", at: 0), message("nice", at: 10), message("later", at: 30)],
             clips: events)
 
-        XCTAssertEqual(items.map(\.id).map { $0.hasPrefix("clip") ? "clip" : "msg" },
-                       ["msg", "clip", "msg", "clip", "msg"])
+        XCTAssertEqual(
+            items.map(\.id).map { $0.hasPrefix("clip") ? "clip" : "msg" },
+            ["msg", "clip", "msg", "clip", "msg"])
     }
 
     func testClipGoesBeforeAMessageAtTheSameInstant() {
@@ -48,8 +49,10 @@ final class RoomChatTimelineTests: XCTestCase {
     func testMineIsMarkedAndUnstampedClipsAreLeftOut() {
         UserDefaults.standard.set(AppLanguage.chinese.rawValue, forKey: AppLanguage.storageKey)
         let events = RoomChatTimeline.clipEvents(
-            from: [clip(myID, day: 1, at: 1), clip(RoomProgress.soloAuthorID, day: 2, at: 2),
-                   clip("ana", day: 3, at: nil)],
+            from: [
+                clip(myID, day: 1, at: 1), clip(RoomProgress.soloAuthorID, day: 2, at: 2),
+                clip("ana", day: 3, at: nil),
+            ],
             myID: myID, momentTitle: { $0 == 1 ? "午饭" : nil })
         XCTAssertEqual(events.count, 2)
         XCTAssertTrue(events.allSatisfy(\.isMine))

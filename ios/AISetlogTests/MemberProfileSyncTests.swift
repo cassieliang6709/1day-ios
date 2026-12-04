@@ -98,15 +98,15 @@ final class MemberProfileSyncTests: XCTestCase {
         store.account = account
         store.myRoomProfile = { profile }
         store.challenges = rooms.map { code in
-            Challenge(id: UUID(), title: code, startDate: .now, cards: [DayCard(day: 1)],
-                      roomCode: code, ownerName: "Leo", ownerID: "owner-1")
+            Challenge(
+                id: UUID(), title: code, startDate: .now, cards: [DayCard(day: 1)],
+                roomCode: code, ownerName: "Leo", ownerID: "owner-1")
         }
         return store
     }
 
     private let avatar = URL(fileURLWithPath: "/tmp/avatar-test.png")
     private let picked = Date(timeIntervalSince1970: 1_760_000_000)
-
 
     func testMoodAndAvatarGoToEveryRoomImIn() async {
         let profile = MyRoomProfile(avatarURL: avatar, avatarVersion: picked, mood: .happy, moodAt: picked)
@@ -173,8 +173,9 @@ final class MemberProfileSyncTests: XCTestCase {
     }
 
     func testOnlyTheMoodFaceIsSentNeverTheNote() async throws {
-        let entry = MoodEntry(day: MoodDay.key(for: picked), mood: .angry,
-                              note: "secret diary line", updatedAt: picked)
+        let entry = MoodEntry(
+            day: MoodDay.key(for: picked), mood: .angry,
+            note: "secret diary line", updatedAt: picked)
         let profile = MyRoomProfile.make(avatar: AvatarStore(fileURL: nil), today: entry)
         let store = store(rooms: ["AAAAAA"], profile: profile)
         await store.publishMyProfileToAllRooms()
@@ -196,7 +197,6 @@ final class MemberProfileSyncTests: XCTestCase {
         XCTAssertTrue(writes.isEmpty)
     }
 
-
     func testRenamingARoomChangesItHereAndSendsIt() async {
         let store = store(rooms: ["AAAAAA"], profile: nil)
         await store.renameRoom(store.challenges[0].id, to: "  周末小队 ")
@@ -209,10 +209,12 @@ final class MemberProfileSyncTests: XCTestCase {
         let old = Date(timeIntervalSince1970: 1_000)
         let new = Date(timeIntervalSince1970: 2_000)
         fetched = [
-            .init(userID: "a", displayName: "A", avatarURL: nil, moodKind: nil, moodDay: nil,
-                  roomTitle: "旧名字", roomTitleAt: old),
-            .init(userID: "b", displayName: "B", avatarURL: nil, moodKind: nil, moodDay: nil,
-                  roomTitle: "新名字", roomTitleAt: new),
+            .init(
+                userID: "a", displayName: "A", avatarURL: nil, moodKind: nil, moodDay: nil,
+                roomTitle: "旧名字", roomTitleAt: old),
+            .init(
+                userID: "b", displayName: "B", avatarURL: nil, moodKind: nil, moodDay: nil,
+                roomTitle: "新名字", roomTitleAt: new),
             .init(userID: "c", displayName: "C", avatarURL: nil, moodKind: nil, moodDay: nil),
         ]
         let store = store(rooms: ["AAAAAA"], profile: nil)
@@ -229,8 +231,11 @@ final class MemberProfileSyncTests: XCTestCase {
 
     func testARenameThatFailedKeepsMyNameAndIsSentNextSync() async {
         titleWriteFails = true
-        fetched = [.init(userID: "a", displayName: "A", avatarURL: nil, moodKind: nil, moodDay: nil,
-                         roomTitle: "朋友起的", roomTitleAt: .distantPast)]
+        fetched = [
+            .init(
+                userID: "a", displayName: "A", avatarURL: nil, moodKind: nil, moodDay: nil,
+                roomTitle: "朋友起的", roomTitleAt: .distantPast)
+        ]
         let store = store(rooms: ["AAAAAA"], profile: nil)
         let id = store.challenges[0].id
         await store.renameRoom(id, to: "我起的")
@@ -256,7 +261,6 @@ final class MemberProfileSyncTests: XCTestCase {
         XCTAssertTrue(titleWrites.isEmpty)
     }
 
-
     func testLeavingARoomDeletesMyRecordsForEveryone() async throws {
         let store = store(rooms: ["AAAAAA"], profile: nil)
         let me = try XCTUnwrap(account.account?.id)
@@ -268,13 +272,13 @@ final class MemberProfileSyncTests: XCTestCase {
 
     func testDeletingMyOwnStoryTouchesNoRoom() async throws {
         let store = store(rooms: [], profile: nil)
-        let story = store.create(title: "我的", mode: .oneDay, clipLength: .tiny,
-                                 orientation: .portrait, templateName: nil, momentTitles: ["a"])
+        let story = store.create(
+            title: "我的", mode: .oneDay, clipLength: .tiny,
+            orientation: .portrait, templateName: nil, momentTitles: ["a"])
         store.delete(story.id)
         try await Task.sleep(for: .milliseconds(200))
         XCTAssertTrue(deleted.isEmpty)
     }
-
 
     func testTheGridFollowsTheHeadCount() {
         XCTAssertTrue(RoomFrames.grid(for: 1, landscape: false) == (1, 1))
@@ -321,7 +325,6 @@ final class MemberProfileSyncTests: XCTestCase {
         let ids = store.members(for: store.challenges[0].id).map(\.id)
         XCTAssertTrue(ids.contains("quiet"))
     }
-
 
     func testFriendsMoodShowsOnlyOnTheDayItWasPicked() async {
         let now = Date()
@@ -426,7 +429,6 @@ final class MemberProfileSyncTests: XCTestCase {
         XCTAssertEqual(reopened.roomSync.remoteMembers["AAAAAA"]?.isEmpty, true)
     }
 
-
     private func ownedRoom(_ code: String, startedOn start: Date) -> CloudKitService.RemoteRoom {
         CloudKitService.RemoteRoom(
             code: code, title: "我的房间", startDate: start, ownerID: account.account!.id, ownerName: "Me",
@@ -449,8 +451,10 @@ final class MemberProfileSyncTests: XCTestCase {
         let after = ChallengeStore.ownerMemberRecordsSince.addingTimeInterval(86_400)
         myRooms = .init(
             memberCodes: ["KEPTNW"],
-            owned: [ownedRoom("OLDONE", startedOn: before), ownedRoom("LEFTIT", startedOn: after),
-                    ownedRoom("KEPTNW", startedOn: after)])
+            owned: [
+                ownedRoom("OLDONE", startedOn: before), ownedRoom("LEFTIT", startedOn: after),
+                ownedRoom("KEPTNW", startedOn: after),
+            ])
         let store = store(rooms: [], profile: nil)
         await store.restoreMyRooms()
         XCTAssertEqual(Set(store.challenges.compactMap(\.roomCode)), ["OLDONE", "KEPTNW"])
@@ -463,7 +467,6 @@ final class MemberProfileSyncTests: XCTestCase {
         await store.restoreMyRooms()
         XCTAssertEqual(store.challenges.compactMap(\.roomCode), ["AAAAAA"])
     }
-
 
     private func defaults() throws -> UserDefaults {
         let d = try XCTUnwrap(UserDefaults(suiteName: "AccountRoomsTests"))
@@ -518,9 +521,11 @@ final class MemberProfileSyncTests: XCTestCase {
         fetched = [.init(userID: "leo", displayName: "Leo", avatarURL: nil, moodKind: nil, moodDay: nil)]
         let store = store(rooms: ["AAAAAA"], profile: nil)
         await store.roomSync.syncMembers(code: "AAAAAA")
-        store.roomSync.remoteClips["AAAAAA"] = [CloudKitService.RemoteClip(
-            id: "x", day: 1, authorID: "leo", authorName: "", recordedAt: .now,
-            localURL: avatar, overlayText: nil)]
+        store.roomSync.remoteClips["AAAAAA"] = [
+            CloudKitService.RemoteClip(
+                id: "x", day: 1, authorID: "leo", authorName: "", recordedAt: .now,
+                localURL: avatar, overlayText: nil)
+        ]
         XCTAssertEqual(store.members(for: store.challenges[0].id).first { $0.id == "leo" }?.name, "Leo")
     }
 
@@ -532,8 +537,9 @@ final class MemberProfileSyncTests: XCTestCase {
             deleteComment: { _ in })
         let service = RoomSyncService(fileStore: ProfileTestFileStore(), transport: bare)
         let sent = await service.publishProfile(
-            .init(code: "AAAAAA", authorID: "me", displayName: "Me", avatarURL: nil,
-                  moodKind: "happy", moodDay: .now),
+            .init(
+                code: "AAAAAA", authorID: "me", displayName: "Me", avatarURL: nil,
+                moodKind: "happy", moodDay: .now),
             signature: "x")
         XCTAssertFalse(sent)
         await service.syncMembers(code: "AAAAAA")
@@ -544,10 +550,10 @@ final class MemberProfileSyncTests: XCTestCase {
         XCTAssertEqual(CloudKitService.memberAvatarFileName(userID: "001234.abcd/ef"), "avatar_001234_abcd_ef.png")
     }
 
-
     func testTheInviteCardCarriesTheInvitersAvatar() {
-        let room = Challenge(id: UUID(), title: "Day", startDate: .now, cards: [DayCard(day: 1)],
-                             roomCode: "AAAAAA", ownerName: "Leo", ownerID: "owner-1")
+        let room = Challenge(
+            id: UUID(), title: "Day", startDate: .now, cards: [DayCard(day: 1)],
+            roomCode: "AAAAAA", ownerName: "Leo", ownerID: "owner-1")
         let content = RoomInviteCardContent(challenge: room, inviter: "Leo", inviterAvatarURL: avatar)
         XCTAssertEqual(content.inviterAvatarURL, avatar)
         XCTAssertNil(RoomInviteCardContent(title: "Day", code: "AAAAAA", inviter: "Leo").inviterAvatarURL)

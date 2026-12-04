@@ -13,8 +13,10 @@ actor ClipThumbnailCache {
     private nonisolated let directory: URL
     private var pending: [Request: Task<UIImage?, Never>] = [:]
 
-    init(directory: URL = ClipThumbnailCache.defaultDirectory, limit: Int = 128,
-         generate: @escaping (URL) async -> UIImage? = ClipThumbnailCache.generateImage) {
+    init(
+        directory: URL = ClipThumbnailCache.defaultDirectory, limit: Int = 128,
+        generate: @escaping (URL) async -> UIImage? = ClipThumbnailCache.generateImage
+    ) {
         self.limit = max(1, limit)
         self.generate = generate
         self.directory = directory
@@ -44,7 +46,8 @@ actor ClipThumbnailCache {
         guard let request else { return nil }
         let stored = Self.storageLock.withLock { () -> UIImage? in
             guard makeRequest(for: url, refreshToken: refreshToken) == request,
-                  let data = try? Data(contentsOf: request.destination) else { return nil }
+                let data = try? Data(contentsOf: request.destination)
+            else { return nil }
             return UIImage(data: data)
         }
         if let stored { return stored }
@@ -75,24 +78,31 @@ actor ClipThumbnailCache {
         var source = url
         source.removeAllCachedResourceValues()
         guard source.isFileURL,
-              let values = try? source.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
-              let size = values.fileSize, size > 0, let modifiedAt = values.contentModificationDate else { return nil }
+            let values = try? source.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey]),
+            let size = values.fileSize, size > 0, let modifiedAt = values.contentModificationDate
+        else { return nil }
         let sourceDirectory = url.deletingLastPathComponent().standardizedFileURL
         let prefix = Self.hash(sourceDirectory.path) + "_" + Self.hash(url.lastPathComponent)
-        let version = Self.hash("v1|\(size)|\(modifiedAt.timeIntervalSince1970)|\(refreshToken?.timeIntervalSince1970.description ?? "-")")
+        let version = Self.hash(
+            "v1|\(size)|\(modifiedAt.timeIntervalSince1970)|\(refreshToken?.timeIntervalSince1970.description ?? "-")")
         let destination = directory.appendingPathComponent("\(prefix)-\(version).jpg")
         let scope = Scope(cacheDirectory: directory.standardizedFileURL, sourceDirectory: sourceDirectory)
-        return Request(source: url, refreshToken: refreshToken, modifiedAt: modifiedAt, size: size,
-                       epoch: Self.epochs[scope], prefix: prefix, destination: destination)
+        return Request(
+            source: url, refreshToken: refreshToken, modifiedAt: modifiedAt, size: size,
+            epoch: Self.epochs[scope], prefix: prefix, destination: destination)
     }
 
     nonisolated func removeImages(in sourceDirectory: URL) {
         Self.storageLock.withLock {
-            let scope = Scope(cacheDirectory: directory.standardizedFileURL, sourceDirectory: sourceDirectory.standardizedFileURL)
+            let scope = Scope(
+                cacheDirectory: directory.standardizedFileURL, sourceDirectory: sourceDirectory.standardizedFileURL)
             Self.epochs[scope] = UUID()
             let prefix = Self.hash(scope.sourceDirectory) + "_"
-            let files = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
-            for file in files where file.lastPathComponent.hasPrefix(prefix) { try? FileManager.default.removeItem(at: file) }
+            let files =
+                (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
+            for file in files where file.lastPathComponent.hasPrefix(prefix) {
+                try? FileManager.default.removeItem(at: file)
+            }
         }
     }
 
@@ -102,7 +112,9 @@ actor ClipThumbnailCache {
 
     private func prune(keeping request: Request) {
         let manager = FileManager.default
-        let files = (try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let files =
+            (try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]))
+            ?? []
         for file in files where file.lastPathComponent.hasPrefix(request.prefix + "-") && file != request.destination {
             try? manager.removeItem(at: file)
         }
@@ -110,7 +122,8 @@ actor ClipThumbnailCache {
             $0 != request.destination && manager.fileExists(atPath: $0.path) && $0.pathExtension == "jpg"
         }.sorted {
             ((try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast)
-                > ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast)
+                > ((try? $1.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)
+                    ?? .distantPast)
         }
         for file in kept.dropFirst(limit - 1) { try? manager.removeItem(at: file) }
     }
@@ -119,7 +132,9 @@ actor ClipThumbnailCache {
         let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: 600, height: 600)
-        guard let cgImage = try? await generator.image(at: CMTime(seconds: 0.1, preferredTimescale: 600)).image else { return nil }
+        guard let cgImage = try? await generator.image(at: CMTime(seconds: 0.1, preferredTimescale: 600)).image else {
+            return nil
+        }
         return UIImage(cgImage: cgImage)
     }
 }

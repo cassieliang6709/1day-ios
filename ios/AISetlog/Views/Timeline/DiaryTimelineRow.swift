@@ -57,9 +57,11 @@ struct DiaryTimelineRow<Content: View>: View {
 
     private func line(reached: Bool) -> some View {
         Rectangle()
-            .fill(reached
-                ? AnyShapeStyle(Color.oneDayBrand)
-                : AnyShapeStyle(OneDay.inkFaint.opacity(0.38)))
+            .fill(
+                reached
+                    ? AnyShapeStyle(Color.oneDayBrand)
+                    : AnyShapeStyle(OneDay.inkFaint.opacity(0.38))
+            )
             .frame(width: 2)
     }
 

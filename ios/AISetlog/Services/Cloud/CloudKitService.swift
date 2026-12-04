@@ -47,7 +47,6 @@ enum CloudKitService {
         }
     }
 
-
     struct RemoteRoom {
         let code: String
         let title: String
@@ -131,7 +130,6 @@ enum CloudKitService {
         }
     }
 
-
     static func memberRecordName(code: String, authorID: String) -> String {
         "\(code)_\(authorID)"
     }
@@ -155,8 +153,10 @@ enum CloudKitService {
     static func saveMember(
         code: String, authorID: String, displayName: String, joinedAt: Date
     ) async throws {
-        try await writeMember(code: code, MemberWrite(
-            displayName: displayName.isEmpty ? nil : displayName, joinedAt: joinedAt.apiMillis))
+        try await writeMember(
+            code: code,
+            MemberWrite(
+                displayName: displayName.isEmpty ? nil : displayName, joinedAt: joinedAt.apiMillis))
         print("[room] saved member code=\(code)")
     }
 
@@ -197,9 +197,11 @@ enum CloudKitService {
     static func saveRoomTitle(
         code: String, authorID: String, displayName: String, title: String, at: Date
     ) async throws {
-        try await writeMember(code: code, MemberWrite(
-            displayName: displayName.isEmpty ? nil : displayName,
-            roomTitle: title, roomTitleAt: at.apiMillis))
+        try await writeMember(
+            code: code,
+            MemberWrite(
+                displayName: displayName.isEmpty ? nil : displayName,
+                roomTitle: title, roomTitleAt: at.apiMillis))
         print("[room] saved room title code=\(code)")
     }
 
@@ -290,7 +292,6 @@ enum CloudKitService {
         return "avatar_\(safe).png"
     }
 
-
     struct RemoteClip: Identifiable {
         let id: String
         let day: Int
@@ -329,8 +330,10 @@ enum CloudKitService {
     ) async throws {
         let id = clipRecordName(code: code, authorID: authorID, day: day, takeID: takeID)
         do {
-            try await api.send("PATCH", ["clips", id], json: CaptionPatch(
-                overlayText: captions.firstText, captionsJSON: Caption.cloudJSON(captions)))
+            try await api.send(
+                "PATCH", ["clips", id],
+                json: CaptionPatch(
+                    overlayText: captions.firstText, captionsJSON: Caption.cloudJSON(captions)))
         } catch OneDayAPI.Failure.notFound {
             return
         } catch {
@@ -362,10 +365,12 @@ enum CloudKitService {
         let type = fileURL.pathExtension.lowercased() == "mp4" ? "video/mp4" : "video/quicktime"
         try await mapped(.networkUnavailable) {
             let key = try await api.upload(fileURL, contentType: type)
-            try await api.send("PUT", ["clips", id], json: ClipWrite(
-                roomCode: code, day: day, authorName: authorName,
-                recordedAt: recordedAt.apiMillis, videoKey: key,
-                overlayText: captions.firstText, captionsJSON: Caption.cloudJSON(captions)))
+            try await api.send(
+                "PUT", ["clips", id],
+                json: ClipWrite(
+                    roomCode: code, day: day, authorName: authorName,
+                    recordedAt: recordedAt.apiMillis, videoKey: key,
+                    overlayText: captions.firstText, captionsJSON: Caption.cloudJSON(captions)))
         }
         print("[room] uploaded clip code=\(code) day=\(day) recordedAt=\(recordedAt) take=\(takeID?.uuidString ?? "1")")
     }
@@ -408,7 +413,9 @@ enum CloudKitService {
             cachedFiles: RoomClipCache.cachedRecordNames(in: cacheDir))
         let keys = Dictionary(clips.map { ($0.id, $0.videoKey) }, uniquingKeysWith: { a, _ in a })
         let cached = Dictionary(
-            (RoomContentCache.loadClips(in: cacheDir, accountID: AccountStore.persistedUserID) ?? []).map { ($0.id, $0) },
+            (RoomContentCache.loadClips(in: cacheDir, accountID: AccountStore.persistedUserID) ?? []).map {
+                ($0.id, $0)
+            },
             uniquingKeysWith: { first, _ in first })
 
         func list(_ downloaded: Set<String>) -> [RemoteClip] {
@@ -469,7 +476,7 @@ enum CloudKitService {
                         .appendingPathComponent("clip-\(UUID().uuidString).mov")
                     defer { try? FileManager.default.removeItem(at: temp) }
                     guard (try? await api.download(key: key, to: temp)) != nil, !Task.isCancelled,
-                          (try? RoomClipCache.install(temp, recordName: name, in: cacheDir)) != nil
+                        (try? RoomClipCache.install(temp, recordName: name, in: cacheDir)) != nil
                     else { return nil }
                     return name
                 }
@@ -488,7 +495,6 @@ enum CloudKitService {
         }
         return done
     }
-
 
     struct RemoteReaction: Codable {
         let day: Int
@@ -509,7 +515,9 @@ enum CloudKitService {
         let createdAt: Date
     }
 
-    static func reactionRecordName(code: String, targetAuthorID: String, authorID: String, day: Int, emoji: String) -> String {
+    static func reactionRecordName(code: String, targetAuthorID: String, authorID: String, day: Int, emoji: String)
+        -> String
+    {
         "\(code)_\(targetAuthorID)_day\(day)_\(authorID)_\(emoji.unicodeScalars.map { String($0.value) }.joined(separator: "-"))"
     }
 
@@ -529,9 +537,11 @@ enum CloudKitService {
             code: code, targetAuthorID: targetAuthorID, authorID: authorID, day: day, emoji: emoji)
         try await mapped(.networkUnavailable) {
             if on {
-                try await api.send("PUT", ["reactions", id], json: ReactionWrite(
-                    roomCode: code, day: day, emoji: emoji,
-                    authorName: authorName, targetAuthorID: targetAuthorID))
+                try await api.send(
+                    "PUT", ["reactions", id],
+                    json: ReactionWrite(
+                        roomCode: code, day: day, emoji: emoji,
+                        authorName: authorName, targetAuthorID: targetAuthorID))
             } else {
                 try await api.send("DELETE", ["reactions", id])
             }
@@ -552,9 +562,11 @@ enum CloudKitService {
         text: String, authorID: String, authorName: String, targetAuthorID: String
     ) async throws {
         try await mapped(.networkUnavailable) {
-            try await api.send("PUT", ["comments", id], json: CommentWrite(
-                roomCode: code, day: day, text: text, authorName: authorName,
-                targetAuthorID: targetAuthorID, createdAt: nil))
+            try await api.send(
+                "PUT", ["comments", id],
+                json: CommentWrite(
+                    roomCode: code, day: day, text: text, authorName: authorName,
+                    targetAuthorID: targetAuthorID, createdAt: nil))
         }
     }
 
@@ -563,7 +575,6 @@ enum CloudKitService {
             try await api.send("DELETE", ["comments", id])
         }
     }
-
 
     static func deleteRecordsConfirmingEachOne(_ names: Set<String>) async throws -> Set<String> {
         guard !names.isEmpty else { return [] }
@@ -602,9 +613,10 @@ enum CloudKitService {
             names.insert(clipRecordName(code: clip.code, authorID: authorID, day: clip.day))
         }
         for reaction in reactions {
-            names.insert(reactionRecordName(
-                code: reaction.code, targetAuthorID: reaction.targetAuthorID,
-                authorID: authorID, day: reaction.day, emoji: reaction.emoji))
+            names.insert(
+                reactionRecordName(
+                    code: reaction.code, targetAuthorID: reaction.targetAuthorID,
+                    authorID: authorID, day: reaction.day, emoji: reaction.emoji))
         }
         names.formUnion(commentIDs)
         _ = try? await deleteRecordsConfirmingEachOne(names)
@@ -645,8 +657,12 @@ enum CloudKitService {
         let createdAt: Int64
     }
 
-    static func fetchInteractions(code: String) async throws -> (reactions: [RemoteReaction], comments: [RemoteComment]) {
-        struct Body: Decodable { let reactions: [ReactionBody]; let comments: [CommentBody] }
+    static func fetchInteractions(code: String) async throws -> (reactions: [RemoteReaction], comments: [RemoteComment])
+    {
+        struct Body: Decodable {
+            let reactions: [ReactionBody]
+            let comments: [CommentBody]
+        }
         let body = try await mapped(.networkUnavailable) {
             try await api.get(Body.self, ["rooms", code, "interactions"])
         }
@@ -662,6 +678,7 @@ enum CloudKitService {
                     id: $0.id, day: $0.day ?? 0, text: $0.text, authorID: $0.authorID,
                     authorName: $0.authorName, targetAuthorID: $0.targetAuthorID ?? "",
                     createdAt: Date(apiMillis: $0.createdAt))
-            })
+            }
+        )
     }
 }

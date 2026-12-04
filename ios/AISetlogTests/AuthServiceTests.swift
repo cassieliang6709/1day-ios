@@ -24,7 +24,6 @@ final class AuthServiceTests: XCTestCase {
         AuthService(session: session, baseURL: URL(string: "https://example.test")!)
     }
 
-
     func testItPostsTheTokenToTheProvidersPath() async throws {
         AuthStubProtocol.respond(
             status: 200,
@@ -49,7 +48,6 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertEqual(AuthStubProtocol.lastURL?.path, "/auth/google")
     }
 
-
     func testASuccessfulAnswerBecomesASession() async throws {
         AuthStubProtocol.respond(
             status: 200,
@@ -57,10 +55,12 @@ final class AuthServiceTests: XCTestCase {
 
         let result = try await service().exchange("x", from: .apple)
 
-        XCTAssertEqual(result, AuthService.Session(
-            token: "abc.def.ghi",
-            userId: "apple:001",
-            expiresAt: Date(timeIntervalSince1970: 1_800_000_000)))
+        XCTAssertEqual(
+            result,
+            AuthService.Session(
+                token: "abc.def.ghi",
+                userId: "apple:001",
+                expiresAt: Date(timeIntervalSince1970: 1_800_000_000)))
     }
 
     func testA401MeansRejected() async {
@@ -87,7 +87,6 @@ final class AuthServiceTests: XCTestCase {
         }
     }
 
-
     func testTheSessionSurvivesAndCanBeRemoved() throws {
         let probe: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -111,7 +110,6 @@ final class AuthServiceTests: XCTestCase {
         keychain.delete()
         XCTAssertNil(keychain.load())
     }
-
 
     private func assertThrows(
         _ expected: AuthService.Failure,

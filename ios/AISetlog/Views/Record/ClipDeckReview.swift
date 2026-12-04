@@ -30,7 +30,8 @@ struct ClipDeckReview: View {
     var body: some View {
         Group {
             if let clip = deck.clips.indices.contains(startIndex)
-                ? deck.clips[startIndex] : nil {
+                ? deck.clips[startIndex] : nil
+            {
                 page(clip, isLive: true)
             } else {
                 Color.black

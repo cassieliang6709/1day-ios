@@ -12,10 +12,11 @@ struct LoopingClipPlayer: View {
 
     var body: some View {
         LoopingPlayerLayerView(
-            url: url, muted: muted, fits: fits, isActive: isVisible && scenePhase == .active)
-            .id(refreshToken)
-            .onAppear { isVisible = true }
-            .onDisappear { isVisible = false }
+            url: url, muted: muted, fits: fits, isActive: isVisible && scenePhase == .active
+        )
+        .id(refreshToken)
+        .onAppear { isVisible = true }
+        .onDisappear { isVisible = false }
     }
 }
 
@@ -73,10 +74,11 @@ private struct LoopingPlayerLayerView: UIViewRepresentable {
 
 enum ClipGeometry {
     static func aspect(of url: URL) async -> CGFloat? {
-        guard let track = try? await AVURLAsset(url: url)
-            .loadTracks(withMediaType: .video).first,
-              let size = try? await track.load(.naturalSize),
-              let transform = try? await track.load(.preferredTransform)
+        guard
+            let track = try? await AVURLAsset(url: url)
+                .loadTracks(withMediaType: .video).first,
+            let size = try? await track.load(.naturalSize),
+            let transform = try? await track.load(.preferredTransform)
         else { return nil }
         let visible = CGRect(origin: .zero, size: size).applying(transform)
         guard abs(visible.height) > 0 else { return nil }

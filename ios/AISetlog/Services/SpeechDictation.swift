@@ -35,9 +35,16 @@ final class SpeechDictation {
     func start(language: AppLanguage) async {
         guard !isListening else { return }
         transcript = ""
-        guard await Self.requestPermissions() else { status = .denied; return }
+        guard await Self.requestPermissions() else {
+            status = .denied
+            return
+        }
         guard let recognizer = SFSpeechRecognizer(locale: Self.locale(for: language)),
-              recognizer.isAvailable else { status = .unavailable; return }
+            recognizer.isAvailable
+        else {
+            status = .unavailable
+            return
+        }
         do {
             try begin(with: recognizer)
             status = .listening

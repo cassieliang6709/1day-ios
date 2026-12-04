@@ -21,19 +21,24 @@ struct RoomAvatarLayout {
             centers = [CGPoint(x: 43, y: 18), CGPoint(x: 25, y: 48), CGPoint(x: 61, y: 48)]
         case 4:
             diameter = 30
-            centers = [CGPoint(x: 26, y: 18), CGPoint(x: 60, y: 18),
-                       CGPoint(x: 26, y: 50), CGPoint(x: 60, y: 50)]
+            centers = [
+                CGPoint(x: 26, y: 18), CGPoint(x: 60, y: 18),
+                CGPoint(x: 26, y: 50), CGPoint(x: 60, y: 50),
+            ]
         case 5:
             diameter = 28
-            centers = [CGPoint(x: 15, y: 23), CGPoint(x: 43, y: 23), CGPoint(x: 71, y: 23),
-                       CGPoint(x: 29, y: 45), CGPoint(x: 57, y: 45)]
+            centers = [
+                CGPoint(x: 15, y: 23), CGPoint(x: 43, y: 23), CGPoint(x: 71, y: 23),
+                CGPoint(x: 29, y: 45), CGPoint(x: 57, y: 45),
+            ]
         default:
             let columns = 3
             let rows = (memberCount + columns - 1) / columns
             diameter = min(27, Self.height / CGFloat(rows) * 0.88)
             centers = (0..<memberCount).map { index in
-                CGPoint(x: (CGFloat(index % columns) + 0.5) * Self.width / CGFloat(columns),
-                        y: (CGFloat(index / columns) + 0.5) * Self.height / CGFloat(rows))
+                CGPoint(
+                    x: (CGFloat(index % columns) + 0.5) * Self.width / CGFloat(columns),
+                    y: (CGFloat(index / columns) + 0.5) * Self.height / CGFloat(rows))
             }
         }
     }

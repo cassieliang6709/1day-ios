@@ -20,8 +20,9 @@ final class AccountDeletionJournalStore {
 
     func load() throws -> AccountDeletionCoordinator.Journal? {
         let data: Data
-        do { data = try Data(contentsOf: url) }
-        catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError {
+        do { data = try Data(contentsOf: url) } catch let error as NSError
+            where error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError
+        {
             return nil
         }
         let envelope = try JSONDecoder().decode(Envelope.self, from: data)

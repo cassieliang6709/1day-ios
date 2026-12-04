@@ -2,8 +2,13 @@ import Foundation
 
 struct RoomSyncTransport {
     /// Third argument receives partial lists while videos are still downloading.
-    var fetchClips: @MainActor (String, URL, @escaping @MainActor ([CloudKitService.RemoteClip]) -> Void) async throws -> [CloudKitService.RemoteClip]
-    var fetchInteractions: @MainActor (String) async throws -> (reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment])
+    var fetchClips:
+        @MainActor (String, URL, @escaping @MainActor ([CloudKitService.RemoteClip]) -> Void) async throws ->
+            [CloudKitService.RemoteClip]
+    var fetchInteractions:
+        @MainActor (String) async throws -> (
+            reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]
+        )
     var uploadClip: @MainActor (String, Int, String, String, URL, [Caption], Date, UUID?) async throws -> Void
     var updateClipCaption: @MainActor (String, Int, String, [Caption], UUID?) async throws -> Void
     var setReaction: @MainActor (String, Int, String, String, String, String, Bool) async throws -> Void
@@ -41,16 +46,32 @@ struct RoomSyncTransport {
         RoomSyncTransport(
             fetchClips: { try await CloudKitService.fetchClips(code: $0, into: $1, onProgress: $2) },
             fetchInteractions: { try await CloudKitService.fetchInteractions(code: $0) },
-            uploadClip: { try await CloudKitService.uploadClip(code: $0, day: $1, authorID: $2, authorName: $3, fileURL: $4, captions: $5, recordedAt: $6, takeID: $7) },
-            updateClipCaption: { try await CloudKitService.updateClipCaption(code: $0, day: $1, authorID: $2, captions: $3, takeID: $4) },
-            setReaction: { try await CloudKitService.setReaction(code: $0, day: $1, authorID: $2, authorName: $3, targetAuthorID: $4, emoji: $5, on: $6) },
-            postComment: { try await CloudKitService.postComment(code: $0, day: $1, id: $2, text: $3, authorID: $4, authorName: $5, targetAuthorID: $6) },
+            uploadClip: {
+                try await CloudKitService.uploadClip(
+                    code: $0, day: $1, authorID: $2, authorName: $3, fileURL: $4, captions: $5, recordedAt: $6,
+                    takeID: $7)
+            },
+            updateClipCaption: {
+                try await CloudKitService.updateClipCaption(code: $0, day: $1, authorID: $2, captions: $3, takeID: $4)
+            },
+            setReaction: {
+                try await CloudKitService.setReaction(
+                    code: $0, day: $1, authorID: $2, authorName: $3, targetAuthorID: $4, emoji: $5, on: $6)
+            },
+            postComment: {
+                try await CloudKitService.postComment(
+                    code: $0, day: $1, id: $2, text: $3, authorID: $4, authorName: $5, targetAuthorID: $6)
+            },
             deleteComment: { try await CloudKitService.deleteComment(id: $0) },
-            sendPoke: { try await CloudKitService.sendPoke(code: $0, authorID: $1, authorName: $2, targetAuthorID: $3) },
+            sendPoke: {
+                try await CloudKitService.sendPoke(code: $0, authorID: $1, authorName: $2, targetAuthorID: $3)
+            },
             fetchRoom: { try await CloudKitService.fetchRoom(code: $0) },
             saveMember: { try await CloudKitService.saveMember(code: $0, authorID: $1, displayName: $2, joinedAt: $3) },
             saveMemberProfile: { try await CloudKitService.saveMemberProfile($0) },
-            saveRoomTitle: { try await CloudKitService.saveRoomTitle(code: $0, authorID: $1, displayName: $2, title: $3, at: $4) },
+            saveRoomTitle: {
+                try await CloudKitService.saveRoomTitle(code: $0, authorID: $1, displayName: $2, title: $3, at: $4)
+            },
             myRecordNames: { try await CloudKitService.myRecordNames(inRoom: $0, authorID: $1) },
             deleteRecords: { try await CloudKitService.deleteRecordsConfirmingEachOne($0) },
             fetchMembers: { try await CloudKitService.fetchMembers(code: $0, into: $1) },
@@ -103,7 +124,8 @@ final class LocalRoomSyncSource {
             throw Failure.unknownRoom
         }
         let old = clips[index]
-        clips[index] = .init(id: old.id, day: old.day, authorID: old.authorID,
+        clips[index] = .init(
+            id: old.id, day: old.day, authorID: old.authorID,
             authorName: old.authorName, recordedAt: old.recordedAt,
             localURL: url, overlayText: old.overlayText,
             captionSticker: old.captionSticker, captionsJSON: old.captionsJSON)

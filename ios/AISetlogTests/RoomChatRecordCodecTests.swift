@@ -3,15 +3,17 @@ import XCTest
 
 final class RoomChatRecordCodecTests: XCTestCase {
     private func message(moment: Int? = nil) -> RoomChatMessage {
-        .init(id: UUID(), roomCode: "ABCDEF", authorID: "alice", authorName: "Alice",
-              text: "你好 👋", createdAt: Date(timeIntervalSince1970: 123), moment: moment)
+        .init(
+            id: UUID(), roomCode: "ABCDEF", authorID: "alice", authorName: "Alice",
+            text: "你好 👋", createdAt: Date(timeIntervalSince1970: 123), moment: moment)
     }
 
     private func row(for message: RoomChatMessage, targetAuthorID: String? = nil) -> CloudKitService.CommentBody {
         let write = RoomChatRecordCodec.encode(message)
-        return .init(id: message.id.uuidString, roomCode: write.roomCode, day: write.day,
-                     text: write.text, authorID: message.authorID, authorName: write.authorName,
-                     targetAuthorID: targetAuthorID, createdAt: write.createdAt ?? 0)
+        return .init(
+            id: message.id.uuidString, roomCode: write.roomCode, day: write.day,
+            text: write.text, authorID: message.authorID, authorName: write.authorName,
+            targetAuthorID: targetAuthorID, createdAt: write.createdAt ?? 0)
     }
 
     func testRoomMessageCarriesNoFakeMomentOrTarget() throws {
@@ -49,12 +51,12 @@ final class RoomChatRecordCodecTests: XCTestCase {
     func testOneBadRowDoesNotHideTheRestOfTheConversation() throws {
         let good = [message(), message()]
         let json = """
-        {"comments": [
-          \(try encodeRow(row(for: good[0]))),
-          {"id": "not-a-uuid-and-missing-fields"},
-          \(try encodeRow(row(for: good[1])))
-        ]}
-        """
+            {"comments": [
+              \(try encodeRow(row(for: good[0]))),
+              {"id": "not-a-uuid-and-missing-fields"},
+              \(try encodeRow(row(for: good[1])))
+            ]}
+            """
         struct Body: Decodable { let comments: [Lossy<CloudKitService.CommentBody>] }
         let body = try JSONDecoder().decode(Body.self, from: Data(json.utf8))
 

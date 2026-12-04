@@ -54,7 +54,6 @@ struct AvatarSetupFlow: View {
         .onDisappear { work?.cancel() }
     }
 
-
     private var upload: some View {
         // 小屏（iPhone SE）放不下时可以滚动，不然标题和「取消」会被切掉
         ViewThatFits(in: .vertical) {
@@ -66,8 +65,9 @@ struct AvatarSetupFlow: View {
             StickerPickerSheet(onPick: useSticker)
                 .presentationDetents([.large])
         }
-        .modifier(PlaygroundSheet(
-            isPresented: $showsEmojiPlayground, onImage: useEmojiImage))
+        .modifier(
+            PlaygroundSheet(
+                isPresented: $showsEmojiPlayground, onImage: useEmojiImage))
     }
 
     private var uploadContent: some View {
@@ -123,7 +123,9 @@ struct AvatarSetupFlow: View {
                     ScrollView(.horizontal) {
                         HStack(spacing: 12) {
                             ForEach(AvatarStore.shared.history, id: \.self) { url in
-                                Button { restore(url) } label: {
+                                Button {
+                                    restore(url)
+                                } label: {
                                     Group {
                                         if let image = UIImage(contentsOfFile: url.path) {
                                             Image(uiImage: image).resizable().scaledToFit()
@@ -147,7 +149,9 @@ struct AvatarSetupFlow: View {
                     .padding(.top, 10)
                 HStack(spacing: 18) {
                     ForEach(Self.builtInAvatars, id: \.self) { name in
-                        Button { pickBuiltIn(name) } label: {
+                        Button {
+                            pickBuiltIn(name)
+                        } label: {
                             Image(name)
                                 .resizable()
                                 .scaledToFit()
@@ -161,8 +165,9 @@ struct AvatarSetupFlow: View {
                     }
                 }
 
-
-                Button { onFinish(false) } label: {
+                Button {
+                    onFinish(false)
+                } label: {
                     Text(skipLabel)
                         .font(.system(size: 15, weight: .semibold, design: .rounded))
                         .foregroundStyle(OneDay.inkSoft)
@@ -195,7 +200,10 @@ struct AvatarSetupFlow: View {
     }
 
     private func useEmojiImage(_ url: URL) {
-        guard let image = UIImage(contentsOfFile: url.path) else { error = Strings.avatarFailed; return }
+        guard let image = UIImage(contentsOfFile: url.path) else {
+            error = Strings.avatarFailed
+            return
+        }
         useSticker(image)
     }
 
@@ -205,10 +213,12 @@ struct AvatarSetupFlow: View {
         format.opaque = false
         let inset = side * 0.06
         let box = CGRect(x: inset, y: inset, width: side - inset * 2, height: side - inset * 2)
-        let w = CGFloat(image.width), h = CGFloat(image.height)
+        let w = CGFloat(image.width)
+        let h = CGFloat(image.height)
         let scale = min(box.width / w, box.height / h)
-        let rect = CGRect(x: box.midX - w * scale / 2, y: box.midY - h * scale / 2,
-                          width: w * scale, height: h * scale)
+        let rect = CGRect(
+            x: box.midX - w * scale / 2, y: box.midY - h * scale / 2,
+            width: w * scale, height: h * scale)
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
             UIImage(cgImage: image).draw(in: rect)
         }.cgImage
@@ -221,7 +231,6 @@ struct AvatarSetupFlow: View {
         }
         showsCamera = true
     }
-
 
     private var generating: some View {
         VStack(spacing: 0) {
@@ -254,7 +263,6 @@ struct AvatarSetupFlow: View {
         }
         .padding(.horizontal, 28)
     }
-
 
     private var confirm: some View {
         VStack(spacing: 0) {
@@ -320,13 +328,15 @@ struct AvatarSetupFlow: View {
         }
     }
 
-
     /// 抠图很快，白边动画至少放这么久，不让人干等
     static let minimumDrawSeconds: Double = 3
     static let frames = 12
 
     private func start(with image: UIImage) {
-        guard let cg = AvatarComposer.upright(image) else { error = Strings.avatarFailed; return }
+        guard let cg = AvatarComposer.upright(image) else {
+            error = Strings.avatarFailed
+            return
+        }
         photo = AvatarHeadExtractor.downscaled(cg, to: AvatarHeadExtractor.workingSide)
         head = nil
         run(minimum: Self.minimumDrawSeconds)
@@ -359,8 +369,9 @@ struct AvatarSetupFlow: View {
                 let layout = AvatarComposer.layout(for: made.head)
                 let images = await Task.detached(priority: .userInitiated) { () -> [CGImage] in
                     (0...Self.frames).compactMap {
-                        AvatarDecorator.render(head: made.head.image, layout: layout,
-                                               progress: CGFloat($0) / CGFloat(Self.frames))
+                        AvatarDecorator.render(
+                            head: made.head.image, layout: layout,
+                            progress: CGFloat($0) / CGFloat(Self.frames))
                     }
                 }.value
                 guard let last = images.last else { throw AvatarHeadExtractor.Failure.renderFailed }
@@ -404,12 +415,11 @@ struct AvatarSetupFlow: View {
         accept()
     }
 
-
     private func startDebugSampleIfAsked() {
         #if DEBUG
         guard photo == nil, step == .upload,
-              let path = UserDefaults.standard.string(forKey: "debugAvatarSample"),
-              let image = UIImage(contentsOfFile: path)
+            let path = UserDefaults.standard.string(forKey: "debugAvatarSample"),
+            let image = UIImage(contentsOfFile: path)
         else { return }
         start(with: image)
         #endif
@@ -475,8 +485,10 @@ private struct CameraPhotoPicker: UIViewControllerRepresentable {
         let onDone: (UIImage?) -> Void
         init(onDone: @escaping (UIImage?) -> Void) { self.onDone = onDone }
 
-        func imagePickerController(_ picker: UIImagePickerController,
-                                   didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+        func imagePickerController(
+            _ picker: UIImagePickerController,
+            didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
+        ) {
             let image = info[.originalImage] as? UIImage
             onDone(picker.cameraDevice == .front ? image.map(Self.mirrored) : image)
         }
@@ -519,7 +531,8 @@ private struct AvatarSourceTile: View {
             .frame(maxWidth: .infinity, minHeight: 76, maxHeight: .infinity)
             .background(
                 Color.oneDayBrand.opacity(0.12),
-                in: RoundedRectangle(cornerRadius: OneDay.Radius.chip, style: .continuous))
+                in: RoundedRectangle(cornerRadius: OneDay.Radius.chip, style: .continuous)
+            )
             .contentShape(RoundedRectangle(cornerRadius: OneDay.Radius.chip, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -674,7 +687,12 @@ private struct StickerField: UIViewRepresentable {
                     }
                 }
             }
-            if found == nil, let emoji = text.string.last(where: { $0.unicodeScalars.contains { $0.properties.isEmojiPresentation } || $0.unicodeScalars.count > 1 && $0.unicodeScalars.first?.properties.isEmoji == true }) {
+            if found == nil,
+                let emoji = text.string.last(where: {
+                    $0.unicodeScalars.contains { $0.properties.isEmojiPresentation }
+                        || $0.unicodeScalars.count > 1 && $0.unicodeScalars.first?.properties.isEmoji == true
+                })
+            {
                 found = render(String(emoji))
             }
             return found

@@ -105,7 +105,7 @@ enum FilmSelectionStore {
 
     static func load(for story: UUID, defaults: UserDefaults = .standard) -> FilmSelection {
         guard let data = defaults.data(forKey: key(for: story)),
-              let selection = try? JSONDecoder().decode(FilmSelection.self, from: data)
+            let selection = try? JSONDecoder().decode(FilmSelection.self, from: data)
         else { return FilmSelection() }
         return selection
     }

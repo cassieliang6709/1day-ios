@@ -18,8 +18,8 @@ struct ChallengePresenter {
 
     func momentName(forSlot slot: Int) -> String? {
         guard !challenge.isTimeOnly,
-              let value = challenge.momentValue(forSlot: slot),
-              !value.isEmpty
+            let value = challenge.momentValue(forSlot: slot),
+            !value.isEmpty
         else { return nil }
         return MomentCatalog.localize(value)
     }

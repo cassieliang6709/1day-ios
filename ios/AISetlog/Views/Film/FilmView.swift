@@ -53,8 +53,9 @@ struct FilmView: View {
     init(challenge: Challenge, clips: [DayClip]) {
         self.challenge = challenge
         self.clips = clips
-        _selection = State(initialValue: challenge.isShared
-            ? FilmSelectionStore.load(for: challenge.id) : FilmSelection())
+        _selection = State(
+            initialValue: challenge.isShared
+                ? FilmSelectionStore.load(for: challenge.id) : FilmSelection())
     }
 
     private var people: [FilmPerson] {
@@ -82,8 +83,9 @@ struct FilmView: View {
                     onAdjust: { showAdjust = true },
                     people: people,
                     selection: selection,
-                    onFilter: { filterTarget = $0 })
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    onFilter: { filterTarget = $0 }
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else if let errorMessage {
                 failure(errorMessage)
             } else {
@@ -92,8 +94,9 @@ struct FilmView: View {
                     clips: filmClips,
                     stage: stage,
                     progress: previewMedia == nil ? renderProgress : nil,
-                    canContinueInBackground: previewMedia == nil ? canRenderInBackground : nil)
-                    .transition(.opacity)
+                    canContinueInBackground: previewMedia == nil ? canRenderInBackground : nil
+                )
+                .transition(.opacity)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -123,7 +126,6 @@ struct FilmView: View {
         }
     }
 
-
     private func failure(_ message: String) -> some View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -146,7 +148,6 @@ struct FilmView: View {
         .glassSurface(radius: OneDay.Radius.hero)
         .padding(.horizontal, 28)
     }
-
 
     private var renderRevision: [RenderRevision] {
         let held = challenge.isShared ? selection.freezeFrames(for: clips) : [:]
@@ -205,8 +206,9 @@ struct FilmView: View {
         saveMessage = nil
 
         if previewMedia == nil,
-           let cached = FilmRenderCache.film(
-               for: challenge.id, revision: requested, context: context) {
+            let cached = FilmRenderCache.film(
+                for: challenge.id, revision: requested, context: context)
+        {
             exportURL = cached
             return
         }
@@ -230,7 +232,8 @@ struct FilmView: View {
             }
             let url: URL
             if previewMedia == nil {
-                url = try await BackgroundFilmExport.shared.render(clips: clips, options: options) { fraction, background in
+                url = try await BackgroundFilmExport.shared.render(clips: clips, options: options) {
+                    fraction, background in
                     guard requested == renderRevision else { return }
                     renderProgress = fraction
                     canRenderInBackground = background
@@ -268,7 +271,10 @@ struct FilmView: View {
         case .superseded:
             if let url { try? FileManager.default.removeItem(at: url) }
         case .film:
-            guard let url else { errorMessage = Strings.filmFailedTryAgain; return }
+            guard let url else {
+                errorMessage = Strings.filmFailedTryAgain
+                return
+            }
             withAnimation(OneDay.Motion.soft) { exportURL = url }
         case .sessionEnded:
             errorMessage = Strings.filmSessionEnded
@@ -287,8 +293,9 @@ struct FilmView: View {
 
     private var titleCard: VideoStitcher.TitleCard {
         let start = challenge.startDate
-        let end = Calendar.current.date(
-            byAdding: .day, value: max(challenge.cards.count - 1, 0), to: start) ?? start
+        let end =
+            Calendar.current.date(
+                byAdding: .day, value: max(challenge.cards.count - 1, 0), to: start) ?? start
         let fmt = Date.FormatStyle()
             .month(.abbreviated).day().locale(appLanguage.resolved.locale)
         if challenge.isOneDay {
@@ -302,7 +309,6 @@ struct FilmView: View {
             title: presenter.displayTitle,
             subtitle: "\(start.formatted(fmt)) – \(end.formatted(fmt))")
     }
-
 
     private func openSystemSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
@@ -336,7 +342,6 @@ struct FilmView: View {
     }
 }
 
-
 struct FilmAdjustments: Equatable {
     var includeTitleCard = true
     var includeCaptions = true
@@ -367,11 +372,13 @@ private struct AdjustFilmSheet: View {
                     HStack {
                         Text(Strings.transition)
                         Slider(value: $draft.fadeSeconds, in: 0...0.6, step: 0.05)
-                        Text(draft.fadeSeconds == 0
-                            ? Strings.cut : String(format: "%.2fs", draft.fadeSeconds))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .frame(width: 44, alignment: .trailing)
+                        Text(
+                            draft.fadeSeconds == 0
+                                ? Strings.cut : String(format: "%.2fs", draft.fadeSeconds)
+                        )
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .trailing)
                     }
                 } header: {
                     Text(Strings.sequence)
@@ -398,7 +405,6 @@ private struct AdjustFilmSheet: View {
     }
 }
 
-
 @MainActor
 private enum FilmRenderCache {
     private struct Entry {
@@ -413,9 +419,9 @@ private enum FilmRenderCache {
         for story: UUID, revision: [FilmView.RenderRevision], context: String
     ) -> URL? {
         guard let entry = entries[story],
-              entry.revision == revision,
-              entry.context == context,
-              FileManager.default.fileExists(atPath: entry.url.path)
+            entry.revision == revision,
+            entry.context == context,
+            FileManager.default.fileExists(atPath: entry.url.path)
         else { return nil }
         return entry.url
     }

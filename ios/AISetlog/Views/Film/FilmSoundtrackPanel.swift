@@ -52,8 +52,9 @@ struct FilmSoundtrackPanel: View {
                     Button {
                         self.track = FilmSoundtrack.pick(for: mood, excluding: track)
                     } label: {
-                        Label("\(Strings.soundTrackName(track.id)) · \(Strings.soundNextTrack)",
-                              systemImage: "shuffle")
+                        Label(
+                            "\(Strings.soundTrackName(track.id)) · \(Strings.soundNextTrack)",
+                            systemImage: "shuffle")
                     }
                     .accessibilityIdentifier("film-sound-next")
                 }
@@ -64,8 +65,9 @@ struct FilmSoundtrackPanel: View {
                         Button(Strings.voiceoverRemove, role: .destructive) { voiceover = nil }
                     }
                 } label: {
-                    Label(voiceover == nil ? Strings.voiceoverAdd : Strings.voiceoverRedo,
-                          systemImage: voiceover == nil ? "mic" : "mic.fill")
+                    Label(
+                        voiceover == nil ? Strings.voiceoverAdd : Strings.voiceoverRedo,
+                        systemImage: voiceover == nil ? "mic" : "mic.fill")
                 } primaryAction: {
                     recording = true
                 }
@@ -164,7 +166,9 @@ private struct VoiceoverRecorder: View {
                     .buttonStyle(.primaryAction)
             } else if let take {
                 HStack(spacing: OneDay.Space.m) {
-                    Button { Task { await start() } } label: {
+                    Button {
+                        Task { await start() }
+                    } label: {
                         Label(Strings.voiceoverRetake, systemImage: "arrow.counterclockwise")
                     }
                     .buttonStyle(.tool)
@@ -197,11 +201,13 @@ private struct VoiceoverRecorder: View {
             try session.setActive(true)
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("voiceover_\(UUID().uuidString).m4a")
-            let recorder = try AVAudioRecorder(url: url, settings: [
-                AVFormatIDKey: kAudioFormatMPEG4AAC,
-                AVSampleRateKey: 44_100,
-                AVNumberOfChannelsKey: 1,
-            ])
+            let recorder = try AVAudioRecorder(
+                url: url,
+                settings: [
+                    AVFormatIDKey: kAudioFormatMPEG4AAC,
+                    AVSampleRateKey: 44_100,
+                    AVNumberOfChannelsKey: 1,
+                ])
             take = nil
             self.recorder = recorder
             await player.seek(to: .zero)

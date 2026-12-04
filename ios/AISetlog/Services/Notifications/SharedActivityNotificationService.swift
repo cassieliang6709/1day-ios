@@ -45,17 +45,21 @@ enum SharedActivityNotificationService {
     static func alertCopy(kind: ActivityKind, showNames: Bool) -> AlertCopy {
         switch kind {
         case .clip:
-            return AlertCopy(format: Strings.roomClipAlertFormat(named: showNames),
-                             args: showNames ? ["authorName"] : [])
+            return AlertCopy(
+                format: Strings.roomClipAlertFormat(named: showNames),
+                args: showNames ? ["authorName"] : [])
         case .comment:
-            return AlertCopy(format: Strings.roomMessageAlertFormat(named: showNames),
-                             args: showNames ? ["authorName", "text"] : ["text"])
+            return AlertCopy(
+                format: Strings.roomMessageAlertFormat(named: showNames),
+                args: showNames ? ["authorName", "text"] : ["text"])
         case .reaction:
-            return AlertCopy(format: Strings.roomReactionAlertFormat(named: showNames),
-                             args: showNames ? ["authorName"] : [])
+            return AlertCopy(
+                format: Strings.roomReactionAlertFormat(named: showNames),
+                args: showNames ? ["authorName"] : [])
         case .poke:
-            return AlertCopy(format: Strings.roomPokeAlertFormat(named: showNames),
-                             args: showNames ? ["authorName"] : [])
+            return AlertCopy(
+                format: Strings.roomPokeAlertFormat(named: showNames),
+                args: showNames ? ["authorName"] : [])
         case .everyone:
             return AlertCopy(format: Strings.roomEveryoneAlert, args: [])
         }
@@ -72,12 +76,12 @@ enum SharedActivityNotificationService {
             token: token,
             topic: topic,
             sandbox: sandbox,
-            alerts: Dictionary(uniqueKeysWithValues: ActivityKind.allCases.map {
-                ($0.rawValue, alertCopy(kind: $0, showNames: showNames))
-            }),
+            alerts: Dictionary(
+                uniqueKeysWithValues: ActivityKind.allCases.map {
+                    ($0.rawValue, alertCopy(kind: $0, showNames: showNames))
+                }),
             rooms: rooms.sorted { $0.key < $1.key }.map { RoomRegistration(code: $0.key, title: $0.value) })
     }
-
 
     static func didRegister(deviceToken: Data) {
         let hex = deviceToken.map { String(format: "%02x", $0) }.joined()
@@ -97,8 +101,8 @@ enum SharedActivityNotificationService {
 
     static func removeSubscriptions(session: AuthService.Session?) {
         guard !isRunningTests,
-              let session,
-              let token = UserDefaults.standard.string(forKey: deviceTokenKey)
+            let session,
+            let token = UserDefaults.standard.string(forKey: deviceTokenKey)
         else { return }
         Task {
             struct Body: Encodable { let token: String }
@@ -108,7 +112,6 @@ enum SharedActivityNotificationService {
         }
     }
 
-
     struct RemoteContext: Equatable {
         let roomCode: String
         let kind: ActivityKind?
@@ -117,7 +120,7 @@ enum SharedActivityNotificationService {
 
     static func context(forRemote userInfo: [AnyHashable: Any]) -> RemoteContext? {
         guard let info = userInfo["oneday"] as? [String: Any],
-              let code = info["roomCode"] as? String, !code.isEmpty
+            let code = info["roomCode"] as? String, !code.isEmpty
         else { return nil }
         let day = (info["day"] as? NSNumber)?.intValue ?? info["day"] as? Int ?? 1
         return RemoteContext(
@@ -155,7 +158,6 @@ enum SharedActivityNotificationService {
         }
     }
 
-
     private static func roomTitles(for challenges: [Challenge]) -> [String: String] {
         var titles: [String: String] = [:]
         for challenge in challenges {
@@ -166,9 +168,10 @@ enum SharedActivityNotificationService {
     }
 
     private static func persistedChallenges() -> [Challenge] {
-        guard let data = UserDefaults.standard.data(
-            forKey: UserDefaultsChallengeRepository.defaultsKey),
-              let challenges = try? JSONDecoder().decode([Challenge].self, from: data)
+        guard
+            let data = UserDefaults.standard.data(
+                forKey: UserDefaultsChallengeRepository.defaultsKey),
+            let challenges = try? JSONDecoder().decode([Challenge].self, from: data)
         else { return [] }
         return challenges
     }
@@ -178,10 +181,11 @@ enum SharedActivityNotificationService {
 
         func reconcile(rooms: [String: String]) async {
             guard let token = UserDefaults.standard.string(forKey: SharedActivityNotificationService.deviceTokenKey),
-                  OneDayAPI.shared.isSignedIn
+                OneDayAPI.shared.isSignedIn
             else { return }
             let settings = await UNUserNotificationCenter.current().notificationSettings()
-            let allowed = settings.authorizationStatus == .authorized
+            let allowed =
+                settings.authorizationStatus == .authorized
                 || settings.authorizationStatus == .provisional
                 || settings.authorizationStatus == .ephemeral
             let desired = allowed ? rooms.filter { !NotificationPreferences.isRoomMuted($0.key) } : [:]

@@ -43,7 +43,6 @@ final class VideoStitcherTests: XCTestCase {
         XCTAssertGreaterThan(try fileSize(output), 0)
     }
 
-
     private let portraitCanvas = CGSize(width: 1080, height: 1920)
 
     func testLandscapeTakeInAPortraitFilmIsShownWholeAndCentred() throws {
@@ -73,8 +72,9 @@ final class VideoStitcherTests: XCTestCase {
 
     func testCameraStyleTakesInANineBySixteenFilmAreShownWhole() {
         for take in [CGSize(width: 1080, height: 1440), CGSize(width: 1080, height: 1620)] {
-            guard case .fitOnBed(let subject) = VideoStitcher.sequentialFraming(
-                orientedSize: take, canvas: portraitCanvas)
+            guard
+                case .fitOnBed(let subject) = VideoStitcher.sequentialFraming(
+                    orientedSize: take, canvas: portraitCanvas)
             else { return XCTFail("\(take) was cropped to fill a 9:16 film") }
             XCTAssertEqual(subject.width, 1080, accuracy: 0.5)
             XCTAssertEqual(subject.midY, 960, accuracy: 0.5)

@@ -17,8 +17,10 @@ final class RoomSyncService {
     private let cacheAccountID: () -> String?
     @ObservationIgnored private var loadedAccountID: String?
 
-    init(fileStore: ClipFileStore = DiskClipFileStore(), transport: RoomSyncTransport = .live,
-         cacheAccountID: @escaping () -> String? = { AccountStore.persistedUserID }) {
+    init(
+        fileStore: ClipFileStore = DiskClipFileStore(), transport: RoomSyncTransport = .live,
+        cacheAccountID: @escaping () -> String? = { AccountStore.persistedUserID }
+    ) {
         self.fileStore = fileStore
         self.transport = transport
         self.cacheAccountID = cacheAccountID
@@ -96,23 +98,27 @@ final class RoomSyncService {
         defer { syncing.remove(code) }
         do {
             var clips = try await transport.fetchClips(
-                code, fileStore.remoteCacheDir(roomCode: code)) { [weak self] partial in
-                    guard let self, self.roomGenerations[code] == generation,
-                          self.cacheAccountID() == accountID, !Task.isCancelled else { return }
-                    self.remoteClips[code] = partial
-                }
+                code, fileStore.remoteCacheDir(roomCode: code)
+            ) { [weak self] partial in
+                guard let self, self.roomGenerations[code] == generation,
+                    self.cacheAccountID() == accountID, !Task.isCancelled
+                else { return }
+                self.remoteClips[code] = partial
+            }
             #if DEBUG
             clips += await DebugFakeFriends.clips(for: code)
             #endif
             guard roomGenerations[code] == generation, cacheAccountID() == accountID,
-                  !Task.isCancelled else { return nil }
+                !Task.isCancelled
+            else { return nil }
             try? RoomContentCache.saveClips(clips, in: remoteCacheDir(for: code), accountID: accountID)
             remoteClips[code] = clips
             lastError[code] = nil
             return clips
         } catch {
             guard roomGenerations[code] == generation, cacheAccountID() == accountID,
-                  !Task.isCancelled else { return nil }
+                !Task.isCancelled
+            else { return nil }
             print("[room] sync failed: \(error)")
             lastError[code] = error.localizedDescription
             #if DEBUG
@@ -124,13 +130,16 @@ final class RoomSyncService {
     }
 
     @MainActor
-    func fetchInteractions(code: String) async -> (reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment])? {
+    func fetchInteractions(code: String) async -> (
+        reactions: [CloudKitService.RemoteReaction], comments: [CloudKitService.RemoteComment]
+    )? {
         restoreCachedContent(code: code)
         let generation = roomGenerations[code]
         let accountID = cacheAccountID()
         let fetched = try? await transport.fetchInteractions(code)
         guard roomGenerations[code] == generation, cacheAccountID() == accountID,
-              !Task.isCancelled else { return nil }
+            !Task.isCancelled
+        else { return nil }
         guard let fetched else { return nil }
         let directory = remoteCacheDir(for: code)
         let saved = RoomContentCache.loadInteractions(in: directory, accountID: accountID) ?? .init()
@@ -140,9 +149,11 @@ final class RoomSyncService {
     }
 
     @MainActor
-    func uploadClip(code: String, day: Int, authorID: String, authorName: String,
-                    fileURL: URL, overlayText: String?, recordedAt: Date,
-                    takeID: UUID? = nil) async -> Bool {
+    func uploadClip(
+        code: String, day: Int, authorID: String, authorName: String,
+        fileURL: URL, overlayText: String?, recordedAt: Date,
+        takeID: UUID? = nil
+    ) async -> Bool {
         await uploadClip(
             code: code, day: day, authorID: authorID, authorName: authorName,
             fileURL: fileURL, captions: .single(overlayText), recordedAt: recordedAt,
@@ -150,9 +161,11 @@ final class RoomSyncService {
     }
 
     @MainActor
-    func uploadClip(code: String, day: Int, authorID: String, authorName: String,
-                    fileURL: URL, captions: [Caption], recordedAt: Date,
-                    takeID: UUID? = nil) async -> Bool {
+    func uploadClip(
+        code: String, day: Int, authorID: String, authorName: String,
+        fileURL: URL, captions: [Caption], recordedAt: Date,
+        takeID: UUID? = nil
+    ) async -> Bool {
         let key = "\(code)#\(authorID)#\(day)#\(takeID?.uuidString ?? "1")"
         guard uploading.insert(key).inserted else { return false }
         defer { uploading.remove(key) }
@@ -192,32 +205,42 @@ final class RoomSyncService {
     }
 
     @MainActor
-    func setReaction(code: String, day: Int, authorID: String, authorName: String,
-                     targetAuthorID: String, emoji: String, on: Bool) async {
+    func setReaction(
+        code: String, day: Int, authorID: String, authorName: String,
+        targetAuthorID: String, emoji: String, on: Bool
+    ) async {
         reconcileCacheAccount()
         let generation = roomGenerations[code]
         let accountID = cacheAccountID()
         do {
             try await transport.setReaction(code, day, authorID, authorName, targetAuthorID, emoji, on)
             guard roomGenerations[code] == generation, cacheAccountID() == accountID, !Task.isCancelled else { return }
-            updateCachedInteractions(code: code, change: .reaction(
-                .init(day: day, emoji: emoji, authorID: authorID, authorName: authorName,
-                      targetAuthorID: targetAuthorID, createdAt: .now), on: on))
+            updateCachedInteractions(
+                code: code,
+                change: .reaction(
+                    .init(
+                        day: day, emoji: emoji, authorID: authorID, authorName: authorName,
+                        targetAuthorID: targetAuthorID, createdAt: .now), on: on))
         } catch { return }
     }
 
     @MainActor
-    func postComment(code: String, day: Int, id: String, text: String,
-                     authorID: String, authorName: String, targetAuthorID: String) async {
+    func postComment(
+        code: String, day: Int, id: String, text: String,
+        authorID: String, authorName: String, targetAuthorID: String
+    ) async {
         reconcileCacheAccount()
         let generation = roomGenerations[code]
         let accountID = cacheAccountID()
         do {
             try await transport.postComment(code, day, id, text, authorID, authorName, targetAuthorID)
             guard roomGenerations[code] == generation, cacheAccountID() == accountID, !Task.isCancelled else { return }
-            updateCachedInteractions(code: code, change: .comment(
-                .init(id: id, day: day, text: text, authorID: authorID, authorName: authorName,
-                      targetAuthorID: targetAuthorID, createdAt: .now)))
+            updateCachedInteractions(
+                code: code,
+                change: .comment(
+                    .init(
+                        id: id, day: day, text: text, authorID: authorID, authorName: authorName,
+                        targetAuthorID: targetAuthorID, createdAt: .now)))
         } catch { return }
     }
 
@@ -229,7 +252,8 @@ final class RoomSyncService {
         do {
             try await transport.deleteComment(id)
             guard roomGenerations[code] == generation,
-                  cacheAccountID() == accountID, !Task.isCancelled else { return }
+                cacheAccountID() == accountID, !Task.isCancelled
+            else { return }
             updateCachedInteractions(code: code, change: .deletedComment(id: id, at: .now))
         } catch { return }
     }
@@ -320,8 +344,8 @@ final class RoomSyncService {
 
     func restoreCachedMembers(code: String) {
         guard remoteMembers[code] == nil,
-              let data = try? Data(contentsOf: cachedMembersFile(code)),
-              let cached = try? JSONDecoder().decode([CachedMember].self, from: data)
+            let data = try? Data(contentsOf: cachedMembersFile(code)),
+            let cached = try? JSONDecoder().decode([CachedMember].self, from: data)
         else { return }
         let dir = membersDir(code)
         let fm = FileManager.default
@@ -351,8 +375,9 @@ final class RoomSyncService {
 
     @MainActor
     func peopleInRoom(code: String, ownerID: String) async -> Set<String>? {
-        guard let members = try? await transport.fetchMembers(
-            code, fileStore.remoteCacheDir(roomCode: code).appendingPathComponent("members", isDirectory: true))
+        guard
+            let members = try? await transport.fetchMembers(
+                code, fileStore.remoteCacheDir(roomCode: code).appendingPathComponent("members", isDirectory: true))
         else { return nil }
         var people = Set(members.map(\.userID))
         if !ownerID.isEmpty { people.insert(ownerID) }
@@ -389,7 +414,6 @@ final class RoomSyncService {
         UserDefaults.standard.set(publishedProfiles, forKey: Self.publishedProfilesKey)
     }
 
-
     @MainActor
     @discardableResult
     func leaveRemotely(code: String, authorID: String) async -> Bool {
@@ -404,7 +428,6 @@ final class RoomSyncService {
         }
     }
 
-
     struct PendingRoomTitle: Codable, Equatable {
         var title: String
         var at: Date
@@ -416,7 +439,9 @@ final class RoomSyncService {
     static let pendingRoomTitlesKey = "roomTitle.pending.v1"
 
     @MainActor
-    func publishRoomTitle(code: String, authorID: String, displayName: String, title: String? = nil, at: Date = .now) async {
+    func publishRoomTitle(code: String, authorID: String, displayName: String, title: String? = nil, at: Date = .now)
+        async
+    {
         let generation = roomGenerations[code]
         if let title { setPendingRoomTitle(.init(title: title, at: at), code: code) }
         guard let pending = pendingRoomTitles[code] else { return }

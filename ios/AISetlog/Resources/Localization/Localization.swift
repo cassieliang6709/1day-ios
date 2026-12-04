@@ -1,7 +1,6 @@
 import Foundation
 import SwiftUI
 
-
 enum AppAppearance: String, CaseIterable, Identifiable, Codable {
     case system, light, dark
 
@@ -59,12 +58,12 @@ enum AppLanguage: String, CaseIterable, Identifiable, Codable {
     var locale: Locale { Locale(identifier: resolved.localeCode) }
 
     static var effective: AppLanguage {
-        let stored = UserDefaults.standard.string(forKey: storageKey)
+        let stored =
+            UserDefaults.standard.string(forKey: storageKey)
             .flatMap(AppLanguage.init(rawValue:)) ?? .system
         return stored.resolved()
     }
 }
-
 
 struct LocalizedText: Codable, Equatable, Hashable {
     var translations: [String: String]
@@ -106,10 +105,8 @@ struct LocalizedText: Codable, Equatable, Hashable {
     }
 }
 
-
 enum Strings {
     private static var lang: AppLanguage { AppLanguage.effective.resolved }
-
 
     static var ok: String { lang == .chinese ? "好" : "OK" }
     static var cancel: String { lang == .chinese ? "取消" : "Cancel" }
@@ -219,7 +216,6 @@ enum Strings {
         return named ? "%1$@ reacted to your shared film." : "Someone reacted to your shared film."
     }
 
-
     static func dayN(_ day: Int) -> String {
         lang == .chinese ? "第 \(day) 天" : "Day \(day)"
     }
@@ -245,8 +241,6 @@ enum Strings {
         if lang == .chinese { return oneDay ? "一日影片" : "七日挑战" }
         return oneDay ? "1-day film" : "7-day challenge"
     }
-
-
 
     static var startToday: String { lang == .chinese ? "开始今天" : "Start today" }
     static var enterInviteCode: String { lang == .chinese ? "输入邀请码" : "Enter invite code" }
@@ -336,7 +330,6 @@ enum Strings {
             : "\(recorded)/\(total) \(secondsLabel) \(momentWord(total)) · 24-hour film"
     }
 
-
     static func titlePrompt(oneDay: Bool) -> String {
         if lang == .chinese { return oneDay ? "我的选题…" : "我的七日目标…" }
         return oneDay ? "My 1-day story..." : "My 7-day goal..."
@@ -349,7 +342,6 @@ enum Strings {
     static func promptN(_ number: Int) -> String {
         lang == .chinese ? "第 \(number) 个拍摄标题" : "Capture title \(number)"
     }
-
 
     static var friend: String { lang == .chinese ? "朋友" : "Friend" }
     static func shareMessageCaptured(first: String, title: String, code: String) -> String {
@@ -380,7 +372,6 @@ enum Strings {
         if lang == .chinese { return oneDay ? "第 \(day) 个瞬间" : "第 \(day) 天" }
         return oneDay ? "Moment \(day)" : "Day \(day)"
     }
-
 
     static var retake: String { lang == .chinese ? "重拍" : "Retake" }
     static var useClip: String { lang == .chinese ? "使用这段" : "Use clip" }
@@ -432,7 +423,9 @@ enum Strings {
     static var libraryGrid: String { lang == .chinese ? "网格" : "Grid" }
     static var libraryToday: String { lang == .chinese ? "今天" : "Today" }
     static var libraryYesterday: String { lang == .chinese ? "昨天" : "Yesterday" }
-    static func libraryClipCount(_ n: Int) -> String { lang == .chinese ? "\(n) 段" : (n == 1 ? "1 clip" : "\(n) clips") }
+    static func libraryClipCount(_ n: Int) -> String {
+        lang == .chinese ? "\(n) 段" : (n == 1 ? "1 clip" : "\(n) clips")
+    }
     static var libraryAllDays: String { lang == .chinese ? "看全部日期" : "All dates" }
     static var libraryEmpty: String {
         lang == .chinese ? "还没有片段。点下面的圆按钮，拍第一段。" : "No clips yet. Tap the round button below to film one."
@@ -602,7 +595,6 @@ enum Strings {
         lang == .chinese ? "给这个瞬间写点什么" : "Write on this moment"
     }
 
-
     static var rerecord: String { lang == .chinese ? "重录这一天" : "Re-record this day" }
     static var rerecordShort: String { lang == .chinese ? "重拍" : "Retake" }
     static var addTakeShort: String { lang == .chinese ? "再拍一段" : "Add take" }
@@ -640,9 +632,6 @@ enum Strings {
     }
     static var addComment: String { lang == .chinese ? "写评论…" : "Add a comment…" }
 
-
-
-
     static var sequence: String { lang == .chinese ? "顺序" : "Sequence" }
     static var saving: String { lang == .chinese ? "保存中…" : "Saving…" }
     static var filmSessionEnded: String {
@@ -672,7 +661,6 @@ enum Strings {
             : "1-day film · \(recorded) of \(total) \(momentWord(total)) · \(secondsLabel) each"
     }
 
-
     static var overlays: String { lang == .chinese ? "叠层" : "Overlays" }
     static var openingTitleCard: String { lang == .chinese ? "开场标题卡" : "Opening title card" }
     static var dayCaptions: String { lang == .chinese ? "日期字幕" : "Day captions" }
@@ -689,13 +677,9 @@ enum Strings {
     static var planTitle: String { lang == .chinese ? "计划名称" : "Plan name" }
     static var captureTitles: String { lang == .chinese ? "拍摄标题" : "Capture titles" }
 
-
-
-
     static var saveToTemplateLibrary: String {
         lang == .chinese ? "存进我的模板库" : "Save to my template library"
     }
-
 
     static var recordTogether: String { lang == .chinese ? "一起记录" : "Record together" }
     static var signInBody: String {
@@ -704,7 +688,6 @@ enum Strings {
             : "Sign in so friends can see who filmed each clip.\nWe only use your name."
     }
     static var notNow: String { lang == .chinese ? "先不了" : "Not now" }
-
 
     static var errorSignInFirst: String {
         lang == .chinese
@@ -745,7 +728,6 @@ enum Strings {
             : "Couldn't join that room. Try again in a moment."
     }
 
-
     static func greeting(name: String?, hour: Int) -> String {
         let part: String
         switch hour {
@@ -785,12 +767,16 @@ enum Strings {
     static var dayMakeVlog: String { lang == .chinese ? "做 vlog" : "Make vlog" }
     static var guideSteps: [String] {
         lang == .chinese
-            ? ["点相机，拍几秒",
-               "拍的都在这里，可以挑几段做 vlog",
-               "去「房间」建房间，发邀请码"]
-            : ["Tap the camera below and film a few seconds.",
-               "Everything you film lands in Mine — pick a few clips to make a vlog.",
-               "To film with friends, open a room in Rooms and send them the code."]
+            ? [
+                "点相机，拍几秒",
+                "拍的都在这里，可以挑几段做 vlog",
+                "去「房间」建房间，发邀请码",
+            ]
+            : [
+                "Tap the camera below and film a few seconds.",
+                "Everything you film lands in Mine — pick a few clips to make a vlog.",
+                "To film with friends, open a room in Rooms and send them the code.",
+            ]
     }
     static var sharedLabel: String { lang == .chinese ? "共享" : "Shared" }
     static func momentsShort(_ total: Int) -> String {
@@ -812,7 +798,6 @@ enum Strings {
         lang == .chinese ? "影片完成 · \(duration)" : "Film ready · \(duration)"
     }
     static var noPrompts: String { lang == .chinese ? "无题目" : "No prompts" }
-
 
     static var composerSetupStep: String { lang == .chinese ? "设置" : "Setup" }
     static var newStoryQuestion: String {
@@ -862,7 +847,6 @@ enum Strings {
     static func avatarColourN(_ number: Int) -> String {
         lang == .chinese ? "头像颜色 \(number)" : "Avatar colour \(number)"
     }
-
 
     static func continueDayLabel(_ day: Int) -> String {
         lang == .chinese ? "接着拍 · 第 \(day) 天" : "Continue · Day \(day)"
@@ -946,7 +930,6 @@ enum Strings {
     }
     static var storyNameLabel: String { lang == .chinese ? "选题名字" : "Topic name" }
 
-
     static func theMoments(_ count: Int) -> String {
         lang == .chinese ? "\(count) 个瞬间" : "The moments · \(count)"
     }
@@ -995,7 +978,6 @@ enum Strings {
         let examples = lang == .chinese ? chineseExamples : englishExamples
         return examples[(index - 1) % examples.count]
     }
-
 
     static var everyonesMoments: String {
         lang == .chinese ? "大家的瞬间" : "Everyone's moments"
@@ -1057,7 +1039,6 @@ enum Strings {
     static var retrySync: String { lang == .chinese ? "重新同步" : "Retry sync" }
     static var moreLabel: String { lang == .chinese ? "更多" : "More" }
 
-
     static func peopleInRoom(_ count: Int) -> String {
         guard count > 1 else {
             return lang == .chinese ? "只有你在这个房间" : "Just you in this room"
@@ -1103,7 +1084,6 @@ enum Strings {
         let head = parts.joined(separator: lang == .chinese ? "、" : ", ")
         return lang == .chinese ? "\(head)和\(last)" : "\(head) and \(last)"
     }
-
 
     static var chatSignInToJoin: String {
         lang == .chinese ? "登录并加入房间后才能聊天。" : "Sign in and join the room to chat."
@@ -1153,7 +1133,6 @@ enum Strings {
             : "Messages max out at \(limit) characters. Your text is still here."
     }
 
-
     static var generatingTitle: String {
         lang == .chinese ? "正在做片子" : "Making your film"
     }
@@ -1169,7 +1148,6 @@ enum Strings {
     static var stepFinishing: String {
         lang == .chinese ? "导出" : "Exporting"
     }
-
 
     static var filmAdjustTitle: String { lang == .chinese ? "调整成片" : "Adjust the film" }
     static var filmAdjustSummary: String { lang == .chinese ? "声音、谁在里面、画面" : "Sound, who's in it, look" }
@@ -1188,7 +1166,6 @@ enum Strings {
     static var momentsLabel: String { lang == .chinese ? "瞬间" : "Moments" }
     static var peopleLabel: String { lang == .chinese ? "参与者" : "People" }
     static var rebuildFilm: String { lang == .chinese ? "重新生成" : "Rebuild film" }
-
 
     static var account: String { lang == .chinese ? "账号" : "Account" }
     static var about: String { lang == .chinese ? "关于" : "About" }

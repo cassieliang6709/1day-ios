@@ -1,6 +1,5 @@
 import SwiftUI
 
-
 struct CuteCameraBackdrop: View {
     var body: some View {
         LinearGradient(
@@ -94,7 +93,8 @@ struct CameraShell<Content: View>: View {
                 }
                 .frame(
                     width: sideways ? proxy.size.height : proxy.size.width,
-                    height: sideways ? proxy.size.width : proxy.size.height)
+                    height: sideways ? proxy.size.width : proxy.size.height
+                )
                 .rotationEffect(.degrees(turn))
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .animation(OneDay.Motion.snap, value: turn)
@@ -321,7 +321,8 @@ struct ZoomControlRow: View {
                     zoom = CameraZoom.zoom(
                         draggedBy: value.translation.width, from: start)
                 }
-                .onEnded { _ in dragStartZoom = nil })
+                .onEnded { _ in dragStartZoom = nil }
+        )
         .accessibilityElement(children: .contain)
     }
 
@@ -350,7 +351,8 @@ struct ZoomControlRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            selected ? Strings.customZoom : Strings.zoomTo(CameraZoom.label(preset)))
+            selected ? Strings.customZoom : Strings.zoomTo(CameraZoom.label(preset))
+        )
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -522,7 +524,8 @@ struct DualCameraGlyph: View {
                 .fill(isOn ? Color.oneDayBrand : Color.black.opacity(0.55))
                 .overlay(
                     RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                        .strokeBorder(.white, lineWidth: 1.6))
+                        .strokeBorder(.white, lineWidth: 1.6)
+                )
                 .frame(width: 10, height: 13)
         }
         .frame(width: 20, height: 24)
@@ -559,13 +562,17 @@ struct DualCameraStage<Primary: View, Secondary: View>: View {
         let box = PiPInsetLayout.pictureBox(rect, in: size)
         let primaryIsInset = showsInset && swapped
         return ZStack(alignment: .topLeading) {
-            framed(primary, in: primaryIsInset ? box : full,
-                   isInset: primaryIsInset, canvas: size)
-                .zIndex(primaryIsInset ? 1 : 0)
+            framed(
+                primary, in: primaryIsInset ? box : full,
+                isInset: primaryIsInset, canvas: size
+            )
+            .zIndex(primaryIsInset ? 1 : 0)
             if showsInset {
-                framed(secondary, in: swapped ? full : box,
-                       isInset: !swapped, canvas: size)
-                    .zIndex(swapped ? 0 : 1)
+                framed(
+                    secondary, in: swapped ? full : box,
+                    isInset: !swapped, canvas: size
+                )
+                .zIndex(swapped ? 0 : 1)
             }
         }
         .coordinateSpace(.named(Self.stageSpace))
@@ -588,7 +595,8 @@ struct DualCameraStage<Primary: View, Secondary: View>: View {
         let border = PiPInsetLayout.border(in: canvas)
         let radius = PiPInsetLayout.cornerRadius(in: canvas)
         let innerRadius = max(radius - border, 0)
-        return view
+        return
+            view
             .frame(width: rect.width, height: rect.height)
             .clipShape(RoundedRectangle(cornerRadius: isInset ? innerRadius : 0))
             .background {
@@ -599,8 +607,10 @@ struct DualCameraStage<Primary: View, Secondary: View>: View {
                     .opacity(isInset ? 1 : 0)
             }
             .contentShape(Rectangle())
-            .gesture(insetGestures(canvas: canvas),
-                     including: isInset && isEditable ? .all : .subviews)
+            .gesture(
+                insetGestures(canvas: canvas),
+                including: isInset && isEditable ? .all : .subviews
+            )
             .offset(x: rect.minX, y: rect.minY)
     }
 

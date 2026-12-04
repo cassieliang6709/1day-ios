@@ -45,7 +45,11 @@ struct DailyCheckInSheet: View {
         }
         .padding(OneDay.Space.xl)
         .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: {
+            contentHeight = $0
+        }
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.height(contentHeight)])
         .presentationDragIndicator(.visible)

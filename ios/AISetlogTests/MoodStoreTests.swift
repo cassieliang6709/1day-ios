@@ -24,7 +24,6 @@ final class MoodStoreTests: XCTestCase {
         MoodStore(fileURL: fileURL, sync: sync, now: { [unowned self] in self.clock })
     }
 
-
     func testSettingTodaysMoodCreatesOneEntry() {
         let store = makeStore()
         XCTAssertNil(store.today)
@@ -70,7 +69,6 @@ final class MoodStoreTests: XCTestCase {
         XCTAssertEqual(store.entries.count, 2)
     }
 
-
     func testEntriesSurviveARelaunch() {
         let first = makeStore()
         first.setMood(.happy)
@@ -81,7 +79,6 @@ final class MoodStoreTests: XCTestCase {
 
         XCTAssertEqual(second.today, saved)
     }
-
 
     func testNewerRemoteEntryReplacesLocalOlderDoesNot() {
         let store = makeStore()
@@ -106,7 +103,6 @@ final class MoodStoreTests: XCTestCase {
         XCTAssertEqual(fake.pushed.last?.mood, .tired)
     }
 
-
     func testRecordRoundTrip() throws {
         let entry = MoodEntry(day: "2026-10-16", mood: .calm, note: "tea", updatedAt: clock)
         let row = MoodSync.row(for: entry)
@@ -124,7 +120,6 @@ final class MoodStoreTests: XCTestCase {
         XCTAssertNil(MoodSync.entry(from: row))
     }
 
-
     func testASavedDayIsStillSavedAfterARelaunch() {
         let first = makeStore()
         first.setMood(.calm)
@@ -135,7 +130,6 @@ final class MoodStoreTests: XCTestCase {
         XCTAssertEqual(second.today?.mood, .calm)
         XCTAssertEqual(second.today?.note, "tea")
     }
-
 
     func testTheOldMascotChatIsDeletedOnLaunch() throws {
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)

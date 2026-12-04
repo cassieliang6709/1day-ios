@@ -34,8 +34,9 @@ enum RoomClipCache {
         var plan = Plan(download: [], reuse: [], remove: [])
         for entry in remote {
             if let version = entry.version,
-               manifest.versions[entry.recordName] == version,
-               cachedFiles.contains(entry.recordName) {
+                manifest.versions[entry.recordName] == version,
+                cachedFiles.contains(entry.recordName)
+            {
                 plan.reuse.append(entry.recordName)
             } else {
                 plan.download.append(entry.recordName)
@@ -59,11 +60,10 @@ enum RoomClipCache {
         return next
     }
 
-
     static func loadManifest(in dir: URL) -> Manifest {
         let url = dir.appendingPathComponent(manifestFileName)
         guard let data = try? Data(contentsOf: url),
-              let manifest = try? JSONDecoder().decode(Manifest.self, from: data)
+            let manifest = try? JSONDecoder().decode(Manifest.self, from: data)
         else { return Manifest() }
         return manifest
     }
@@ -75,10 +75,11 @@ enum RoomClipCache {
 
     static func cachedRecordNames(in dir: URL) -> Set<String> {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-        return Set(names.compactMap { name in
-            guard name.hasSuffix(".mov") else { return nil }
-            return String(name.dropLast(".mov".count))
-        })
+        return Set(
+            names.compactMap { name in
+                guard name.hasSuffix(".mov") else { return nil }
+                return String(name.dropLast(".mov".count))
+            })
     }
 
     static func removeFiles(_ recordNames: [String], in dir: URL) {

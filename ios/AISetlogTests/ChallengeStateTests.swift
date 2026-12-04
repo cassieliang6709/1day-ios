@@ -92,7 +92,8 @@ final class ChallengeStateTests: XCTestCase {
         }
 
         XCTAssertEqual(ChallengePresenter(challenge: make(mode: .oneDay)).unitName, Strings.unitName(oneDay: true))
-        XCTAssertEqual(ChallengePresenter(challenge: make(mode: .sevenDay)).unitNamePlural, Strings.unitNamePlural(oneDay: false))
+        XCTAssertEqual(
+            ChallengePresenter(challenge: make(mode: .sevenDay)).unitNamePlural, Strings.unitNamePlural(oneDay: false))
         XCTAssertEqual(ChallengePresenter(challenge: make(mode: .oneDay)).storyLabel, Strings.storyLabel(oneDay: true))
     }
     func testCustomTemplateOverSevenPromptsCreatesEveryCaptureSlot() throws {
@@ -157,9 +158,11 @@ final class ChallengeStateTests: XCTestCase {
         let plan = store.create(title: "Day", mode: .oneDay, momentTitles: ["A", "B", "C"])
         store.challenges[0].cards[2].clipFileName = "c.mov"
 
-        store.replacePlan(plan.id, items: [
-            (title: "C", fromSlot: 3), (title: "A", fromSlot: 1), (title: "D", fromSlot: nil),
-        ])
+        store.replacePlan(
+            plan.id,
+            items: [
+                (title: "C", fromSlot: 3), (title: "A", fromSlot: 1), (title: "D", fromSlot: nil),
+            ])
 
         let updated = try XCTUnwrap(store.challenge(plan.id))
         XCTAssertEqual(updated.momentTitles, ["C", "A", "D"])
@@ -251,12 +254,14 @@ final class ChallengeStateTests: XCTestCase {
     }
 
     func testATakeOfTheRightShapeIsLeftAlone() {
-        XCTAssertNil(CameraOrientation.corrected(
-            natural: CGSize(width: 1920, height: 1080),
-            transform: CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: 1080, ty: 0),
-            landscape: false))
-        XCTAssertNil(CameraOrientation.corrected(
-            natural: CGSize(width: 1920, height: 1080), transform: .identity, landscape: true))
+        XCTAssertNil(
+            CameraOrientation.corrected(
+                natural: CGSize(width: 1920, height: 1080),
+                transform: CGAffineTransform(a: 0, b: 1, c: -1, d: 0, tx: 1080, ty: 0),
+                landscape: false))
+        XCTAssertNil(
+            CameraOrientation.corrected(
+                natural: CGSize(width: 1920, height: 1080), transform: .identity, landscape: true))
     }
 
     func testASensorsShapeIsRememberedPerCamera() throws {

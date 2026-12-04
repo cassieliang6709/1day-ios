@@ -16,7 +16,6 @@ final class AccountDeletionServiceTests: XCTestCase {
         try await super.tearDown()
     }
 
-
     func testAFailedCloudDeleteLeavesEveryStoryOnTheDeviceAlone() async throws {
         let store = try makeStore()
         let before = store.challenges.count
@@ -31,7 +30,8 @@ final class AccountDeletionServiceTests: XCTestCase {
         XCTAssertFalse(gone, "a deletion that did not finish must not report success")
         XCTAssertEqual(store.challenges.count, before, "local stories were wiped anyway")
         XCTAssertTrue(store.account?.isSignedIn == true, "the person was signed out anyway")
-        if case .failed = service.state {} else {
+        if case .failed = service.state {
+        } else {
             XCTFail("expected a failed state, got \(service.state)")
         }
     }
@@ -48,13 +48,15 @@ final class AccountDeletionServiceTests: XCTestCase {
         var seen: Set<String> = []
         let retry = AccountDeletionService(
             store: store, journalURL: journalURL,
-            deleteRecords: { batch in seen.formUnion(batch); return batch })
+            deleteRecords: { batch in
+                seen.formUnion(batch)
+                return batch
+            })
         let gone = await retry.run()
 
         XCTAssertTrue(gone)
         XCTAssertFalse(seen.isEmpty, "the retry should have had records to delete")
     }
-
 
     func testASuccessfulRunDeletesTheCloudRecordsThenTheDevice() async throws {
         let store = try makeStore()
@@ -91,12 +93,14 @@ final class AccountDeletionServiceTests: XCTestCase {
         XCTAssertTrue(gone)
     }
 
-
     func testAPreviewRuntimeCanNeverReachARealAccount() async throws {
         let store = try makeStore(effects: .isolated)
         let service = AccountDeletionService(
             store: store, journalURL: journalURL,
-            deleteRecords: { batch in XCTFail("a preview must not touch CloudKit"); return batch })
+            deleteRecords: { batch in
+                XCTFail("a preview must not touch CloudKit")
+                return batch
+            })
         let gone = await service.run()
         XCTAssertFalse(gone)
         XCTAssertFalse(store.challenges.isEmpty)
@@ -106,11 +110,13 @@ final class AccountDeletionServiceTests: XCTestCase {
         let store = try makeStore(signedIn: false)
         let service = AccountDeletionService(
             store: store, journalURL: journalURL,
-            deleteRecords: { batch in XCTFail("no account, no records"); return batch })
+            deleteRecords: { batch in
+                XCTFail("no account, no records")
+                return batch
+            })
         let gone = await service.run()
         XCTAssertFalse(gone)
     }
-
 
     func testTheInventoryCoversMyClipsAndNotTheRoomItself() throws {
         let store = try makeStore()
@@ -132,8 +138,12 @@ final class AccountDeletionServiceTests: XCTestCase {
         let friends = CloudKitService.clipRecordName(code: "ROOM01", authorID: "leo", day: 1)
         let file = URL(fileURLWithPath: "/tmp/x.mov")
         store.roomSync.remoteClips["ROOM01"] = [
-            .init(id: elsewhere, day: 3, authorID: me, authorName: "Me", recordedAt: .now, localURL: file, overlayText: nil),
-            .init(id: friends, day: 1, authorID: "leo", authorName: "Leo", recordedAt: .now, localURL: file, overlayText: nil),
+            .init(
+                id: elsewhere, day: 3, authorID: me, authorName: "Me", recordedAt: .now, localURL: file,
+                overlayText: nil),
+            .init(
+                id: friends, day: 1, authorID: "leo", authorName: "Leo", recordedAt: .now, localURL: file,
+                overlayText: nil),
         ]
         let names = AccountDeletionService.inventory(of: store, authorID: me)
         XCTAssertTrue(names.contains(elsewhere))
@@ -149,13 +159,15 @@ final class AccountDeletionServiceTests: XCTestCase {
         var deleted: Set<String> = []
         let service = AccountDeletionService(
             store: store, journalURL: journalURL,
-            deleteRecords: { batch in deleted.formUnion(batch); return batch })
+            deleteRecords: { batch in
+                deleted.formUnion(batch)
+                return batch
+            })
         let gone = await service.run()
 
         XCTAssertTrue(gone)
         XCTAssertTrue(deleted.contains(member), "my Member record was left in the room: \(deleted)")
     }
-
 
     private func makeStore(
         effects: ChallengeStoreEffects = .live, signedIn: Bool = true

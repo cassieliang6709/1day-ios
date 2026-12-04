@@ -34,7 +34,10 @@ struct CloudRoomChatTransport: RoomChatTransport {
 
     func confirmedMissing(_ ids: Set<UUID>, roomCode: String) async throws -> Set<UUID> {
         struct Request: Encodable { let ids: [String] }
-        struct Response: Decodable { let missing: [String]; let elsewhere: [String] }
+        struct Response: Decodable {
+            let missing: [String]
+            let elsewhere: [String]
+        }
         var missing: Set<UUID> = []
         let values = Array(ids)
         for offset in stride(from: 0, to: values.count, by: 500) {

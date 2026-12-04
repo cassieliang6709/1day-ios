@@ -15,7 +15,9 @@ struct OneDayCaptureControl: ControlWidget {
             }
         }
         .displayName("1Day")
-        .description(LocalizedStringResource(stringLiteral:
-            CaptureText.localized("Film a moment for your story.", "拍下一个瞬间，留进你的故事。")))
+        .description(
+            LocalizedStringResource(
+                stringLiteral:
+                    CaptureText.localized("Film a moment for your story.", "拍下一个瞬间，留进你的故事。")))
     }
 }

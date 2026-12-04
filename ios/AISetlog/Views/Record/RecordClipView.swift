@@ -47,7 +47,6 @@ struct RecordClipView: View {
 
     @AppStorage(AppLanguage.storageKey) private var appLanguage: AppLanguage = .system
 
-
     private var myName: String? { account.account?.displayName }
     private var myTint: Color { Color.oneDayBrand }
     @AppStorage(CameraStyle.storageKey) private var cameraStyle: CameraStyle = CameraStyle.defaultCamera
@@ -127,73 +126,73 @@ struct RecordClipView: View {
 
     private func withCaptureLifecycle(_ content: some View) -> some View {
         content
-        .onAppear { tilt.start() }
-        .onDisappear { tilt.stop() }
-        .task {
-            if startsSideways {
-                manualSideways = true
-                recorder.forcedLandscape = true
+            .onAppear { tilt.start() }
+            .onDisappear { tilt.stop() }
+            .task {
+                if startsSideways {
+                    manualSideways = true
+                    recorder.forcedLandscape = true
+                }
+                recorder.orientation = captureOrientation
+                if !CameraStyle.selectable.contains(cameraStyle) {
+                    cameraStyle = CameraStyle.defaultCamera
+                }
+                recorder.cameraStyle = activeCamera
+                await recorder.configure()
             }
-            recorder.orientation = captureOrientation
-            if !CameraStyle.selectable.contains(cameraStyle) {
-                cameraStyle = CameraStyle.defaultCamera
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: AVCaptureDevice.wasConnectedNotification
+                )
+            ) { _ in
+                guard recorder.state == .unavailable else { return }
+                Task { await recorder.configure() }
             }
-            recorder.cameraStyle = activeCamera
-            await recorder.configure()
-        }
-        .onReceive(NotificationCenter.default.publisher(
-            for: AVCaptureDevice.wasConnectedNotification
-        )) { _ in
-            guard recorder.state == .unavailable else { return }
-            Task { await recorder.configure() }
-        }
-        .onDisappear {
-            recorder.teardown()
-            unfiledGuard?.isRecording = false
-        }
-        .allowsHitTesting(!isLeaving)
-        .sensoryFeedback(.impact(weight: .medium), trigger: recorder.state) { _, now in
-            now == .recording
-        }
-        .sensoryFeedback(.success, trigger: recorder.clipURL) { _, now in now != nil }
-        .sensoryFeedback(.error, trigger: recorder.failureCount)
-        .onChange(of: recorder.failureCount) { _, _ in
-            ringProgress = 0
-            showToast(Strings.recordingFailed)
-        }
+            .onDisappear {
+                recorder.teardown()
+                unfiledGuard?.isRecording = false
+            }
+            .allowsHitTesting(!isLeaving)
+            .sensoryFeedback(.impact(weight: .medium), trigger: recorder.state) { _, now in
+                now == .recording
+            }
+            .sensoryFeedback(.success, trigger: recorder.clipURL) { _, now in now != nil }
+            .sensoryFeedback(.error, trigger: recorder.failureCount)
+            .onChange(of: recorder.failureCount) { _, _ in
+                ringProgress = 0
+                showToast(Strings.recordingFailed)
+            }
     }
 
     private func observingTake(_ content: some View) -> some View {
         content
-        .signInGate($afterSignIn)
-        .onChange(of: effectiveOrientation) { _, newValue in
-            recorder.orientation = manualSideways ? .landscape : newValue
-        }
-        .onChange(of: cameraStyle) { _, _ in
-            recorder.cameraStyle = activeCamera
-        }
-        .onChange(of: filingOrientation) { _, _ in
-            sendTo.formIntersection(Set(sendableRooms.map(\.id)))
-        }
-        .onChange(of: recorder.state) { _, state in
-            if state == .ready { stopRequested = false }
-            unfiledGuard?.isRecording = state == .recording
-            if state == .recording {
-                reviewOrientation = captureOrientation
-                measuredReviewAspect = nil
-                ringProgress = 0
-                withAnimation(.linear(duration: clipSeconds)) { ringProgress = 1 }
+            .signInGate($afterSignIn)
+            .onChange(of: effectiveOrientation) { _, newValue in
+                recorder.orientation = manualSideways ? .landscape : newValue
             }
-        }
-        .onChange(of: recorder.clipURL) { _, url in
-            guard isFreeform, let unfiledGuard else { return }
-            unfiledGuard.hasUnfiledClip = url != nil
-            unfiledGuard.keep = { keepAsDraft() }
-            unfiledGuard.discard = { clearReview() }
-        }
+            .onChange(of: cameraStyle) { _, _ in
+                recorder.cameraStyle = activeCamera
+            }
+            .onChange(of: filingOrientation) { _, _ in
+                sendTo.formIntersection(Set(sendableRooms.map(\.id)))
+            }
+            .onChange(of: recorder.state) { _, state in
+                if state == .ready { stopRequested = false }
+                unfiledGuard?.isRecording = state == .recording
+                if state == .recording {
+                    reviewOrientation = captureOrientation
+                    measuredReviewAspect = nil
+                    ringProgress = 0
+                    withAnimation(.linear(duration: clipSeconds)) { ringProgress = 1 }
+                }
+            }
+            .onChange(of: recorder.clipURL) { _, url in
+                guard isFreeform, let unfiledGuard else { return }
+                unfiledGuard.hasUnfiledClip = url != nil
+                unfiledGuard.keep = { keepAsDraft() }
+                unfiledGuard.discard = { clearReview() }
+            }
     }
-
-
 
     private var cameraView: some View {
         VStack(spacing: 10) {
@@ -317,7 +316,9 @@ struct RecordClipView: View {
 
     private var idleRecordingControl: some View {
         CenteredCaptureControl(instruction: nil) {
-            Button { startCapture() } label: {
+            Button {
+                startCapture()
+            } label: {
                 recordButtonVisual
                     .frame(maxWidth: .infinity)
                     .contentShape(Rectangle())
@@ -326,10 +327,12 @@ struct RecordClipView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)
-        .accessibilityLabel(Strings.captureState(
-            recording: false,
-            secondsLabel: clipSecondsText
-        ))
+        .accessibilityLabel(
+            Strings.captureState(
+                recording: false,
+                secondsLabel: clipSecondsText
+            )
+        )
         .accessibilityHint(Strings.tapToFilmTwoSeconds)
         .accessibilityIdentifier("camera-shutter")
         .accessibilityAction { startCapture() }
@@ -393,7 +396,6 @@ struct RecordClipView: View {
                 .monospacedDigit()
         }
     }
-
 
     private func reviewView(_ url: URL) -> some View {
         VStack(spacing: 10) {
@@ -488,7 +490,6 @@ struct RecordClipView: View {
             : Strings.noMatchingPlan(filingOrientation)
     }
 
-
     private var sendableRooms: [Challenge] {
         ClipFiling.rooms(in: store.challenges)
             .sorted { $0.startDate > $1.startDate }
@@ -568,7 +569,10 @@ struct RecordClipView: View {
     }
 
     private func finishFreeTake(then next: (() -> Void)? = nil) {
-        guard let url = recorder.clipURL else { next?(); return }
+        guard let url = recorder.clipURL else {
+            next?()
+            return
+        }
         let eligible = Set(sendableRooms.map(\.id))
         let rooms = sendTo.intersection(eligible)
         guard !rooms.isEmpty else {
@@ -615,7 +619,6 @@ struct RecordClipView: View {
         }
     }
 
-
     private var unavailableView: some View {
         VStack(spacing: 18) {
             topBar
@@ -645,26 +648,27 @@ struct RecordClipView: View {
             }
             #if DEBUG
             if DemoEntries.areEnabled {
-            CaptionEditor(text: $overlayText, isFocused: $overlayTextFocused)
-            Button(Strings.useDemoClip(localizedMomentTitle)) {
-                Task {
-                    guard let demo = await DemoClipFactory.makeClip(
-                        moment: day,
-                        label: localizedMomentTitle,
-                        author: myName,
-                        seconds: clipSeconds,
-                        orientation: effectiveOrientation)
-                    else { return }
-                    if isFreeform {
-                        recorder.acceptDemoClip(demo)
-                    } else {
-                        onSave(demo, trimmedOverlayText)
-                        dismiss()
+                CaptionEditor(text: $overlayText, isFocused: $overlayTextFocused)
+                Button(Strings.useDemoClip(localizedMomentTitle)) {
+                    Task {
+                        guard
+                            let demo = await DemoClipFactory.makeClip(
+                                moment: day,
+                                label: localizedMomentTitle,
+                                author: myName,
+                                seconds: clipSeconds,
+                                orientation: effectiveOrientation)
+                        else { return }
+                        if isFreeform {
+                            recorder.acceptDemoClip(demo)
+                        } else {
+                            onSave(demo, trimmedOverlayText)
+                            dismiss()
+                        }
                     }
                 }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Color.oneDayBrand)
+                .buttonStyle(.borderedProminent)
+                .tint(Color.oneDayBrand)
             }
             #endif
             Spacer()
@@ -694,7 +698,9 @@ struct RecordClipView: View {
         return HStack {
             if isFreeform {
                 if let onCloseFreeform {
-                    Button { onCloseFreeform() } label: {
+                    Button {
+                        onCloseFreeform()
+                    } label: {
                         Image(systemName: "xmark")
                             .cameraGlass()
                             .rotationEffect(.degrees(turn))
@@ -707,7 +713,9 @@ struct RecordClipView: View {
                     Color.clear.frame(width: 44, height: 1)
                 }
             } else {
-                Button { closeRequested() } label: {
+                Button {
+                    closeRequested()
+                } label: {
                     Image(systemName: "xmark")
                         .cameraGlass()
                         .rotationEffect(.degrees(turn))
@@ -736,7 +744,6 @@ struct RecordClipView: View {
             Color.clear.frame(width: 44, height: 1)
         }
     }
-
 
     @ViewBuilder
     private var zoomControls: some View {
@@ -801,11 +808,12 @@ struct RecordClipView: View {
 
     private var orientationButton: some View {
         Button {
-            freeformOrientation = switch freeformOrientation {
-            case .portrait: .landscape
-            case .landscape: .square
-            case .square: .portrait
-            }
+            freeformOrientation =
+                switch freeformOrientation {
+                case .portrait: .landscape
+                case .landscape: .square
+                case .square: .portrait
+                }
         } label: {
             Image(systemName: SetupStep.orientationIcon(freeformOrientation))
                 .cameraGlass()
@@ -834,7 +842,9 @@ struct RecordClipView: View {
     }
 
     private var dualCameraButton: some View {
-        Button { recorder.setDualCamera(!recorder.isDualCamera) } label: {
+        Button {
+            recorder.setDualCamera(!recorder.isDualCamera)
+        } label: {
             DualCameraGlyph(isOn: recorder.isDualCamera)
                 .cameraGlass()
                 .overlay(dualCameraOnRing)
@@ -855,7 +865,9 @@ struct RecordClipView: View {
     }
 
     private var flashButton: some View {
-        Button { recorder.toggleTorch() } label: {
+        Button {
+            recorder.toggleTorch()
+        } label: {
             Image(systemName: recorder.isTorchOn ? "bolt.fill" : "bolt.slash.fill")
                 .foregroundStyle(recorder.isTorchOn && recorder.canUseTorch ? Color.oneDayButter : .white)
                 .cameraGlass()
@@ -869,7 +881,9 @@ struct RecordClipView: View {
     }
 
     private var flipButton: some View {
-        Button { recorder.flipCamera() } label: {
+        Button {
+            recorder.flipCamera()
+        } label: {
             Image(systemName: "arrow.triangle.2.circlepath.camera.fill")
                 .cameraGlass()
         }

@@ -20,8 +20,9 @@ final class StorySuggestionTests: XCTestCase {
     }
 
     func testTitleCannotRescueMalformedPrompts() {
-        XCTAssertThrowsError(try RemotePromptSuggestionService.story(
-            from: Data(#"{"title":"好标题","prompts":["只有一个"]}"#.utf8), wanted: 7))
+        XCTAssertThrowsError(
+            try RemotePromptSuggestionService.story(
+                from: Data(#"{"title":"好标题","prompts":["只有一个"]}"#.utf8), wanted: 7))
     }
 
     func testLegacyInjectedServiceAdaptsThroughExistential() async throws {

@@ -98,12 +98,16 @@ struct LibraryVlogSheet: View {
                 } else {
                     HStack(spacing: OneDay.Space.xxl) {
                         if order.count > 1 {
-                            Button { stage = .arrange } label: {
+                            Button {
+                                stage = .arrange
+                            } label: {
                                 Label(Strings.vlogReorderAction, systemImage: "arrow.left.arrow.right")
                             }
                             .accessibilityIdentifier("library-vlog-reorder")
                         }
-                        Button { showsSound = true } label: {
+                        Button {
+                            showsSound = true
+                        } label: {
                             Label(Strings.toolAdjust, systemImage: "slider.horizontal.3")
                         }
                         .accessibilityIdentifier("library-vlog-adjust")
@@ -120,7 +124,11 @@ struct LibraryVlogSheet: View {
                     Task { await save(mixedURL ?? url) }
                 } label: {
                     HStack(spacing: OneDay.Space.s) {
-                        if isSaving { ProgressView().tint(OneDay.onBrand) } else { Image(systemName: "square.and.arrow.down") }
+                        if isSaving {
+                            ProgressView().tint(OneDay.onBrand)
+                        } else {
+                            Image(systemName: "square.and.arrow.down")
+                        }
                         Text(Strings.saveAction)
                     }
                 }

@@ -3,8 +3,8 @@ import Foundation
 enum RoomChatRecordCodec {
     static func decode(_ body: CloudKitService.CommentBody, roomCode: String) throws -> RoomChatMessage {
         guard let id = UUID(uuidString: body.id),
-              body.roomCode == roomCode,
-              !body.authorID.isEmpty
+            body.roomCode == roomCode,
+            !body.authorID.isEmpty
         else { throw CloudRoomChatTransport.TransportError.malformedRecord }
         return RoomChatMessage(
             id: id, roomCode: body.roomCode, authorID: body.authorID,

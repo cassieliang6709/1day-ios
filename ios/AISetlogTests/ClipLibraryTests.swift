@@ -12,8 +12,9 @@ final class ClipLibraryTests: XCTestCase {
     }
 
     private func clip(day: Int, author: String?, at seconds: TimeInterval) -> DayClip {
-        DayClip(day: day, url: url, authorName: author == me ? "Me" : "Friend",
-                authorID: author, recordedAt: Date(timeIntervalSince1970: seconds))
+        DayClip(
+            day: day, url: url, authorName: author == me ? "Me" : "Friend",
+            authorID: author, recordedAt: Date(timeIntervalSince1970: seconds))
     }
 
     func testFiltersMineAndFriends() {
@@ -36,9 +37,10 @@ final class ClipLibraryTests: XCTestCase {
     private func cameraLibrary() -> (ClipLibrary, [String: CameraStyle]) {
         let s = story("A", shared: true)
         func at(_ seconds: TimeInterval, _ author: String) -> DayClip {
-            DayClip(day: 1, url: URL(fileURLWithPath: "/tmp/\(Int(seconds)).mov"),
-                    authorName: nil, authorID: author,
-                    recordedAt: Date(timeIntervalSince1970: seconds))
+            DayClip(
+                day: 1, url: URL(fileURLWithPath: "/tmp/\(Int(seconds)).mov"),
+                authorName: nil, authorID: author,
+                recordedAt: Date(timeIntervalSince1970: seconds))
         }
         let library = ClipLibrary(
             stories: [(s, [at(1, me), at(2, me), at(3, "friend"), at(4, me), at(5, me)])],
@@ -76,11 +78,16 @@ final class ClipLibraryTests: XCTestCase {
         let s = story("A", shared: false)
         let day: TimeInterval = 86_400
         let library = ClipLibrary(
-            stories: [(s, [
-                clip(day: 1, author: me, at: day + 500),
-                clip(day: 2, author: me, at: day + 100),
-                clip(day: 3, author: me, at: day * 3 + 50),
-            ])],
+            stories: [
+                (
+                    s,
+                    [
+                        clip(day: 1, author: me, at: day + 500),
+                        clip(day: 2, author: me, at: day + 100),
+                        clip(day: 3, author: me, at: day * 3 + 50),
+                    ]
+                )
+            ],
             drafts: [], myIDs: [me])
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
@@ -128,12 +135,18 @@ final class ClipLibraryTests: XCTestCase {
         XCTAssertEqual(library.filtered(LibraryFilter(people: .mine, draftsOnly: true)).count, 2)
     }
 
-
     private func mixedLibrary() -> ClipLibrary {
         let room = story("Trip", shared: true)
         return ClipLibrary(
-            stories: [(room, [clip(day: 1, author: me, at: 100), clip(day: 1, author: "friend", at: 200),
-                              clip(day: 2, author: me, at: 300)])],
+            stories: [
+                (
+                    room,
+                    [
+                        clip(day: 1, author: me, at: 100), clip(day: 1, author: "friend", at: 200),
+                        clip(day: 2, author: me, at: 300),
+                    ]
+                )
+            ],
             drafts: [draft(at: 50)],
             myIDs: [me])
     }
@@ -178,8 +191,10 @@ final class ClipLibraryTests: XCTestCase {
         let land = story("L", shared: false, orientation: .landscape)
         let port = story("P", shared: false, orientation: .portrait)
         let two = ClipLibrary(
-            stories: [(land, [clip(day: 1, author: me, at: 1), clip(day: 2, author: me, at: 2)]),
-                      (port, [clip(day: 1, author: me, at: 3)])],
+            stories: [
+                (land, [clip(day: 1, author: me, at: 1), clip(day: 2, author: me, at: 2)]),
+                (port, [clip(day: 1, author: me, at: 3)]),
+            ],
             drafts: [], myIDs: [me])
         XCTAssertEqual(ClipLibrary.dominantAspect(of: two.clips), .landscape)
 

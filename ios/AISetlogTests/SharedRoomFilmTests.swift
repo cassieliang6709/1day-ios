@@ -13,9 +13,10 @@ final class SharedRoomFilmTests: XCTestCase {
             let made = await DemoClipFactory.makeClip(
                 moment: moment, label: "Moment \(moment)", author: author,
                 seconds: 2, orientation: .portrait)
-            clips.append(DayClip(
-                day: moment, url: try XCTUnwrap(made),
-                authorName: author, authorID: author))
+            clips.append(
+                DayClip(
+                    day: moment, url: try XCTUnwrap(made),
+                    authorName: author, authorID: author))
         }
         return clips
     }
@@ -106,13 +107,16 @@ final class SharedRoomFilmTests: XCTestCase {
             let size = VideoStitcher.mosaicRenderSize(
                 count: count, sourceAspect: source, longEdge: 1920)
             let split = VideoStitcher.grid(for: count, sourceAspect: source)
-            XCTAssertEqual(size.width / size.height, canvas, accuracy: 0.01,
-                           "canvas for \(count)", line: line)
-            let cell = (size.width / CGFloat(split.columns))
+            XCTAssertEqual(
+                size.width / size.height, canvas, accuracy: 0.01,
+                "canvas for \(count)", line: line)
+            let cell =
+                (size.width / CGFloat(split.columns))
                 / (size.height / CGFloat(split.rows))
             XCTAssertEqual(cell, source, accuracy: 0.01, "cell for \(count)", line: line)
-            XCTAssertEqual(max(size.width, size.height), 1920, accuracy: 2,
-                           "long edge for \(count)", line: line)
+            XCTAssertEqual(
+                max(size.width, size.height), 1920, accuracy: 2,
+                "long edge for \(count)", line: line)
         }
 
         let portrait = 9.0 / 16
@@ -128,7 +132,8 @@ final class SharedRoomFilmTests: XCTestCase {
 
     private func pixel(_ image: CGImage, atX x: Double, y: Double) -> [UInt8] {
         guard let data = image.dataProvider?.data,
-              let bytes = CFDataGetBytePtr(data) else { return [] }
+            let bytes = CFDataGetBytePtr(data)
+        else { return [] }
         let px = Int(Double(image.width) * x)
         let py = Int(Double(image.height) * y)
         let offset = py * image.bytesPerRow + px * (image.bitsPerPixel / 8)
@@ -143,10 +148,13 @@ final class SharedRoomFilmTests: XCTestCase {
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
         let image = try await generator.image(
-            at: CMTime(seconds: seconds, preferredTimescale: 600)).image
+            at: CMTime(seconds: seconds, preferredTimescale: 600)
+        ).image
         if let caches = FileManager.default.urls(
-            for: .cachesDirectory, in: .userDomainMask).first,
-           let data = UIImage(cgImage: image).pngData() {
+            for: .cachesDirectory, in: .userDomainMask
+        ).first,
+            let data = UIImage(cgImage: image).pngData()
+        {
             try? data.write(to: caches.appendingPathComponent("\(name).png"))
         }
         return image
@@ -158,10 +166,12 @@ final class SharedRoomFilmTests: XCTestCase {
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
         let image = try await generator.image(
-            at: CMTime(seconds: seconds, preferredTimescale: 600)).image
+            at: CMTime(seconds: seconds, preferredTimescale: 600)
+        ).image
 
         if let caches = FileManager.default.urls(
-            for: .cachesDirectory, in: .userDomainMask).first {
+            for: .cachesDirectory, in: .userDomainMask
+        ).first {
             let out = caches.appendingPathComponent("\(name).png")
             if let data = UIImage(cgImage: image).pngData() {
                 try? data.write(to: out)

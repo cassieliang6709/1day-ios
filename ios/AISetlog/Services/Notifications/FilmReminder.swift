@@ -24,9 +24,9 @@ enum FilmReminder {
         for offset in 0..<daysAhead {
             if offset == 0, filmedToday { continue }
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
-                  let fire = calendar.date(
+                let fire = calendar.date(
                     bySettingHour: hour, minute: 0, second: 0, of: day),
-                  fire > now
+                fire > now
             else { continue }
 
             let content = UNMutableNotificationContent()

@@ -60,15 +60,18 @@ struct RoomChatState: Codable, Equatable {
         }
     }
 
-    mutating func enqueue(authorName: String, moment: Int? = nil,
-                          id: UUID = UUID(), now: Date = Date()) throws -> RoomChatMessage {
+    mutating func enqueue(
+        authorName: String, moment: Int? = nil,
+        id: UUID = UUID(), now: Date = Date()
+    ) throws -> RoomChatMessage {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { throw StateError.emptyMessage }
         guard text.count <= Self.maximumMessageLength else { throw StateError.messageTooLong }
         guard !deletedIDs.contains(id), !entries.contains(where: { $0.id == id }) else { throw StateError.invalidScope }
-        let message = RoomChatMessage(id: id, roomCode: scope.roomCode,
-                                      authorID: scope.accountID, authorName: authorName,
-                                      text: text, createdAt: now, moment: moment)
+        let message = RoomChatMessage(
+            id: id, roomCode: scope.roomCode,
+            authorID: scope.accountID, authorName: authorName,
+            text: text, createdAt: now, moment: moment)
         entries.append(RoomChatEntry(message: message, delivery: .sending))
         draft = ""
         return message
@@ -76,14 +79,16 @@ struct RoomChatState: Codable, Equatable {
 
     mutating func markFailed(_ id: UUID) {
         guard let index = entries.firstIndex(where: { $0.id == id }),
-              entries[index].delivery == .sending else { return }
+            entries[index].delivery == .sending
+        else { return }
         entries[index].delivery = .failed
     }
 
     mutating func retry(_ id: UUID) throws -> RoomChatMessage {
         guard let index = entries.firstIndex(where: { $0.id == id }),
-              entries[index].message.authorID == scope.accountID,
-              entries[index].delivery == .failed else { throw StateError.unknownMessage }
+            entries[index].message.authorID == scope.accountID,
+            entries[index].delivery == .failed
+        else { throw StateError.unknownMessage }
         entries[index].delivery = .sending
         return entries[index].message
     }
@@ -112,7 +117,9 @@ struct RoomChatState: Codable, Equatable {
     }
 
     @discardableResult
-    mutating func recoverLegacyComments(_ candidates: [LegacyRoomChatMigration.Candidate]) -> LegacyRoomChatMigration.Plan {
+    mutating func recoverLegacyComments(_ candidates: [LegacyRoomChatMigration.Candidate])
+        -> LegacyRoomChatMigration.Plan
+    {
         let plan = LegacyRoomChatMigration.plan(candidates: candidates, archive: self)
         deletedIDs.formUnion(plan.tombstones)
         entries.removeAll { deletedIDs.contains($0.id) }
@@ -138,8 +145,9 @@ struct RoomChatArchive {
 
     func save(_ state: RoomChatState) throws {
         let data = try JSONEncoder().encode(Envelope(version: 1, state: state))
-        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
-                                                withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true)
         try data.write(to: url, options: .atomic)
     }
 

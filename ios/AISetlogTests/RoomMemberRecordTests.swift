@@ -29,7 +29,6 @@ final class RoomMemberRecordTests: XCTestCase {
         super.tearDown()
     }
 
-
     private func room(_ code: String) -> CloudKitService.RemoteRoom {
         CloudKitService.RemoteRoom(
             code: code, title: "A perfect day",
@@ -70,7 +69,6 @@ final class RoomMemberRecordTests: XCTestCase {
         store.account = account
         return store
     }
-
 
     func testJoiningWritesOneMemberRecord() async throws {
         let store = store()
@@ -150,8 +148,8 @@ final class RoomMemberRecordTests: XCTestCase {
     }
 }
 
-private extension ChallengeStoreEffects {
-    static var isolatedButAllowingRooms: ChallengeStoreEffects {
+extension ChallengeStoreEffects {
+    fileprivate static var isolatedButAllowingRooms: ChallengeStoreEffects {
         ChallengeStoreEffects(
             allowsCloudRoomManagement: true,
             reconcileReminders: { _ in },

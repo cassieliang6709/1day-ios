@@ -24,8 +24,10 @@ struct DayPickerSheet: View {
                 Spacer()
                 IconBubble(systemName: "chevron.right") { shift(1) }
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: OneDay.Space.xs), count: 7),
-                      spacing: OneDay.Space.xs) {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: OneDay.Space.xs), count: 7),
+                spacing: OneDay.Space.xs
+            ) {
                 ForEach(Array(weekdaySymbols.enumerated()), id: \.offset) { _, symbol in
                     Text(symbol)
                         .font(OneDay.Font.caption)
@@ -91,11 +93,11 @@ struct DayPickerSheet: View {
             .padding(.vertical, OneDay.Space.xs)
             .background(
                 RoundedRectangle(cornerRadius: OneDay.Radius.chip, style: .continuous)
-                    .fill(isSelected ? Color.oneDayBrand : .clear))
+                    .fill(isSelected ? Color.oneDayBrand : .clear)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
-

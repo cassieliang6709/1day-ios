@@ -29,7 +29,6 @@ final class RoomClipCacheTests: XCTestCase {
         return String(decoding: try Data(contentsOf: url), as: UTF8.self)
     }
 
-
     func testPlanDownloadsOnlyNewAndChangedRecordsAndDropsDeparted() {
         let manifest = RoomClipCache.Manifest(versions: [
             "same": "v1", "changed": "v1", "gone": "v1", "lostFile": "v1",
@@ -64,7 +63,6 @@ final class RoomClipCacheTests: XCTestCase {
         XCTAssertEqual(second.reuse, ["a", "b"])
     }
 
-
     func testFailedDownloadKeepsOldEntrySoTheNextSyncRetries() {
         let previous = RoomClipCache.Manifest(versions: ["kept": "v1", "retry": "v1", "gone": "v1"])
         let remote = [entry("kept", "v1"), entry("retry", "v2"), entry("fresh", "v1"), entry("failedNew", "v1")]
@@ -80,7 +78,6 @@ final class RoomClipCacheTests: XCTestCase {
         XCTAssertEqual(again.reuse, ["kept", "fresh"])
     }
 
-
     func testCaptionEditDoesNotChangeTheVideoVersion() {
         let take = Date(timeIntervalSince1970: 1_700_000_123.456)
         XCTAssertEqual(
@@ -95,7 +92,6 @@ final class RoomClipCacheTests: XCTestCase {
         XCTAssertEqual(RoomClipCache.videoVersion(recordedAt: nil, changeTag: "abc"), "tag:abc")
         XCTAssertNil(RoomClipCache.videoVersion(recordedAt: nil, changeTag: nil))
     }
-
 
     func testManifestRoundTripsAndUnreadableManifestReadsEmpty() throws {
         XCTAssertEqual(RoomClipCache.loadManifest(in: dir), .init())
@@ -208,8 +204,9 @@ final class RoomSyncConcurrencyTests: XCTestCase {
         let results = await [first, second, other]
 
         XCTAssertEqual(results.map { $0?.count }, [0, 0, 0])
-        XCTAssertEqual(meter.fetched.filter { $0 == "ROOM" }.count, 2,
-                       "a waiting caller still gets a pull of its own, not the older result")
+        XCTAssertEqual(
+            meter.fetched.filter { $0 == "ROOM" }.count, 2,
+            "a waiting caller still gets a pull of its own, not the older result")
         XCTAssertEqual(meter.peakForOneRoom, 1)
         XCTAssertEqual(meter.peak, 2, "different rooms still overlap")
         XCTAssertTrue(sync.syncing.isEmpty)

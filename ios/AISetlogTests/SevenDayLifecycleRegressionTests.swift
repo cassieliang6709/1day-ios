@@ -7,8 +7,9 @@ final class SevenDayLifecycleRegressionTests: XCTestCase {
         let files = try LocalRoomDemoStorage()
         defer { files.close() }
         let source = LocalRoomSyncSource(code: "LOCAL", clips: [])
-        let store = ChallengeStore(repository: files, fileStore: files,
-                                   roomSync: RoomSyncService(fileStore: files, transport: source.transport), effects: .isolated)
+        let store = ChallengeStore(
+            repository: files, fileStore: files,
+            roomSync: RoomSyncService(fileStore: files, transport: source.transport), effects: .isolated)
         let prompts = (1...7).map { "我的 Day \($0)" }
         let created = store.create(title: "My 七日", mode: .sevenDay, momentTitles: prompts)
         let calendar = Calendar.current
@@ -26,7 +27,8 @@ final class SevenDayLifecycleRegressionTests: XCTestCase {
             XCTAssertEqual(restarted.cards[0].overlayText, "保留 My caption")
             XCTAssertEqual(restarted.cardStatus(restarted.cards[0]), .done)
             for card in restarted.cards.dropFirst() {
-                let expected: DayCard.Status = card.day < elapsed + 1 ? .missed : card.day == elapsed + 1 ? .today : .locked
+                let expected: DayCard.Status =
+                    card.day < elapsed + 1 ? .missed : card.day == elapsed + 1 ? .today : .locked
                 XCTAssertEqual(restarted.cardStatus(card), expected)
             }
             XCTAssertEqual(restarted.recordedCount, 1)

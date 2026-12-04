@@ -75,9 +75,11 @@ final class MoodStore {
         var pending: [String]
     }
 
-    init(fileURL: URL? = MoodStore.defaultFileURL,
-         sync: MoodSyncing? = MoodStore.defaultSync,
-         now: @escaping () -> Date = { .now }) {
+    init(
+        fileURL: URL? = MoodStore.defaultFileURL,
+        sync: MoodSyncing? = MoodStore.defaultSync,
+        now: @escaping () -> Date = { .now }
+    ) {
         self.fileURL = fileURL
         self.sync = sync
         self.now = now
@@ -92,13 +94,11 @@ final class MoodStore {
         }
     }
 
-
     func mood(on date: Date) -> MoodEntry? {
         entries[MoodDay.key(for: date)]
     }
 
     var today: MoodEntry? { mood(on: now()) }
-
 
     func setMood(_ mood: Mood, on date: Date? = nil) {
         let key = MoodDay.key(for: date ?? now())
@@ -123,10 +123,12 @@ final class MoodStore {
         Task { await syncNow() }
     }
 
-
     func syncNow() async {
         guard let sync else { return }
-        guard !isSyncing else { needsAnotherPass = true; return }
+        guard !isSyncing else {
+            needsAnotherPass = true
+            return
+        }
         isSyncing = true
         defer { isSyncing = false }
         repeat {
@@ -172,14 +174,15 @@ final class MoodStore {
         if changed { save() }
     }
 
-
     private func load() {
         guard let fileURL, let data = try? Data(contentsOf: fileURL),
-              let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data)
+            let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data)
         else { return }
-        entries = Dictionary(snapshot.entries.map { ($0.day, $0) }, uniquingKeysWith: { a, b in
-            a.updatedAt >= b.updatedAt ? a : b
-        })
+        entries = Dictionary(
+            snapshot.entries.map { ($0.day, $0) },
+            uniquingKeysWith: { a, b in
+                a.updatedAt >= b.updatedAt ? a : b
+            })
         pending = Set(snapshot.pending)
     }
 
@@ -198,13 +201,14 @@ final class MoodStore {
     }
 
     private func removeLegacyMascotChat() {
-        guard let url = fileURL?.deletingLastPathComponent()
-            .appendingPathComponent("mascot-chat.json") else { return }
+        guard
+            let url = fileURL?.deletingLastPathComponent()
+                .appendingPathComponent("mascot-chat.json")
+        else { return }
         try? FileManager.default.removeItem(at: url)
         UserDefaults.standard.removeObject(forKey: "mascotName")
         UserDefaults.standard.removeObject(forKey: "mascotNameAsked")
     }
-
 
     nonisolated static var defaultFileURL: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?

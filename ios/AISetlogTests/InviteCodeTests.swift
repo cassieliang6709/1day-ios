@@ -28,7 +28,6 @@ final class InviteCodeTests: XCTestCase {
         XCTAssertNil(InviteCode.extract(from: "ABIDEF"))
     }
 
-
     func testEveryGeneratedCodeIsOneTheAppWillAccept() {
         for _ in 0..<500 {
             let code = InviteCode.make()
@@ -51,7 +50,6 @@ final class InviteCodeTests: XCTestCase {
         let codes = Set((0..<50).map { _ in InviteCode.make() })
         XCTAssertGreaterThan(codes.count, 40)
     }
-
 
     func testTheFieldUppercasesAndDropsPunctuation() {
         XCTAssertEqual(InviteCode.normalize("kp-adc7"), "KPADC7")
@@ -84,7 +82,6 @@ final class InviteCodeTests: XCTestCase {
         XCTAssertFalse(InviteCode.isValid(""))
     }
 
-
     func testValidityIsExactlySixCharactersFromTheAlphabet() {
         XCTAssertTrue(InviteCode.isValid("KPADC7"))
         XCTAssertFalse(InviteCode.isValid("KPADC"), "five is not a code")
@@ -94,7 +91,6 @@ final class InviteCodeTests: XCTestCase {
         XCTAssertFalse(InviteCode.isValid("AB0DEF"))
         XCTAssertFalse(InviteCode.isValid("ABIDEF"))
     }
-
 
     func testAJoinLinkYieldsItsCode() {
         XCTAssertEqual(
@@ -125,8 +121,9 @@ final class InviteCodeTests: XCTestCase {
         XCTAssertNil(InviteCode.fromDeepLink(URL(string: "oneday://join?code=KPADC")!))
         XCTAssertNil(InviteCode.fromDeepLink(URL(string: "oneday://join?code=KPADC77")!))
         XCTAssertNil(InviteCode.fromDeepLink(URL(string: "oneday://join?code=AB0DEF")!))
-        XCTAssertNil(InviteCode.fromDeepLink(
-            URL(string: "oneday://join?code=\(String(repeating: "A", count: 5000))")!))
+        XCTAssertNil(
+            InviteCode.fromDeepLink(
+                URL(string: "oneday://join?code=\(String(repeating: "A", count: 5000))")!))
     }
 
     func testTheBlurbAndItsLinkAgree() {

@@ -19,7 +19,7 @@ enum PiPInsetLayout {
 
     static func clamped(_ rect: CGRect) -> CGRect {
         guard rect.origin.x.isFinite, rect.origin.y.isFinite,
-              rect.width.isFinite, rect.width > 0
+            rect.width.isFinite, rect.width > 0
         else { return defaultRect() }
         let share = min(max(rect.width, minShare), maxShare)
         let x = min(max(rect.origin.x, 0), 1 - share)
@@ -29,17 +29,19 @@ enum PiPInsetLayout {
 
     static func moved(_ rect: CGRect, by translation: CGSize, in canvas: CGSize) -> CGRect {
         guard canvas.width > 0, canvas.height > 0 else { return clamped(rect) }
-        return clamped(rect.offsetBy(
-            dx: translation.width / canvas.width,
-            dy: translation.height / canvas.height))
+        return clamped(
+            rect.offsetBy(
+                dx: translation.width / canvas.width,
+                dy: translation.height / canvas.height))
     }
 
     static func resized(_ rect: CGRect, by scale: CGFloat) -> CGRect {
         guard scale.isFinite, scale > 0 else { return clamped(rect) }
         let share = min(max(rect.width * scale, minShare), maxShare)
-        return clamped(CGRect(
-            x: rect.midX - share / 2, y: rect.midY - share / 2,
-            width: share, height: share))
+        return clamped(
+            CGRect(
+                x: rect.midX - share / 2, y: rect.midY - share / 2,
+                width: share, height: share))
     }
 
     static func adjusted(
@@ -62,7 +64,6 @@ enum PiPInsetLayout {
         let inset = border(in: canvas)
         return box(rect, in: canvas).insetBy(dx: inset, dy: inset)
     }
-
 
     static func load(from defaults: UserDefaults = .standard) -> CGRect {
         guard let values = defaults.array(forKey: storageKey) as? [Double], values.count == 4

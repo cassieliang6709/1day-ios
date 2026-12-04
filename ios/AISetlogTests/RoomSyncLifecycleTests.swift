@@ -37,7 +37,8 @@ final class RoomSyncLifecycleTests: XCTestCase {
         let service = RoomSyncService(fileStore: files, transport: transport)
         let store = ChallengeStore(
             repository: LifecycleRepository(), fileStore: files, roomSync: service,
-            effects: ChallengeStoreEffects(allowsCloudRoomManagement: true,
+            effects: ChallengeStoreEffects(
+                allowsCloudRoomManagement: true,
                 reconcileReminders: { _ in }, reconcileSubscriptions: { _ in },
                 resetNotificationPreferences: {}))
         store.account = account
@@ -45,9 +46,10 @@ final class RoomSyncLifecycleTests: XCTestCase {
     }
 
     private func remoteRoom(_ code: String) -> CloudKitService.RemoteRoom {
-        .init(code: code, title: code, startDate: Date(timeIntervalSince1970: 1),
-              ownerID: "owner", ownerName: "Friend", mode: .oneDay, clipLength: .tiny,
-              orientation: .portrait, cameraStyle: nil, templateName: nil, momentTitles: nil)
+        .init(
+            code: code, title: code, startDate: Date(timeIntervalSince1970: 1),
+            ownerID: "owner", ownerName: "Friend", mode: .oneDay, clipLength: .tiny,
+            orientation: .portrait, cameraStyle: nil, templateName: nil, momentTitles: nil)
     }
 
     func testClearingRoomRejectsALateClipResponse() async {
@@ -58,9 +60,12 @@ final class RoomSyncLifecycleTests: XCTestCase {
         let pull = Task { await service.syncClips(code: "AAAAAA") }
         await fulfillment(of: [response.started], timeout: 2)
         service.clearRoom("AAAAAA")
-        response.resume([.init(id: "clip", day: 1, authorID: "first", authorName: "First",
-                               recordedAt: .now, localURL: directory.appendingPathComponent("take.mov"),
-                               overlayText: nil)])
+        response.resume([
+            .init(
+                id: "clip", day: 1, authorID: "first", authorName: "First",
+                recordedAt: .now, localURL: directory.appendingPathComponent("take.mov"),
+                overlayText: nil)
+        ])
         let result = await pull.value
         XCTAssertNil(result)
         XCTAssertNil(service.remoteClips["AAAAAA"])
@@ -75,8 +80,11 @@ final class RoomSyncLifecycleTests: XCTestCase {
         let pull = Task { await service.syncMembers(code: "AAAAAA") }
         await fulfillment(of: [response.started], timeout: 2)
         service.clearRoom("AAAAAA")
-        response.resume([.init(userID: "first", displayName: "First", avatarURL: nil,
-                               moodKind: nil, moodDay: nil, roomTitle: nil, roomTitleAt: nil)])
+        response.resume([
+            .init(
+                userID: "first", displayName: "First", avatarURL: nil,
+                moodKind: nil, moodDay: nil, roomTitle: nil, roomTitleAt: nil)
+        ])
         await pull.value
         XCTAssertNil(service.remoteMembers["AAAAAA"])
         XCTAssertFalse(FileManager.default.fileExists(atPath: files.remoteCacheDir(roomCode: "AAAAAA").path))
@@ -88,11 +96,18 @@ final class RoomSyncLifecycleTests: XCTestCase {
         var interactionRequests = 0
         var boundary = transport()
         boundary.fetchMembers = { _, _ in await response.wait() }
-        boundary.fetchClips = { _, _, _ in clipRequests += 1; return [] }
-        boundary.fetchInteractions = { _ in interactionRequests += 1; return ([], []) }
+        boundary.fetchClips = { _, _, _ in
+            clipRequests += 1
+            return []
+        }
+        boundary.fetchInteractions = { _ in
+            interactionRequests += 1
+            return ([], [])
+        }
         let store = store(transport: boundary)
-        let room = Challenge(id: UUID(), title: "Room", startDate: .now,
-                             cards: [DayCard(day: 1)], roomCode: "AAAAAA")
+        let room = Challenge(
+            id: UUID(), title: "Room", startDate: .now,
+            cards: [DayCard(day: 1)], roomCode: "AAAAAA")
         store.challenges = [room]
         let sync = Task { await store.syncRoom(room.id) }
         await fulfillment(of: [response.started], timeout: 2)
@@ -115,8 +130,10 @@ final class RoomSyncLifecycleTests: XCTestCase {
         await fulfillment(of: [response.started], timeout: 2)
         store.signOut()
         account.signInAsTester(named: "Second")
-        response.resume(.init(memberCodes: ["OLDONE"], owned: [remoteRoom("OLDONE")],
-                              displayName: "First", avatarFile: directory.appendingPathComponent("first.png")))
+        response.resume(
+            .init(
+                memberCodes: ["OLDONE"], owned: [remoteRoom("OLDONE")],
+                displayName: "First", avatarFile: directory.appendingPathComponent("first.png")))
         await restore.value
         XCTAssertTrue(store.challenges.isEmpty)
         XCTAssertNil(adoptedAvatar)
@@ -126,12 +143,14 @@ final class RoomSyncLifecycleTests: XCTestCase {
     func testSixMembersIncludeUnnamedPeopleAndKeepDistinctIdentities() {
         let store = store(transport: transport())
         store.account = nil
-        let room = Challenge(id: UUID(), title: "Room", startDate: .now, cards: [DayCard(day: 1)],
-                             roomCode: "AAAAAA", ownerName: "Alex", ownerID: "person-0")
+        let room = Challenge(
+            id: UUID(), title: "Room", startDate: .now, cards: [DayCard(day: 1)],
+            roomCode: "AAAAAA", ownerName: "Alex", ownerID: "person-0")
         store.challenges = [room]
         let members = ["Alex", "", "Alex", "", "Bo", "Di"].enumerated().map {
-            CloudKitService.RemoteMember(userID: "person-\($0.offset)", displayName: $0.element,
-                                          avatarURL: nil, moodKind: nil, moodDay: nil)
+            CloudKitService.RemoteMember(
+                userID: "person-\($0.offset)", displayName: $0.element,
+                avatarURL: nil, moodKind: nil, moodDay: nil)
         }
         store.roomSync.remoteMembers["AAAAAA"] = Dictionary(uniqueKeysWithValues: members.map { ($0.userID, $0) })
         let roster = store.members(for: room.id)
@@ -152,9 +171,10 @@ final class RoomSyncLifecycleTests: XCTestCase {
         await fulfillment(of: [response.started], timeout: 2)
         store.signOut()
         response.resume(remoteRoom("AAAAAA"))
-        do { _ = try await join.value; XCTFail("An obsolete session must not finish joining") }
-        catch is CancellationError {}
-        catch { XCTFail("Unexpected error: \(error)") }
+        do {
+            _ = try await join.value
+            XCTFail("An obsolete session must not finish joining")
+        } catch is CancellationError {} catch { XCTFail("Unexpected error: \(error)") }
         XCTAssertTrue(store.challenges.isEmpty)
         XCTAssertEqual(membershipWrites, 0)
     }

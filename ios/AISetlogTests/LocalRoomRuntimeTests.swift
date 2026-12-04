@@ -7,7 +7,8 @@ final class LocalRoomRuntimeTests: XCTestCase {
     func testTwoAndThreeMembersUseRealStoreAndCompositorThenCleanUp() async throws {
         let epoch = AccountStore.identityRevision
         for count in [2, 3] {
-            let runtime = try await LocalRoomRuntime.make(memberCount: count, chinese: true, clipSeconds: DemoHarness.clipSeconds)
+            let runtime = try await LocalRoomRuntime.make(
+                memberCount: count, chinese: true, clipSeconds: DemoHarness.clipSeconds)
             defer { runtime.close() }
             let clips = runtime.store.recordedClips(for: runtime.challengeID)
             XCTAssertEqual(clips.count, count)
@@ -24,7 +25,9 @@ final class LocalRoomRuntimeTests: XCTestCase {
             let track = try XCTUnwrap(tracks.first)
             let size = try await track.load(.naturalSize)
             XCTAssertGreaterThan(size.width, size.height, "approved portrait-source → landscape default")
-            let image = try await AVAssetImageGenerator(asset: asset).image(at: CMTime(seconds: 1, preferredTimescale: 600)).image
+            let image = try await AVAssetImageGenerator(asset: asset).image(
+                at: CMTime(seconds: 1, preferredTimescale: 600)
+            ).image
             XCTAssertGreaterThan(image.width, 0, "real compositor output decodes; not UI pixel evidence")
             let messages = try await runtime.chat.fetch(roomCode: runtime.chat.scope.roomCode)
             XCTAssertFalse(messages.isEmpty)
@@ -42,9 +45,14 @@ final class LocalRoomRuntimeTests: XCTestCase {
     }
 
     func testConcurrentRuntimesAndDraftsRemainIndependent() async throws {
-        let first = try await LocalRoomRuntime.make(memberCount: 2, chinese: false, clipSeconds: DemoHarness.clipSeconds)
-        let second = try await LocalRoomRuntime.make(memberCount: 2, chinese: false, clipSeconds: DemoHarness.clipSeconds)
-        defer { first.close(); second.close() }
+        let first = try await LocalRoomRuntime.make(
+            memberCount: 2, chinese: false, clipSeconds: DemoHarness.clipSeconds)
+        let second = try await LocalRoomRuntime.make(
+            memberCount: 2, chinese: false, clipSeconds: DemoHarness.clipSeconds)
+        defer {
+            first.close()
+            second.close()
+        }
         let clip = try XCTUnwrap(first.store.recordedClips(for: first.challengeID).first)
         let draft = try first.drafts.keep(tempURL: clip.url, orientation: .portrait, overlayText: "Only mine")
         XCTAssertEqual(first.drafts.count, 1)
@@ -60,8 +68,9 @@ final class LocalRoomRuntimeTests: XCTestCase {
         try Data("test render".utf8).write(to: lateOutput)
         first.ownDerivedMedia(lateOutput)
         XCTAssertFalse(FileManager.default.fileExists(atPath: lateOutput.path))
-        let session = RoomChatSession(scope: second.chat.scope, directory: second.chat.directory,
-                                      transport: second.chat, identityIsCurrent: { !second.isClosed })
+        let session = RoomChatSession(
+            scope: second.chat.scope, directory: second.chat.directory,
+            transport: second.chat, identityIsCurrent: { !second.isClosed })
         await session.refresh()
         session.setDraft("Local message")
         await session.send(authorName: "Sample", moment: nil)

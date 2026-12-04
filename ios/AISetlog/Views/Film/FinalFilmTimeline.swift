@@ -77,8 +77,8 @@ struct FinalFilmTimeline: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("film-heading")
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("film-heading")
     }
 
     private var adjustToggle: some View {
@@ -151,10 +151,11 @@ struct FinalFilmTimeline: View {
     private var player: some View {
         VlogPlayer(
             url: shownURL,
-            aspectRatio: challenge.resolvedOrientation == .landscape ? 16 / 9 : 9 / 16)
-            .id(shownURL)
-            .frame(maxHeight: 520)
-            .frame(maxWidth: .infinity)
+            aspectRatio: challenge.resolvedOrientation == .landscape ? 16 / 9 : 9 / 16
+        )
+        .id(shownURL)
+        .frame(maxHeight: 520)
+        .frame(maxWidth: .infinity)
     }
 
     private var actions: some View {
@@ -242,12 +243,11 @@ struct FinalFilmTimeline: View {
                             mediaHeight: challenge.resolvedOrientation == .landscape ? 130 : 180,
                             showsMomentTitle: !challenge.isTimeOnly
                                 && (!challenge.isShared
-                                    || presenter.momentName(forSlot: clip.day) != nil))
+                                    || presenter.momentName(forSlot: clip.day) != nil)
+                        )
                     }
                 }
             }
         }
     }
 }
-
-

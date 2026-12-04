@@ -43,8 +43,11 @@ final class RoomChatTwoClientRegressionTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let server = Server()
         let scope = RoomChatScope(accountID: "alice", roomCode: "ABCDEF")
-        var alice: RoomChatSession? = RoomChatSession(scope: scope, directory: root, transport: server, identityIsCurrent: { true })
-        let bob = RoomChatSession(scope: .init(accountID: "bob", roomCode: "ABCDEF"), directory: root, transport: server, identityIsCurrent: { true })
+        var alice: RoomChatSession? = RoomChatSession(
+            scope: scope, directory: root, transport: server, identityIsCurrent: { true })
+        let bob = RoomChatSession(
+            scope: .init(accountID: "bob", roomCode: "ABCDEF"), directory: root, transport: server,
+            identityIsCurrent: { true })
         let text = String(repeating: "好", count: 1_990) + " hello 🌱"
         server.offline = true
         alice?.setDraft(text)
@@ -77,7 +80,9 @@ final class RoomChatTwoClientRegressionTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let server = Server()
-        let alice = RoomChatSession(scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: root, transport: server, identityIsCurrent: { true })
+        let alice = RoomChatSession(
+            scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: root, transport: server,
+            identityIsCurrent: { true })
         let bobScope = RoomChatScope(accountID: "bob", roomCode: "ABCDEF")
         let bob = RoomChatSession(scope: bobScope, directory: root, transport: server, identityIsCurrent: { true })
         alice.setDraft("whole-room message, no recording required")

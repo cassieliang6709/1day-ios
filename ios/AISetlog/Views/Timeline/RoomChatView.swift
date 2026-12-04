@@ -52,8 +52,9 @@ struct RoomChatView: View {
                 momentTitle: momentTitle,
                 onOpenMoment: onOpenMoment,
                 draft: draft,
-                header: reactionTarget.map { AnyView(reactionRow($0, myID: me.id)) })
-                .id("\(sessionSource.identity):\(me.id):\(code)")
+                header: reactionTarget.map { AnyView(reactionRow($0, myID: me.id)) }
+            )
+            .id("\(sessionSource.identity):\(me.id):\(code)")
         } else {
             VStack(spacing: 20) {
                 Text(Strings.chatSignInToJoin)
@@ -205,8 +206,11 @@ private struct RoomChatConversation: View {
                 clipPlayer(event)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { composer }
-            .confirmationDialog(Strings.chatDeleteTitle, isPresented: Binding(
-                get: { deletionCandidate != nil }, set: { if !$0 { deletionCandidate = nil } })) {
+            .confirmationDialog(
+                Strings.chatDeleteTitle,
+                isPresented: Binding(
+                    get: { deletionCandidate != nil }, set: { if !$0 { deletionCandidate = nil } })
+            ) {
                 Button(Strings.chatDeleteMessage, role: .destructive) {
                     if let id = deletionCandidate { Task { await session.delete(id) } }
                     deletionCandidate = nil
@@ -226,8 +230,7 @@ private struct RoomChatConversation: View {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
                 await session.refresh()
-                do { try await Task.sleep(for: .seconds(10)) }
-                catch { return }
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
             }
         }
     }
@@ -264,8 +267,9 @@ private struct RoomChatConversation: View {
             } else {
                 Group {
                     if startsRun {
-                        MemberFace(id: entry.message.authorID, name: entry.message.authorName,
-                                   size: Self.avatarSize, showsMood: false)
+                        MemberFace(
+                            id: entry.message.authorID, name: entry.message.authorName,
+                            size: Self.avatarSize, showsMood: false)
                     } else {
                         Color.clear
                     }
@@ -361,7 +365,8 @@ private struct RoomChatConversation: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(
                     "\(Strings.chatClipEvent(name: event.authorName, moment: event.momentTitle)), "
-                        + event.recordedAt.formatted(date: .omitted, time: .shortened))
+                        + event.recordedAt.formatted(date: .omitted, time: .shortened)
+                )
                 .accessibilityIdentifier("chat-clip")
             }
             if !mine { Spacer(minLength: 40) }
@@ -374,7 +379,9 @@ private struct RoomChatConversation: View {
             LoopingClipPlayer(url: event.url, refreshToken: event.recordedAt)
                 .aspectRatio(9 / 16, contentMode: .fit)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            Button { playing = nil } label: {
+            Button {
+                playing = nil
+            } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.white)
@@ -430,9 +437,13 @@ private struct RoomChatConversation: View {
         }
 
         if let onOpenMoment {
-            Button { onOpenMoment(day) } label: { label }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("chat-moment-quote")
+            Button {
+                onOpenMoment(day)
+            } label: {
+                label
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("chat-moment-quote")
         } else {
             label
         }
@@ -460,30 +471,39 @@ private struct RoomChatConversation: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(Color.oneDayLavender.opacity(0.16), in: RoundedRectangle(
-                    cornerRadius: 11, style: .continuous))
+                .background(
+                    Color.oneDayLavender.opacity(0.16),
+                    in: RoundedRectangle(
+                        cornerRadius: 11, style: .continuous)
+                )
                 .overlay(alignment: .leading) {
                     Capsule().fill(Color.oneDayLavender).frame(width: 2.5).padding(.vertical, 5)
                 }
             }
             HStack(alignment: .bottom, spacing: 10) {
-                TextField(Strings.chatPlaceholder, text: Binding(
-                    get: { session.state?.draft ?? "" }, set: { session.setDraft($0) }), axis: .vertical)
-                    .font(.system(size: 15, weight: .medium, design: .rounded))
-                    .foregroundStyle(OneDay.ink)
-                    .tint(Color.oneDayBrand)
-                    .lineLimit(1...5)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 11)
-                    .background(OneDay.surface, in: RoundedRectangle(
-                        cornerRadius: 20, style: .continuous))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 20, style: .continuous)
-                            .strokeBorder(Color.oneDayBrand.opacity(0.3), lineWidth: 1.5)
-                    }
-                    .oneDayGlow(.oneDayBrand, strength: 0.45)
-                    .disabled(session.state == nil)
-                    .accessibilityIdentifier("chat-input")
+                TextField(
+                    Strings.chatPlaceholder,
+                    text: Binding(
+                        get: { session.state?.draft ?? "" }, set: { session.setDraft($0) }), axis: .vertical
+                )
+                .font(.system(size: 15, weight: .medium, design: .rounded))
+                .foregroundStyle(OneDay.ink)
+                .tint(Color.oneDayBrand)
+                .lineLimit(1...5)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
+                .background(
+                    OneDay.surface,
+                    in: RoundedRectangle(
+                        cornerRadius: 20, style: .continuous)
+                )
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(Color.oneDayBrand.opacity(0.3), lineWidth: 1.5)
+                }
+                .oneDayGlow(.oneDayBrand, strength: 0.45)
+                .disabled(session.state == nil)
+                .accessibilityIdentifier("chat-input")
                 Button {
                     followsLatest = true
                     Task { await session.send(authorName: authorName, moment: moment) }
@@ -513,7 +533,8 @@ private struct RoomChatConversation: View {
                     .monospacedDigit()
                     .foregroundStyle(
                         count > RoomChatState.maximumMessageLength
-                            ? Color.red : OneDay.inkFaint)
+                            ? Color.red : OneDay.inkFaint
+                    )
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }

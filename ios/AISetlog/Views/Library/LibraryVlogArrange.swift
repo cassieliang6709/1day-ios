@@ -71,7 +71,11 @@ struct LibraryVlogArrange: View {
                 .padding(.vertical, OneDay.Space.xs)
                 .frame(minWidth: stripWidth)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stripWidth = $0 }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                stripWidth = $0
+            }
             .scrollIndicators(.hidden)
             .onChange(of: previewingID) { _, id in
                 guard let id else { return }
@@ -112,8 +116,8 @@ struct LibraryVlogArrange: View {
 
     private func move(_ id: String, to targetID: String) {
         guard id != targetID,
-              let from = order.firstIndex(where: { $0.id == id }),
-              let to = order.firstIndex(where: { $0.id == targetID })
+            let from = order.firstIndex(where: { $0.id == id }),
+            let to = order.firstIndex(where: { $0.id == targetID })
         else { return }
         order.move(fromOffsets: IndexSet(integer: from), toOffset: to > from ? to + 1 : to)
     }

@@ -19,7 +19,9 @@ enum DebugFakeFriends {
 
     private static var rendered: [String: URL] = [:]
 
-    static func clips(for code: String, orientation: Challenge.Orientation = .portrait) async -> [CloudKitService.RemoteClip] {
+    static func clips(for code: String, orientation: Challenge.Orientation = .portrait) async -> [CloudKitService
+        .RemoteClip]
+    {
         guard isOn else { return [] }
         var out: [CloudKitService.RemoteClip] = []
         for friend in friends {
@@ -34,11 +36,12 @@ enum DebugFakeFriends {
                 guard let url = rendered[key] else { continue }
                 let at = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now)!
                     .addingTimeInterval(-Double(15 * 60 * (index + 1)))
-                out.append(.init(
-                    id: CloudKitService.clipRecordName(code: code, authorID: friend.id, day: day),
-                    day: day, authorID: friend.id, authorName: friend.name,
-                    recordedAt: at, localURL: url,
-                    overlayText: daysAgo == 0 ? "今天的假视频" : nil))
+                out.append(
+                    .init(
+                        id: CloudKitService.clipRecordName(code: code, authorID: friend.id, day: day),
+                        day: day, authorID: friend.id, authorName: friend.name,
+                        recordedAt: at, localURL: url,
+                        overlayText: daysAgo == 0 ? "今天的假视频" : nil))
             }
         }
         return out

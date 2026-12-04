@@ -4,12 +4,16 @@ import XCTest
 final class LegacyRoomChatMigrationTests: XCTestCase {
     private let scope = RoomChatScope(accountID: "alice", roomCode: "LOCAL")
 
-    private func candidate(_ evidence: LegacyRoomChatMigration.Evidence,
-                           id: UUID = UUID(), author: String = "alice", room: String = "LOCAL",
-                           text: String = "  用户原文 English  ") -> LegacyRoomChatMigration.Candidate {
-        .init(comment: ClipComment(id: id, text: text, authorID: author,
-                                   authorName: "Alice", createdAt: Date(timeIntervalSince1970: 123)),
-              roomCode: room, moment: 2, evidence: evidence)
+    private func candidate(
+        _ evidence: LegacyRoomChatMigration.Evidence,
+        id: UUID = UUID(), author: String = "alice", room: String = "LOCAL",
+        text: String = "  用户原文 English  "
+    ) -> LegacyRoomChatMigration.Candidate {
+        .init(
+            comment: ClipComment(
+                id: id, text: text, authorID: author,
+                authorName: "Alice", createdAt: Date(timeIntervalSince1970: 123)),
+            roomCode: room, moment: 2, evidence: evidence)
     }
 
     func testOnlyProvenUnsentOwnCommentsRecoverWithoutChangingTextOrIdentity() throws {
@@ -40,7 +44,8 @@ final class LegacyRoomChatMigrationTests: XCTestCase {
         let own = candidate(.confirmedNeverUploaded)
         let conflict = candidate(.confirmedNeverUploaded, id: own.message.id, text: "different")
         let foreign = candidate(.deleted, room: "OTHER")
-        let plan = LegacyRoomChatMigration.plan(candidates: [own, conflict, foreign], archive: try RoomChatState(scope: scope))
+        let plan = LegacyRoomChatMigration.plan(
+            candidates: [own, conflict, foreign], archive: try RoomChatState(scope: scope))
         XCTAssertEqual(plan.unresolved, [own.message.id, foreign.message.id])
         XCTAssertTrue(plan.tombstones.isEmpty)
         XCTAssertTrue(plan.recoverable.isEmpty)
@@ -62,7 +67,8 @@ final class LegacyRoomChatMigrationTests: XCTestCase {
         let wrong = candidate(.remote(own.message))
         let blank = candidate(.confirmedNeverUploaded, text: " \n ")
         let long = candidate(.confirmedNeverUploaded, text: String(repeating: "a", count: 2001))
-        let plan = LegacyRoomChatMigration.plan(candidates: [wrong, blank, long], archive: try RoomChatState(scope: scope))
+        let plan = LegacyRoomChatMigration.plan(
+            candidates: [wrong, blank, long], archive: try RoomChatState(scope: scope))
         XCTAssertEqual(plan.unresolved, [wrong.message.id, blank.message.id, long.message.id])
         XCTAssertTrue(plan.recoverable.isEmpty)
         XCTAssertTrue(plan.confirmedRemote.isEmpty)

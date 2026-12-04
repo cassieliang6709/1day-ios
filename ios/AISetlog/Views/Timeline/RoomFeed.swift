@@ -24,22 +24,28 @@ enum RoomFeed {
         var seen: Set<String> = [myID]
         var out = [Column(id: myID, name: Strings.youLabel, isMine: true, clips: byAuthor[myID] ?? [])]
 
-        let others = members
+        let others =
+            members
             .filter { $0.id != myID && $0.id != RoomProgress.soloAuthorID }
             .sorted { $0.name == $1.name ? $0.id < $1.id : $0.name < $1.name }
         for member in others where seen.insert(member.id).inserted {
-            out.append(Column(id: member.id, name: member.name, isMine: false,
-                              clips: byAuthor[member.id] ?? []))
+            out.append(
+                Column(
+                    id: member.id, name: member.name, isMine: false,
+                    clips: byAuthor[member.id] ?? []))
         }
-        let strangers = byAuthor
+        let strangers =
+            byAuthor
             .filter { !seen.contains($0.key) }
             .sorted {
                 ($0.value.first?.recordedAt ?? .distantPast, $0.key)
                     > ($1.value.first?.recordedAt ?? .distantPast, $1.key)
             }
         for (authorKey, theirs) in strangers {
-            out.append(Column(id: authorKey, name: theirs.first?.authorName ?? "",
-                              isMine: false, clips: theirs))
+            out.append(
+                Column(
+                    id: authorKey, name: theirs.first?.authorName ?? "",
+                    isMine: false, clips: theirs))
         }
         return out
     }

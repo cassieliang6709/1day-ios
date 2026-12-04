@@ -11,7 +11,6 @@ struct MoodSync: MoodSyncing {
         self.api = api
     }
 
-
     struct Row: Codable, Equatable {
         let day: String
         let mood: String
@@ -27,7 +26,6 @@ struct MoodSync: MoodSyncing {
         guard let mood = Mood(rawValue: row.mood) else { return nil }
         return MoodEntry(day: row.day, mood: mood, note: row.note, updatedAt: Date(apiMillis: row.updatedAt))
     }
-
 
     func isAvailable() async -> Bool {
         api.isSignedIn
@@ -47,7 +45,11 @@ struct MoodSync: MoodSyncing {
     }
 
     func fetchChanges() async throws -> [MoodEntry] {
-        struct Page: Decodable { let entries: [Lossy<Row>]; let cursor: Int; let more: Bool }
+        struct Page: Decodable {
+            let entries: [Lossy<Row>]
+            let cursor: Int
+            let more: Bool
+        }
         let key = cursorDefaultsKey
         var cursor = defaults.integer(forKey: key)
         var result: [MoodEntry] = []

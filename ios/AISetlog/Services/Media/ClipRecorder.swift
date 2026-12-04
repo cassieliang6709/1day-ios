@@ -7,7 +7,8 @@ import Observation
 final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unchecked Sendable {
     enum State { case idle, ready, recording, unavailable }
 
-    let session: AVCaptureSession = AVCaptureMultiCamSession.isMultiCamSupported
+    let session: AVCaptureSession =
+        AVCaptureMultiCamSession.isMultiCamSupported
         ? AVCaptureMultiCamSession()
         : AVCaptureSession()
     private static let sessionQueue = DispatchQueue(label: "com.cassie.AISetlog.capture-session")
@@ -164,9 +165,10 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
                 videoInput = input
 
                 if hasAudioAccess,
-                   let mic = AVCaptureDevice.default(for: .audio),
-                   let audioInput = try? AVCaptureDeviceInput(device: mic),
-                   session.canAddInput(audioInput) {
+                    let mic = AVCaptureDevice.default(for: .audio),
+                    let audioInput = try? AVCaptureDeviceInput(device: mic),
+                    session.canAddInput(audioInput)
+                {
                     session.addInput(audioInput)
                 }
 
@@ -204,7 +206,6 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         connectionObservers.forEach(NotificationCenter.default.removeObserver)
     }
 
-
     private(set) var isTorchOn = false
 
     var canUseTorch: Bool { torchDevice != nil }
@@ -229,7 +230,6 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
             device.unlockForConfiguration()
         }
     }
-
 
     func setZoom(_ display: CGFloat) {
         guard let device = videoInput?.device else { return }
@@ -259,7 +259,6 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         zoomCapabilities = CameraZoom(device: device)
         setZoom(1)
     }
-
 
     func attachPreview(_ layer: AVCaptureVideoPreviewLayer) {
         previewLayer = layer
@@ -297,7 +296,9 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
                             CameraOrientation.captureAngle(
                                 sideways: sideways, nativePortrait: otherNative,
                                 front: other.position == .front),
-                            mirrored: Self.mirrorsLikePreview(secondaryConnections.first { $0.videoPreviewLayer != nil }, front: other.position == .front), on: connection)
+                            mirrored: Self.mirrorsLikePreview(
+                                secondaryConnections.first { $0.videoPreviewLayer != nil },
+                                front: other.position == .front), on: connection)
                     } else {
                         Self.setAngle(
                             CameraOrientation.previewAngle(nativePortrait: otherNative), on: connection)
@@ -343,19 +344,22 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         guard let device else { return "none" }
         let dims = CMVideoFormatDescriptionGetDimensions(device.activeFormat.formatDescription)
         let side = device.position == .front ? "front" : "back"
-        return "\(side)/\(device.deviceType.rawValue.split(separator: ".").last ?? "")/format=\(dims.width)x\(dims.height)"
+        return
+            "\(side)/\(device.deviceType.rawValue.split(separator: ".").last ?? "")/format=\(dims.width)x\(dims.height)"
             + "/nativePortrait=\(CameraOrientation.nativePortrait(device))"
     }
 
     private func logAngles(sideways: Bool) {
         let file = movieOutput.connection(with: .video)
-        Self.diag("[诊断] angles sideways=\(sideways) primary=\(Self.diagName(videoInput?.device))",
-              "file=\(file?.videoRotationAngle ?? -1) mirrored=\(file?.isVideoMirrored ?? false)",
-              "preview=\(previewLayer?.connection?.videoRotationAngle ?? -1)")
+        Self.diag(
+            "[诊断] angles sideways=\(sideways) primary=\(Self.diagName(videoInput?.device))",
+            "file=\(file?.videoRotationAngle ?? -1) mirrored=\(file?.isVideoMirrored ?? false)",
+            "preview=\(previewLayer?.connection?.videoRotationAngle ?? -1)")
         for connection in secondaryConnections {
-            Self.diag("[诊断]   inset=\(Self.diagName(secondaryInput?.device))",
-                  connection.videoPreviewLayer == nil ? "file" : "preview",
-                  "=\(connection.videoRotationAngle) mirrored=\(connection.isVideoMirrored)")
+            Self.diag(
+                "[诊断]   inset=\(Self.diagName(secondaryInput?.device))",
+                connection.videoPreviewLayer == nil ? "file" : "preview",
+                "=\(connection.videoRotationAngle) mirrored=\(connection.isVideoMirrored)")
         }
     }
     #endif
@@ -364,12 +368,13 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
     nonisolated static func logTakeGeometry(_ url: URL, sideways: Bool, label: String = "final") {
         Task.detached {
             guard let track = try? await AVURLAsset(url: url).loadTracks(withMediaType: .video).first,
-                  let natural = try? await track.load(.naturalSize),
-                  let transform = try? await track.load(.preferredTransform)
+                let natural = try? await track.load(.naturalSize),
+                let transform = try? await track.load(.preferredTransform)
             else { return }
             let shown = natural.applying(transform)
-            diag("[诊断] take \(label) sideways=\(sideways) natural=\(natural) transform=\(transform)",
-                  "shown=\(abs(shown.width))x\(abs(shown.height))")
+            diag(
+                "[诊断] take \(label) sideways=\(sideways) natural=\(natural) transform=\(transform)",
+                "shown=\(abs(shown.width))x\(abs(shown.height))")
         }
     }
     #endif
@@ -384,9 +389,10 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
             session.beginConfiguration()
             if let videoInput { session.removeInput(videoInput) }
             if let camera = camera(for: newPosition),
-               Self.prepare(camera, for: session),
-               let input = try? AVCaptureDeviceInput(device: camera),
-               session.canAddInput(input) {
+                Self.prepare(camera, for: session),
+                let input = try? AVCaptureDeviceInput(device: camera),
+                session.canAddInput(input)
+            {
                 session.addInput(input)
                 videoInput = input
                 position = newPosition
@@ -426,7 +432,8 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         Self.sessionQueue.async { [self] in
             if !session.isRunning { session.startRunning() }
             guard session.isRunning,
-                  movieOutput.connection(with: .video)?.isActive == true else {
+                movieOutput.connection(with: .video)?.isActive == true
+            else {
                 Task { @MainActor in
                     self.recordedAt = nil
                     self.state = .unavailable
@@ -451,17 +458,22 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
                         CameraOrientation.captureAngle(
                             sideways: sideways, nativePortrait: CameraOrientation.nativePortrait(other),
                             front: other.position == .front),
-                        mirrored: Self.mirrorsLikePreview(secondaryConnections.first { $0.videoPreviewLayer != nil }, front: other.position == .front), on: connection)
+                        mirrored: Self.mirrorsLikePreview(
+                            secondaryConnections.first { $0.videoPreviewLayer != nil }, front: other.position == .front),
+                        on: connection)
                 }
             }
             #if DEBUG
             let primaryAngle = movieOutput.connection(with: .video)?.videoRotationAngle ?? -1
-            Self.diag("[诊断] record start sideways=\(sideways) primary=\(Self.diagName(videoInput?.device))",
-                  "fileAngle=\(primaryAngle)",
-                  "inset=\(Self.diagName(secondaryInput?.device))",
-                  "insetFileAngle=\(secondaryConnections.first { $0.videoPreviewLayer == nil }?.videoRotationAngle ?? -1)")
+            Self.diag(
+                "[诊断] record start sideways=\(sideways) primary=\(Self.diagName(videoInput?.device))",
+                "fileAngle=\(primaryAngle)",
+                "inset=\(Self.diagName(secondaryInput?.device))",
+                "insetFileAngle=\(secondaryConnections.first { $0.videoPreviewLayer == nil }?.videoRotationAngle ?? -1)"
+            )
             #endif
-            let dual = !secondaryConnections.isEmpty
+            let dual =
+                !secondaryConnections.isEmpty
                 && secondaryOutput.connection(with: .video)?.isActive == true
             Task { @MainActor in
                 self.pendingPrimary = nil
@@ -523,13 +535,13 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
 
     private static func sampleFootageTake(seconds: Double) async -> URL? {
         guard UserDefaults.standard.bool(forKey: "storeShots"),
-              let source = Bundle.main.url(forResource: "sample-film", withExtension: "mp4")
+            let source = Bundle.main.url(forResource: "sample-film", withExtension: "mp4")
         else { return nil }
         let output = FileManager.default.temporaryDirectory
             .appendingPathComponent("simulated-take-\(UUID()).mov")
         let asset = AVURLAsset(url: source)
         guard let duration = try? await asset.load(.duration).seconds, duration > 0,
-              let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough)
+            let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetPassthrough)
         else { return nil }
         exporter.outputURL = output
         exporter.outputFileType = .mov
@@ -578,11 +590,13 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         from connections: [AVCaptureConnection],
         error: Error?
     ) {
-        let finishedSuccessfully = error == nil
+        let finishedSuccessfully =
+            error == nil
             || ((error as NSError?)?.userInfo[AVErrorRecordingSuccessfullyFinishedKey] as? Bool == true)
 
         let isPrimary = output === movieOutput
-        let camera = connections
+        let camera =
+            connections
             .first { $0.inputPorts.contains { $0.mediaType == .video } }?
             .inputPorts.first { $0.mediaType == .video }?.input as? AVCaptureDeviceInput
         #if DEBUG
@@ -604,7 +618,7 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
                 self.pendingSecondaryCamera = camera?.device.uniqueID
             }
             guard case .some(let rawPrimary) = self.pendingPrimary,
-                  case .some(let rawSecondary) = self.pendingSecondary
+                case .some(let rawSecondary) = self.pendingSecondary
             else { return }
             self.pendingPrimary = nil
             self.pendingSecondary = nil
@@ -617,7 +631,8 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
                 guard let url else { return nil }
                 let result = await CameraOrientation.upright(url, landscape: wantLandscape)
                 if let camera, let native = result.nativePortrait,
-                   CameraOrientation.remember(nativePortrait: native, for: camera) {
+                    CameraOrientation.remember(nativePortrait: native, for: camera)
+                {
                     learnedSomething = true
                 }
                 return result.url
@@ -635,15 +650,16 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
                 return
             }
             if let secondary,
-               let composed = await PiPComposer.compose(
-                   primary: primary,
-                   secondary: secondary,
-                   secondaryIsMain: self.isSwapped,
-                   inset: wantLandscape
-                       ? PiPComposer.sidewaysRect(self.insetRect)
-                       : self.insetRect,
-                   aspect: self.cameraStyle.aspectRatio(for: self.orientation)
-                       ?? (self.orientation.cropsAfterRecording ? 1 : nil)) {
+                let composed = await PiPComposer.compose(
+                    primary: primary,
+                    secondary: secondary,
+                    secondaryIsMain: self.isSwapped,
+                    inset: wantLandscape
+                        ? PiPComposer.sidewaysRect(self.insetRect)
+                        : self.insetRect,
+                    aspect: self.cameraStyle.aspectRatio(for: self.orientation)
+                        ?? (self.orientation.cropsAfterRecording ? 1 : nil))
+            {
                 self.clipURL = await CameraStyleBaker.bake(
                     composed, style: self.cameraStyle,
                     orientation: self.orientation, recordedAt: self.recordedAt)
@@ -651,16 +667,16 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
                 return
             }
             if let secondary { try? FileManager.default.removeItem(at: secondary) }
-            let kept = self.orientation.cropsAfterRecording
+            let kept =
+                self.orientation.cropsAfterRecording
                 ? await SquareCrop.copy(of: primary)
                 : primary
             self.clipURL = await CameraStyleBaker.bake(
                 kept, style: self.cameraStyle,
-                    orientation: self.orientation, recordedAt: self.recordedAt)
+                orientation: self.orientation, recordedAt: self.recordedAt)
             self.state = .ready
         }
     }
-
 
     /// Multi-cam format limit. Older phones (iPhone SE) go over the system
     /// pressure budget with two 1080p30 cameras, so dual mode steps down.
@@ -689,10 +705,12 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
                 && size.width <= cap.width && size.height <= cap.height
                 && format.videoSupportedFrameRateRanges.contains { $0.maxFrameRate >= Double(cap.fps) }
         }
-        guard let best = formats.max(by: {
-            CMVideoFormatDescriptionGetDimensions($0.formatDescription).width
-                < CMVideoFormatDescriptionGetDimensions($1.formatDescription).width
-        }) else { return true }
+        guard
+            let best = formats.max(by: {
+                CMVideoFormatDescriptionGetDimensions($0.formatDescription).width
+                    < CMVideoFormatDescriptionGetDimensions($1.formatDescription).width
+            })
+        else { return true }
         do {
             try device.lockForConfiguration()
             device.activeFormat = best
@@ -708,7 +726,13 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
     func setDualCamera(_ on: Bool) {
         guard state == .ready, clipURL == nil, supportsDualCamera, on != isDualCamera else { return }
         Self.sessionQueue.async { [self] in
-            let ok = on ? addSecondaryCamera() : { removeSecondaryCamera(); return true }()
+            let ok =
+                on
+                ? addSecondaryCamera()
+                : {
+                    removeSecondaryCamera()
+                    return true
+                }()
             Task { @MainActor in
                 self.isDualCamera = on && ok
                 if !self.isDualCamera { self.isSwapped = false }
@@ -723,7 +747,7 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         Self.sessionQueue.async { [self] in
             secondaryPreviewLayer = layer
             guard let secondaryInput, let port = Self.videoPort(of: secondaryInput),
-                  !secondaryConnections.contains(where: { $0.videoPreviewLayer === layer })
+                !secondaryConnections.contains(where: { $0.videoPreviewLayer === layer })
             else { return }
             let connection = AVCaptureConnection(inputPort: port, videoPreviewLayer: layer)
             session.beginConfiguration()
@@ -746,7 +770,8 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
 
     private func addSecondaryCamera() -> Bool {
         guard let multi = session as? AVCaptureMultiCamSession,
-              let primary = videoInput else { return false }
+            let primary = videoInput
+        else { return false }
         let pairs = AVCaptureDevice.DiscoverySession(
             deviceTypes: Self.backCameraTypes + Self.frontCameraTypes,
             mediaType: .video,
@@ -756,15 +781,16 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         Self.diag("[dual] multicam sets:", pairs.map { $0.map(Self.diagName) })
         #endif
 
-        let backTypes = position == .back
+        let backTypes =
+            position == .back
             ? [primary.device.deviceType] + Self.backCameraTypes
             : [.builtInWideAngleCamera] + Self.backCameraTypes
         var chosen: (main: AVCaptureDevice, other: AVCaptureDevice)?
         for type in backTypes {
             guard let back = AVCaptureDevice.default(type, for: .video, position: .back),
-                  let front = AVCaptureDevice.default(
-                      .builtInWideAngleCamera, for: .video, position: .front),
-                  pairs.contains(where: { $0.contains(back) && $0.contains(front) })
+                let front = AVCaptureDevice.default(
+                    .builtInWideAngleCamera, for: .video, position: .front),
+                pairs.contains(where: { $0.contains(back) && $0.contains(front) })
             else { continue }
             chosen = position == .back ? (back, front) : (front, back)
             break
@@ -773,8 +799,8 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         Self.diag("[dual] chosen:", Self.diagName(chosen?.main), Self.diagName(chosen?.other))
         #endif
         guard let chosen, Self.prepare(chosen.main, for: session),
-              Self.prepare(chosen.other, for: session),
-              let otherInput = try? AVCaptureDeviceInput(device: chosen.other)
+            Self.prepare(chosen.other, for: session),
+            let otherInput = try? AVCaptureDeviceInput(device: chosen.other)
         else {
             #if DEBUG
             Self.diag("[dual] fail: no pair / prepare / input")
@@ -786,7 +812,8 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         if chosen.main != primary.device {
             session.removeInput(primary)
             if let input = try? AVCaptureDeviceInput(device: chosen.main),
-               session.canAddInput(input) {
+                session.canAddInput(input)
+            {
                 session.addInput(input)
                 videoInput = input
             } else {
@@ -795,8 +822,9 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         }
         guard session.canAddInput(otherInput), session.canAddOutput(secondaryOutput) else {
             #if DEBUG
-            Self.diag("[dual] fail: canAddInput", session.canAddInput(otherInput),
-                      "canAddOutput", session.canAddOutput(secondaryOutput))
+            Self.diag(
+                "[dual] fail: canAddInput", session.canAddInput(otherInput),
+                "canAddOutput", session.canAddOutput(secondaryOutput))
             #endif
             session.commitConfiguration()
             return false
@@ -820,9 +848,10 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         }
         session.commitConfiguration()
         #if DEBUG
-        Self.diag("[dual] added", added.count, "hardwareCost", multi.hardwareCost,
-                  "pressureCost", multi.systemPressureCost,
-                  Self.diagName(chosen.main), Self.diagName(chosen.other))
+        Self.diag(
+            "[dual] added", added.count, "hardwareCost", multi.hardwareCost,
+            "pressureCost", multi.systemPressureCost,
+            Self.diagName(chosen.main), Self.diagName(chosen.other))
         #endif
 
         let main = videoInput?.device ?? chosen.main
@@ -834,9 +863,10 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
             session.commitConfiguration()
             fits = multi.hardwareCost <= 1 && multi.systemPressureCost <= 1
             #if DEBUG
-            Self.diag("[dual] step down", "hardwareCost", multi.hardwareCost,
-                      "pressureCost", multi.systemPressureCost,
-                      Self.diagName(main), Self.diagName(chosen.other), "fps", cap.main.fps)
+            Self.diag(
+                "[dual] step down", "hardwareCost", multi.hardwareCost,
+                "pressureCost", multi.systemPressureCost,
+                Self.diagName(main), Self.diagName(chosen.other), "fps", cap.main.fps)
             #endif
         }
 
@@ -863,8 +893,9 @@ final class ClipRecorder: NSObject, AVCaptureFileOutputRecordingDelegate, @unche
         if session.outputs.contains(secondaryOutput) { session.removeOutput(secondaryOutput) }
         if let current = videoInput { _ = Self.prepare(current.device, for: session) }
         if position == .back, let current = videoInput,
-           let widest = camera(for: .back), widest != current.device,
-           Self.prepare(widest, for: session) {
+            let widest = camera(for: .back), widest != current.device,
+            Self.prepare(widest, for: session)
+        {
             session.removeInput(current)
             if let input = try? AVCaptureDeviceInput(device: widest), session.canAddInput(input) {
                 session.addInput(input)
@@ -915,7 +946,7 @@ enum CameraOrientation {
     ) -> CGAffineTransform? {
         let shown = CGRect(origin: .zero, size: natural).applying(transform)
         guard natural.width > 0, natural.height > 0,
-              (abs(shown.width) > abs(shown.height)) != landscape
+            (abs(shown.width) > abs(shown.height)) != landscape
         else { return nil }
         let turn: CGFloat = natural.height > natural.width ? -.pi / 2 : .pi / 2
         let linear = CGAffineTransform(
@@ -931,8 +962,8 @@ enum CameraOrientation {
     static func upright(_ url: URL, landscape: Bool) async -> (url: URL, nativePortrait: Bool?) {
         let asset = AVURLAsset(url: url)
         guard let video = try? await asset.loadTracks(withMediaType: .video).first,
-              let natural = try? await video.load(.naturalSize),
-              let transform = try? await video.load(.preferredTransform)
+            let natural = try? await video.load(.naturalSize),
+            let transform = try? await video.load(.preferredTransform)
         else { return (url, nil) }
         let native = natural.height > natural.width
         guard let fixed = corrected(natural: natural, transform: transform, landscape: landscape)
@@ -940,23 +971,25 @@ enum CameraOrientation {
 
         let composition = AVMutableComposition()
         guard let duration = try? await asset.load(.duration),
-              let videoOut = composition.addMutableTrack(
-                  withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+            let videoOut = composition.addMutableTrack(
+                withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
         else { return (url, native) }
         let range = CMTimeRange(start: .zero, duration: duration)
         do {
             try videoOut.insertTimeRange(range, of: video, at: .zero)
             if let audio = try await asset.loadTracks(withMediaType: .audio).first,
-               let audioOut = composition.addMutableTrack(
-                   withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+                let audioOut = composition.addMutableTrack(
+                    withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+            {
                 try audioOut.insertTimeRange(range, of: audio, at: .zero)
             }
         } catch {
             return (url, native)
         }
         videoOut.preferredTransform = fixed
-        guard let export = AVAssetExportSession(
-            asset: composition, presetName: AVAssetExportPresetPassthrough)
+        guard
+            let export = AVAssetExportSession(
+                asset: composition, presetName: AVAssetExportPresetPassthrough)
         else { return (url, native) }
         let output = FileManager.default.temporaryDirectory
             .appendingPathComponent("upright-\(UUID().uuidString).mov")
@@ -979,12 +1012,13 @@ enum PiPComposer {
         primary: URL, secondary: URL, secondaryIsMain: Bool,
         inset: CGRect = PiPInsetLayout.defaultRect(), aspect: CGFloat?
     ) async -> URL? {
-        guard let url = try? await build(
-            main: secondaryIsMain ? secondary : primary,
-            inset: secondaryIsMain ? primary : secondary,
-            audio: primary,
-            insetRect: inset,
-            aspect: aspect)
+        guard
+            let url = try? await build(
+                main: secondaryIsMain ? secondary : primary,
+                inset: secondaryIsMain ? primary : secondary,
+                audio: primary,
+                insetRect: inset,
+                aspect: aspect)
         else { return nil }
         try? FileManager.default.removeItem(at: primary)
         try? FileManager.default.removeItem(at: secondary)
@@ -997,7 +1031,8 @@ enum PiPComposer {
         let rect = CGRect(origin: .zero, size: natural).applying(transform)
         return (
             CGSize(width: abs(rect.width), height: abs(rect.height)),
-            transform.concatenating(CGAffineTransform(translationX: -rect.minX, y: -rect.minY)))
+            transform.concatenating(CGAffineTransform(translationX: -rect.minX, y: -rect.minY))
+        )
     }
 
     private static func even(_ value: CGFloat) -> CGFloat { (value / 2).rounded(.down) * 2 }
@@ -1009,7 +1044,7 @@ enum PiPComposer {
         let insetAsset = AVURLAsset(url: inset)
         let audioAsset = AVURLAsset(url: audio)
         guard let mainTrack = try await mainAsset.loadTracks(withMediaType: .video).first,
-              let insetTrack = try await insetAsset.loadTracks(withMediaType: .video).first
+            let insetTrack = try await insetAsset.loadTracks(withMediaType: .video).first
         else { throw SquareCrop.CropError.noVideoTrack }
 
         let duration = CMTimeMinimum(
@@ -1017,16 +1052,18 @@ enum PiPComposer {
         let range = CMTimeRange(start: .zero, duration: duration)
 
         let composition = AVMutableComposition()
-        guard let mainOut = composition.addMutableTrack(
-                  withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
-              let insetOut = composition.addMutableTrack(
-                  withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+        guard
+            let mainOut = composition.addMutableTrack(
+                withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+            let insetOut = composition.addMutableTrack(
+                withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
         else { throw SquareCrop.CropError.sessionUnavailable }
         try mainOut.insertTimeRange(range, of: mainTrack, at: .zero)
         try insetOut.insertTimeRange(range, of: insetTrack, at: .zero)
         if let audioTrack = try await audioAsset.loadTracks(withMediaType: .audio).first,
-           let audioOut = composition.addMutableTrack(
-               withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            let audioOut = composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+        {
             try audioOut.insertTimeRange(range, of: audioTrack, at: .zero)
         }
 
@@ -1042,9 +1079,10 @@ enum PiPComposer {
         mainLayer.setTransform(
             mainUpright
                 .concatenating(CGAffineTransform(scaleX: mainScale, y: mainScale))
-                .concatenating(CGAffineTransform(
-                    translationX: (canvas.width - mainSize.width * mainScale) / 2,
-                    y: (canvas.height - mainSize.height * mainScale) / 2)),
+                .concatenating(
+                    CGAffineTransform(
+                        translationX: (canvas.width - mainSize.width * mainScale) / 2,
+                        y: (canvas.height - mainSize.height * mainScale) / 2)),
             at: .zero)
 
         let box = pictureBox(insetRect, in: canvas)
@@ -1074,8 +1112,9 @@ enum PiPComposer {
         video.instructions = [instruction]
         video.animationTool = frameTool(around: insetRect, canvas: canvas)
 
-        guard let export = AVAssetExportSession(
-            asset: composition, presetName: AVAssetExportPresetHighestQuality)
+        guard
+            let export = AVAssetExportSession(
+                asset: composition, presetName: AVAssetExportPresetHighestQuality)
         else { throw SquareCrop.CropError.sessionUnavailable }
         let output = FileManager.default.temporaryDirectory
             .appendingPathComponent("pip-\(UUID().uuidString).mov")
@@ -1173,11 +1212,14 @@ enum SquareCrop {
         let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
         layer.setTransform(
             transform
-                .concatenating(CGAffineTransform(
-                    translationX: -upright.minX, y: -upright.minY))
-                .concatenating(CGAffineTransform(
-                    translationX: (side - oriented.width) / 2,
-                    y: (side - oriented.height) / 2)),
+                .concatenating(
+                    CGAffineTransform(
+                        translationX: -upright.minX, y: -upright.minY)
+                )
+                .concatenating(
+                    CGAffineTransform(
+                        translationX: (side - oriented.width) / 2,
+                        y: (side - oriented.height) / 2)),
             at: .zero)
 
         let instruction = AVMutableVideoCompositionInstruction()
@@ -1189,8 +1231,9 @@ enum SquareCrop {
         composition.frameDuration = CMTime(value: 1, timescale: 30)
         composition.instructions = [instruction]
 
-        guard let export = AVAssetExportSession(
-            asset: asset, presetName: AVAssetExportPresetHighestQuality)
+        guard
+            let export = AVAssetExportSession(
+                asset: asset, presetName: AVAssetExportPresetHighestQuality)
         else { throw CropError.sessionUnavailable }
 
         let output = FileManager.default.temporaryDirectory

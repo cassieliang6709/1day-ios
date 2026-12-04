@@ -19,7 +19,6 @@ final class AccountNameTests: XCTestCase {
             AccountStore.normalized(essay)?.count, AccountStore.nameLimit)
     }
 
-
     @MainActor
     private func signedIn(as name: String) -> AccountStore {
         let store = AccountStore()

@@ -13,8 +13,8 @@ extension PlansHomeView {
                     joinTask = nil
                     joining = false
                 }
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(OneDay.brandText)
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(OneDay.brandText)
             }
             .padding(24)
             .glassSurface()
@@ -173,7 +173,9 @@ extension PlansHomeView {
     }
 
     var newRoomButton: some View {
-        Button { whenSignedIn(onCompose) } label: {
+        Button {
+            whenSignedIn(onCompose)
+        } label: {
             HStack(spacing: 5) {
                 Image(systemName: "plus")
                     .font(.system(size: 13, weight: .heavy))

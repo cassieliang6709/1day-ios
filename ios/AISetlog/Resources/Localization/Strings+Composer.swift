@@ -3,7 +3,6 @@ import Foundation
 extension Strings {
     private static var isChinese: Bool { AppLanguage.effective.resolved == .chinese }
 
-
     static var composerWhatToFilm: String { isChinese ? "今天拍什么" : "What to film today" }
     static var composerWriteList: String { isChinese ? "写今天的清单" : "Write today's list" }
     static var composerWriteListLead: String {
@@ -24,7 +23,8 @@ extension Strings {
     }
     static var todaysPlanTitle: String { isChinese ? "今天的计划" : "Today's plan" }
     static func dayPlanTitle(_ date: Date) -> String {
-        isChinese ? "\(Calendar.current.component(.month, from: date))月\(Calendar.current.component(.day, from: date))日的计划"
+        isChinese
+            ? "\(Calendar.current.component(.month, from: date))月\(Calendar.current.component(.day, from: date))日的计划"
             : date.formatted(.dateTime.month(.abbreviated).day()) + " plan"
     }
     static var makeDayRecap: String { isChinese ? "生成这天的回顾" : "Make this day's recap" }
@@ -46,7 +46,6 @@ extension Strings {
     static var composerFilmSolo: String { isChinese ? "自己拍" : "Just me" }
     static var composerFilmTogether: String { isChinese ? "和朋友一起拍" : "With friends" }
 
-
     static var listIntentPlaceholder: String { isChinese ? "今天想做什么？" : "What's today for?" }
     static var listHelpWrite: String { isChinese ? "帮我写" : "Draft it" }
     static var listHelpAgain: String { isChinese ? "换一批" : "Another" }
@@ -56,7 +55,6 @@ extension Strings {
     static func listUseCount(_ count: Int) -> String {
         isChinese ? "用这 \(count) 项" : "Use these \(count)"
     }
-
 
     static var remindersImport: String { isChinese ? "从提醒事项导入" : "From Reminders" }
     static var remindersTitle: String { isChinese ? "提醒事项" : "Reminders" }

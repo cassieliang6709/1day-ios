@@ -29,7 +29,6 @@ final class RoomOfflineTests: XCTestCase {
         super.tearDown()
     }
 
-
     private func sharedChallenge(
         code: String = "KPADC7",
         moments: Int = 3,
@@ -70,7 +69,6 @@ final class RoomOfflineTests: XCTestCase {
             overlayText: nil)
     }
 
-
     func testACodeIAlreadyHoldJustOpensThatRoom() async throws {
         let room = sharedChallenge(code: "KPADC7")
         store.challenges = [room]
@@ -106,12 +104,11 @@ final class RoomOfflineTests: XCTestCase {
         }
     }
 
-
     func testMyUploadedTakeIsNotAlsoListedFromThisPhone() {
         let room = sharedChallenge(filmedDays: [1])
         store.challenges = [room]
         sync.remoteClips["KPADC7"] = [
-            remoteClip(day: 1, authorID: me.id, authorName: "Me"),
+            remoteClip(day: 1, authorID: me.id, authorName: "Me")
         ]
 
         let clips = store.recordedClips(for: room.id)
@@ -126,7 +123,7 @@ final class RoomOfflineTests: XCTestCase {
         let room = sharedChallenge(filmedDays: [2])
         store.challenges = [room]
         sync.remoteClips["KPADC7"] = [
-            remoteClip(day: 1, authorID: "owner-1", authorName: "Leo"),
+            remoteClip(day: 1, authorID: "owner-1", authorName: "Leo")
         ]
 
         let clips = store.recordedClips(for: room.id)
@@ -172,7 +169,6 @@ final class RoomOfflineTests: XCTestCase {
         XCTAssertEqual(clips.first?.authorID, me.id)
     }
 
-
     func testTheOwnerIsInTheRosterBeforeAnybodyHasFilmed() {
         let room = sharedChallenge()
         store.challenges = [room]
@@ -185,7 +181,7 @@ final class RoomOfflineTests: XCTestCase {
         let room = sharedChallenge(ownerID: nil, ownerName: "Leo")
         store.challenges = [room]
         sync.remoteClips["KPADC7"] = [
-            remoteClip(day: 1, authorID: "owner-1", authorName: "Leo"),
+            remoteClip(day: 1, authorID: "owner-1", authorName: "Leo")
         ]
 
         let members = store.members(for: room.id)
@@ -200,25 +196,24 @@ final class RoomOfflineTests: XCTestCase {
         XCTAssertTrue(store.members(for: solo.id).isEmpty)
     }
 
-
     func testSigningOutForgetsWhatEveryRoomDownloaded() {
         let first = sharedChallenge(code: "KPADC7")
         let second = sharedChallenge(code: "GPP5RL")
         store.challenges = [first, second]
         for code in ["KPADC7", "GPP5RL"] {
             sync.remoteClips[code] = [
-                remoteClip(code: code, day: 1, authorID: me.id, authorName: "Me"),
+                remoteClip(code: code, day: 1, authorID: me.id, authorName: "Me")
             ]
             sync.remoteReactions[code] = [
                 CloudKitService.RemoteReaction(
                     day: 1, emoji: "🔥", authorID: "owner-1", authorName: "Leo",
-                    targetAuthorID: me.id, createdAt: Date(timeIntervalSince1970: 1)),
+                    targetAuthorID: me.id, createdAt: Date(timeIntervalSince1970: 1))
             ]
             sync.remoteComments[code] = [
                 CloudKitService.RemoteComment(
                     id: UUID().uuidString, day: 1, text: "nice",
                     authorID: "owner-1", authorName: "Leo",
-                    targetAuthorID: me.id, createdAt: Date(timeIntervalSince1970: 1)),
+                    targetAuthorID: me.id, createdAt: Date(timeIntervalSince1970: 1))
             ]
         }
 
@@ -250,7 +245,6 @@ final class RoomOfflineTests: XCTestCase {
             "with nobody signed in, my clip is mine-on-this-device, not a stranger's")
     }
 
-
     func testTheSameClipAlwaysDerivesTheSameRecordName() {
         let first = CloudKitService.clipRecordName(code: "KPADC7", authorID: "a-1", day: 3)
         let again = CloudKitService.clipRecordName(code: "KPADC7", authorID: "a-1", day: 3)
@@ -275,8 +269,9 @@ final class RoomOfflineTests: XCTestCase {
         for code in codes {
             for author in authors {
                 for day in days {
-                    names.insert(CloudKitService.clipRecordName(
-                        code: code, authorID: author, day: day))
+                    names.insert(
+                        CloudKitService.clipRecordName(
+                            code: code, authorID: author, day: day))
                     expected += 1
                 }
             }
@@ -311,7 +306,6 @@ final class RoomOfflineTests: XCTestCase {
         }
     }
 }
-
 
 private final class MemoryChallengeRepository: ChallengeRepository {
     private var challenges: [Challenge] = []

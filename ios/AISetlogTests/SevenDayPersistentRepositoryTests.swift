@@ -13,21 +13,25 @@ final class SevenDayPersistentRepositoryTests: XCTestCase {
             let freshDefaults = try XCTUnwrap(UserDefaults(suiteName: suite))
             let repository = UserDefaultsChallengeRepository(defaults: freshDefaults, fileStore: files)
             let source = LocalRoomSyncSource(code: "LOCAL", clips: [])
-            return ChallengeStore(repository: repository, fileStore: files,
+            return ChallengeStore(
+                repository: repository, fileStore: files,
                 roomSync: RoomSyncService(fileStore: files, transport: source.transport), effects: .isolated)
         }
         let titles = (1...7).map { "自己写的 Day \($0) 🌱" }
         var store: ChallengeStore? = try makeStore()
-        let story = try XCTUnwrap(store).create(title: "My 七日", mode: .sevenDay,
+        let story = try XCTUnwrap(store).create(
+            title: "My 七日", mode: .sevenDay,
             momentTitles: titles)
-        let other = try XCTUnwrap(store).create(title: "Untouched", mode: .oneDay,
+        let other = try XCTUnwrap(store).create(
+            title: "Untouched", mode: .oneDay,
             momentTitles: ["Keep this"])
         let input = files.root.appendingPathComponent("generated-fixture.mov")
         let bytes = Data("local test fixture; not a playable-video assertion".utf8)
         try bytes.write(to: input)
 
         for day in 1...7 {
-            try XCTUnwrap(store).saveClip(from: input, day: day, challengeID: story.id,
+            try XCTUnwrap(store).saveClip(
+                from: input, day: day, challengeID: story.id,
                 overlayText: "本人字幕 \(day) / Caption")
             store = nil
             store = try makeStore()

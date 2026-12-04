@@ -18,12 +18,13 @@ struct RoomProgress: Equatable {
         let days = Set(clips.map(\.day).filter(inStory))
         filledDays = days
         filled = days.count
-        mine = Set(
-            clips
-                .filter { $0.authorID == myID || $0.authorID == Self.soloAuthorID }
-                .map(\.day)
-                .filter(inStory)
-        ).count
+        mine =
+            Set(
+                clips
+                    .filter { $0.authorID == myID || $0.authorID == Self.soloAuthorID }
+                    .map(\.day)
+                    .filter(inStory)
+            ).count
     }
 
     var hasOthers: Bool { filled > mine }

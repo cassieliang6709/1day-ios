@@ -9,9 +9,10 @@ struct NotificationRecordRoute: Codable, Equatable, Identifiable {
 
     init?(userInfo: [AnyHashable: Any]) {
         guard let rawID = userInfo[NotificationConstants.challengeIDKey] as? String,
-              let challengeID = UUID(uuidString: rawID)
+            let challengeID = UUID(uuidString: rawID)
         else { return nil }
-        let day = (userInfo[NotificationConstants.dayKey] as? NSNumber)?.intValue
+        let day =
+            (userInfo[NotificationConstants.dayKey] as? NSNumber)?.intValue
             ?? userInfo[NotificationConstants.dayKey] as? Int
             ?? 1
         self.init(challengeID: challengeID, day: max(day, 1))
@@ -90,7 +91,7 @@ enum NotificationPreferences {
     static var mutedRoomCodes: Set<String> {
         get {
             guard let data = defaults.data(forKey: mutedRoomsKey),
-                  let codes = try? JSONDecoder().decode([String].self, from: data)
+                let codes = try? JSONDecoder().decode([String].self, from: data)
             else { return [] }
             return Set(codes)
         }
@@ -127,7 +128,7 @@ enum NotificationRouteInbox {
 
     static func peek() -> NotificationRecordRoute? {
         guard let data = UserDefaults.standard.data(forKey: key),
-              let route = try? JSONDecoder().decode(NotificationRecordRoute.self, from: data)
+            let route = try? JSONDecoder().decode(NotificationRecordRoute.self, from: data)
         else { return nil }
         return route
     }
@@ -181,7 +182,8 @@ final class NotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         if let code = SharedActivityNotificationService.roomCode(
-            forRemote: notification.request.content.userInfo) {
+            forRemote: notification.request.content.userInfo)
+        {
             SharedActivityNotificationService.postActivityArrived(roomCode: code)
         }
         completionHandler([.banner, .list, .sound])
@@ -197,7 +199,8 @@ final class NotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         } else if response.actionIdentifier != UNNotificationDismissActionIdentifier {
             let userInfo = response.notification.request.content.userInfo
             if let route = NotificationRecordRoute(userInfo: userInfo)
-                ?? SharedActivityNotificationService.route(forRemote: userInfo) {
+                ?? SharedActivityNotificationService.route(forRemote: userInfo)
+            {
                 NotificationRouteInbox.enqueue(route)
             }
         }

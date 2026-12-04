@@ -13,7 +13,10 @@ final class RoomPreviewMediaScopeTests: XCTestCase {
         for url in [source, a, b] { try Data([1, 2, 3]).write(to: url) }
         let first = RoomPreviewMediaScope()
         let second = RoomPreviewMediaScope()
-        defer { first.close(); second.close() }
+        defer {
+            first.close()
+            second.close()
+        }
         XCTAssertTrue(first.accept(a, key: "same"))
         XCTAssertNil(second.cached("same"))
         XCTAssertTrue(second.accept(b, key: "same"))

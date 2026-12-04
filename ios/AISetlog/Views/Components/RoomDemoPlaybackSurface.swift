@@ -63,15 +63,17 @@ final class RoomDemoPlaybackSurface: UIView {
         timeObserver = queue.addPeriodicTimeObserver(
             forInterval: CMTime(value: 1, timescale: 15), queue: .main
         ) { [weak self] time in self?.presentFrame(at: time) }
-        notifications.append(NotificationCenter.default.addObserver(
-            forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
-        ) { [weak self] _ in self?.queue.pause() })
-        notifications.append(NotificationCenter.default.addObserver(
-            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            guard let self, !self.stopped, self.window != nil else { return }
-            self.queue.play()
-        })
+        notifications.append(
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
+            ) { [weak self] _ in self?.queue.pause() })
+        notifications.append(
+            NotificationCenter.default.addObserver(
+                forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self, !self.stopped, self.window != nil else { return }
+                self.queue.play()
+            })
         restart()
     }
 
@@ -133,8 +135,9 @@ final class RoomDemoPlaybackSurface: UIView {
 
     private func presentFrame(at time: CMTime) {
         guard !stopped, window != nil, orientationReady, let output,
-              output.hasNewPixelBuffer(forItemTime: time),
-              let buffer = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil) else { return }
+            output.hasNewPixelBuffer(forItemTime: time),
+            let buffer = output.copyPixelBuffer(forItemTime: time, itemTimeForDisplay: nil)
+        else { return }
         let image = CIImage(cvPixelBuffer: buffer).transformed(by: imageTransform)
         guard let cgImage = Self.imageContext.createCGImage(image, from: image.extent) else { return }
         picture.image = UIImage(cgImage: cgImage)

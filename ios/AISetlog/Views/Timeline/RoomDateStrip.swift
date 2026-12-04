@@ -23,10 +23,12 @@ struct RoomDateStrip: View {
             }
         }
         .contentShape(Rectangle())
-        .simultaneousGesture(DragGesture(minimumDistance: 20).onEnded { value in
-            guard abs(value.translation.width) > abs(value.translation.height) else { return }
-            shift(value.translation.width < 0 ? 1 : -1)
-        })
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 20).onEnded { value in
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                shift(value.translation.width < 0 ? 1 : -1)
+            }
+        )
         .accessibilityIdentifier("room-date-strip")
     }
 
@@ -67,8 +69,8 @@ struct RoomDateStrip: View {
     private func shift(_ step: Int) {
         let unit: Calendar.Component = expanded ? .month : .weekOfYear
         guard let next = calendar.date(byAdding: unit, value: step, to: anchor),
-              let start = calendar.dateInterval(of: unit, for: next)?.start,
-              start <= .now
+            let start = calendar.dateInterval(of: unit, for: next)?.start,
+            start <= .now
         else { return }
         withAnimation(OneDay.Motion.snap) { anchor = next }
     }
@@ -93,7 +95,9 @@ struct RoomDateStrip: View {
         let isToday = calendar.isDateInToday(day)
         let filmed = hasClips(day)
         let enabled = isToday || (filmed && day < .now)
-        return Button { pick(day) } label: {
+        return Button {
+            pick(day)
+        } label: {
             VStack(spacing: .zero) {
                 Text("\(calendar.component(.day, from: day))")
                     .font(OneDay.Font.rounded(.subheadline, weight: .heavy))
@@ -107,7 +111,8 @@ struct RoomDateStrip: View {
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(
                 RoundedRectangle(cornerRadius: OneDay.Radius.chip, style: .continuous)
-                    .fill(isSelected ? Color.oneDayBrand : .clear))
+                    .fill(isSelected ? Color.oneDayBrand : .clear)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

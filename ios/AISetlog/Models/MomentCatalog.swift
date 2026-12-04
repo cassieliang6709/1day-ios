@@ -1,6 +1,5 @@
 import Foundation
 
-
 enum MomentCatalog {
     static let suggestionPool: [String] = [
         "wake_up", "coffee", "get_ready", "out_the_door", "midday",

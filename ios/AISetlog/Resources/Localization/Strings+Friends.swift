@@ -27,17 +27,19 @@ extension Strings {
     static var newRoomRow: String { zh ? "新建房间" : "New room" }
     static var roomsGuideTitle: String { zh ? "和朋友一起拍" : "Film with friends" }
     static var roomsGuideSteps: [String] {
-        zh ? [
-            "点「新建房间」，把邀请码发给朋友",
-            "朋友点「加入」，输入邀请码",
-            "每个人拍的片段都会出现在房间里",
-            "点「做 vlog」，把大家的片段拼成一支片",
-        ] : [
-            "Tap \u{201C}New room\u{201D} and send the code to friends",
-            "Friends tap \u{201C}Join\u{201D} and enter the code",
-            "Everyone's clips show up in the room",
-            "Tap \u{201C}Make vlog\u{201D} to put them into one film",
-        ]
+        zh
+            ? [
+                "点「新建房间」，把邀请码发给朋友",
+                "朋友点「加入」，输入邀请码",
+                "每个人拍的片段都会出现在房间里",
+                "点「做 vlog」，把大家的片段拼成一支片",
+            ]
+            : [
+                "Tap \u{201C}New room\u{201D} and send the code to friends",
+                "Friends tap \u{201C}Join\u{201D} and enter the code",
+                "Everyone's clips show up in the room",
+                "Tap \u{201C}Make vlog\u{201D} to put them into one film",
+            ]
     }
     static var roomHasNew: String { zh ? "有新片段" : "New clips" }
     static var copyCode: String { zh ? "复制邀请码" : "Copy code" }
@@ -70,7 +72,8 @@ extension Strings {
     static var debugCreateTestRoom: String { zh ? "创建测试房间" : "Create test room" }
     static var debugCreatingTestRoom: String { zh ? "正在创建测试房间…" : "Creating test room…" }
     static var debugTestRoomCaption: String {
-        zh ? "在 CloudKit 开发环境建一个真房间（连正式库时不可用），放进小红和小明的假视频"
+        zh
+            ? "在 CloudKit 开发环境建一个真房间（连正式库时不可用），放进小红和小明的假视频"
             : "Real room in the CloudKit development database, with fake clips from two friends (not on Production)"
     }
     static var debugTestRoomTitle: String { zh ? "测试房间" : "Test room" }
@@ -79,7 +82,8 @@ extension Strings {
         zh ? "需要先登录（上方头像处），才能创建测试房间。" : "Sign in first (at the top) to create a test room."
     }
     static var debugTestRoomNeedsDevelopment: String {
-        zh ? "现在连的是正式库，不写假视频。要用这个按钮，先把 project.yml 里 Debug 的 CLOUDKIT_ENVIRONMENT 改成 Development。"
+        zh
+            ? "现在连的是正式库，不写假视频。要用这个按钮，先把 project.yml 里 Debug 的 CLOUDKIT_ENVIRONMENT 改成 Development。"
             : "This build uses the Production database, so no fake clips. Set Debug's CLOUDKIT_ENVIRONMENT to Development in project.yml first."
     }
     #endif

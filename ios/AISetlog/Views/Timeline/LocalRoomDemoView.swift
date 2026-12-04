@@ -68,8 +68,10 @@ final class LocalRoomDemoOwner: ObservableObject {
     private var revision = 0
     private(set) var isClosed = false
 
-    func load(memberCount: Int, chinese: Bool,
-              clipSeconds: Double = DemoClipFactory.standInSeconds) async {
+    func load(
+        memberCount: Int, chinese: Bool,
+        clipSeconds: Double = DemoClipFactory.standInSeconds
+    ) async {
         guard !isClosed else { return }
         revision += 1
         let requested = revision
@@ -81,9 +83,13 @@ final class LocalRoomDemoOwner: ObservableObject {
         do {
             let next = try await LocalRoomRuntime.make(
                 memberCount: memberCount, chinese: chinese, clipSeconds: clipSeconds)
-            guard !Task.isCancelled, !isClosed, revision == requested else { next.close(); return }
-            next.preferences.set(chinese ? AppLanguage.chinese.rawValue : AppLanguage.english.rawValue,
-                                 forKey: AppLanguage.storageKey)
+            guard !Task.isCancelled, !isClosed, revision == requested else {
+                next.close()
+                return
+            }
+            next.preferences.set(
+                chinese ? AppLanguage.chinese.rawValue : AppLanguage.english.rawValue,
+                forKey: AppLanguage.storageKey)
             media = RoomPreviewMediaScope()
             runtime = next
         } catch {

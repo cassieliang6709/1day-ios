@@ -11,7 +11,8 @@ enum SuggestedPromptFill {
         replacing offered: [String] = [],
         limit: Int = StoryMoments.maxCount
     ) -> [String] {
-        var remaining = suggestions
+        var remaining =
+            suggestions
             .map(trimmed)
             .filter { !$0.isEmpty }
         guard !remaining.isEmpty else { return answers }
@@ -21,7 +22,7 @@ enum SuggestedPromptFill {
         for row in answers {
             let isBlank = trimmed(row).isEmpty
             let isStale = !isBlank && stale.contains(trimmed(row))
-            if (isBlank || isStale), !remaining.isEmpty {
+            if isBlank || isStale, !remaining.isEmpty {
                 filled.append(remaining.removeFirst())
             } else if !isStale {
                 filled.append(row)

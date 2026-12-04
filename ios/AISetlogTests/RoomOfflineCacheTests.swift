@@ -11,14 +11,18 @@ final class RoomOfflineCacheTests: XCTestCase {
     private var reactions: [CloudKitService.RemoteReaction] = []
     private var comments: [CloudKitService.RemoteComment] = []
     private var fetchCount = 0
-    private let room = Challenge(id: UUID(), title: "Friends", startDate: Date(), cards: [DayCard(day: 1)],
-                                 roomCode: "ROOM", ownerName: "Friend", ownerID: "friend")
+    private let room = Challenge(
+        id: UUID(), title: "Friends", startDate: Date(), cards: [DayCard(day: 1)],
+        roomCode: "ROOM", ownerName: "Friend", ownerID: "friend")
 
     override func setUpWithError() throws {
         files = OfflineRoomFiles()
         owner = "account-a"
         offline = false
-        clips = []; reactions = []; comments = []; fetchCount = 0
+        clips = []
+        reactions = []
+        comments = []
+        fetchCount = 0
     }
 
     override func tearDown() {
@@ -56,8 +60,9 @@ final class RoomOfflineCacheTests: XCTestCase {
     }
 
     private func store(_ sync: RoomSyncService) -> ChallengeStore {
-        ChallengeStore(repository: OfflineRoomRepository(rooms: [room]), fileStore: files,
-                       roomSync: sync, effects: .isolated)
+        ChallengeStore(
+            repository: OfflineRoomRepository(rooms: [room]), fileStore: files,
+            roomSync: sync, effects: .isolated)
     }
 
     private func clip(realVideo: Bool = false) async throws -> CloudKitService.RemoteClip {
@@ -73,10 +78,11 @@ final class RoomOfflineCacheTests: XCTestCase {
             try Data([1, 2, 3]).write(to: url)
         }
         let captions = [Caption(text: "今天的字幕 🌙", sticker: .default), Caption(text: "Second line")]
-        return .init(id: "ROOM_friend_day1", day: 1, authorID: "friend", authorName: "Friend",
-                     recordedAt: Date(timeIntervalSince1970: 1_700_000_000), localURL: url,
-                     overlayText: captions.firstText, captionSticker: .default,
-                     captionsJSON: String(decoding: try JSONEncoder().encode(captions), as: UTF8.self))
+        return .init(
+            id: "ROOM_friend_day1", day: 1, authorID: "friend", authorName: "Friend",
+            recordedAt: Date(timeIntervalSince1970: 1_700_000_000), localURL: url,
+            overlayText: captions.firstText, captionSticker: .default,
+            captionsJSON: String(decoding: try JSONEncoder().encode(captions), as: UTF8.self))
     }
 
     func testColdStartOfflineRestoresPlayableVideoAndAllCaptionsBeforeFetching() async throws {
@@ -132,7 +138,11 @@ final class RoomOfflineCacheTests: XCTestCase {
 
     func testSnapshotDoesNotCrossAccountsOrResurrectAfterLeaving() async throws {
         clips = [try await clip()]
-        comments = [.init(id: "private", day: 1, text: "Private", authorID: "me", authorName: "Me", targetAuthorID: "friend", createdAt: .now)]
+        comments = [
+            .init(
+                id: "private", day: 1, text: "Private", authorID: "me", authorName: "Me", targetAuthorID: "friend",
+                createdAt: .now)
+        ]
         let sync = service()
         _ = await sync.syncClips(code: "ROOM")
         _ = await sync.fetchInteractions(code: "ROOM")
@@ -156,14 +166,22 @@ final class RoomOfflineCacheTests: XCTestCase {
         config.protocolClasses = [OfflineClipProtocol.self]
         let session = URLSession(configuration: config)
         let previous = OneDayAPI.shared
-        OneDayAPI.shared = OneDayAPI(baseURL: URL(string: "https://offline.test")!, session: session,
-                                    fixedSession: .init(token: "test", userId: "me", expiresAt: .distantFuture))
-        defer { OneDayAPI.shared = previous; session.invalidateAndCancel() }
+        OneDayAPI.shared = OneDayAPI(
+            baseURL: URL(string: "https://offline.test")!, session: session,
+            fixedSession: .init(token: "test", userId: "me", expiresAt: .distantFuture))
+        defer {
+            OneDayAPI.shared = previous
+            session.invalidateAndCancel()
+        }
         func payload(_ key: String) throws -> Data {
-            try JSONSerialization.data(withJSONObject: ["clips": [[
-                "id": original.id, "day": 1, "authorID": "friend", "authorName": "Friend",
-                "recordedAt": 1_700_000_000_000 as Int64, "videoKey": key, "overlayText": "Edited on server"
-            ]]])
+            try JSONSerialization.data(withJSONObject: [
+                "clips": [
+                    [
+                        "id": original.id, "day": 1, "authorID": "friend", "authorName": "Friend",
+                        "recordedAt": 1_700_000_000_000 as Int64, "videoKey": key, "overlayText": "Edited on server",
+                    ]
+                ]
+            ])
         }
         OfflineClipProtocol.payload = try payload("new-key")
         let failedDownload = try await CloudKitService.fetchClips(code: "ROOM", into: directory)
@@ -194,7 +212,11 @@ final class RoomOfflineCacheTests: XCTestCase {
 
     func testSameServiceClearsRestoredMemoryWhenCredentialsAreRevoked() async throws {
         clips = [try await clip()]
-        comments = [.init(id: "private", day: 1, text: "Private", authorID: "me", authorName: "Me", targetAuthorID: "friend", createdAt: .now)]
+        comments = [
+            .init(
+                id: "private", day: 1, text: "Private", authorID: "me", authorName: "Me", targetAuthorID: "friend",
+                createdAt: .now)
+        ]
         let sync = service()
         await store(sync).syncRoom(room.id)
         XCTAssertEqual(sync.remoteClips["ROOM"]?.count, 1)
@@ -211,8 +233,10 @@ final class RoomOfflineCacheTests: XCTestCase {
 
     func testLaggingFetchPreservesConfirmedWritesAndDoesNotResurrectConfirmedDeletes() async throws {
         let sync = service()
-        await sync.postComment(code: "ROOM", day: 1, id: "sent", text: "Sent", authorID: "me", authorName: "Me", targetAuthorID: "friend")
-        await sync.setReaction(code: "ROOM", day: 1, authorID: "me", authorName: "Me", targetAuthorID: "friend", emoji: "❤️", on: true)
+        await sync.postComment(
+            code: "ROOM", day: 1, id: "sent", text: "Sent", authorID: "me", authorName: "Me", targetAuthorID: "friend")
+        await sync.setReaction(
+            code: "ROOM", day: 1, authorID: "me", authorName: "Me", targetAuthorID: "friend", emoji: "❤️", on: true)
         let lagging = await sync.fetchInteractions(code: "ROOM")
         XCTAssertEqual(lagging?.comments.map(\.id), ["sent"])
         let relaunched = service()
@@ -222,13 +246,16 @@ final class RoomOfflineCacheTests: XCTestCase {
         comments = lagging?.comments ?? []
         reactions = lagging?.reactions ?? []
         await sync.deleteComment(id: "sent", code: "ROOM")
-        await sync.setReaction(code: "ROOM", day: 1, authorID: "me", authorName: "Me", targetAuthorID: "friend", emoji: "❤️", on: false)
+        await sync.setReaction(
+            code: "ROOM", day: 1, authorID: "me", authorName: "Me", targetAuthorID: "friend", emoji: "❤️", on: false)
         let stale = await sync.fetchInteractions(code: "ROOM")
         XCTAssertEqual(stale?.comments.count, 0)
         XCTAssertEqual(stale?.reactions.count, 0)
-        let saved = try XCTUnwrap(RoomContentCache.loadInteractions(in: files.remoteCacheDir(roomCode: "ROOM"), accountID: owner))
-        let expired = saved.refreshing(with: .init(reactions: reactions, comments: comments),
-                                      now: Date().addingTimeInterval(RoomContentCache.confirmationGrace + 1))
+        let saved = try XCTUnwrap(
+            RoomContentCache.loadInteractions(in: files.remoteCacheDir(roomCode: "ROOM"), accountID: owner))
+        let expired = saved.refreshing(
+            with: .init(reactions: reactions, comments: comments),
+            now: Date().addingTimeInterval(RoomContentCache.confirmationGrace + 1))
         XCTAssertEqual(expired.comments.count, 1)
         XCTAssertEqual(expired.reactions.count, 1)
     }
@@ -246,8 +273,14 @@ final class RoomOfflineCacheTests: XCTestCase {
     }
 
     func testInteractionsSurviveOfflineRelaunchAndConfirmedRemoval() async throws {
-        reactions = [.init(day: 1, emoji: "❤️", authorID: "me", authorName: "Me", targetAuthorID: "friend", createdAt: .now)]
-        comments = [.init(id: "comment", day: 1, text: "Hello 🌙", authorID: "me", authorName: "Me", targetAuthorID: "friend", createdAt: .now)]
+        reactions = [
+            .init(day: 1, emoji: "❤️", authorID: "me", authorName: "Me", targetAuthorID: "friend", createdAt: .now)
+        ]
+        comments = [
+            .init(
+                id: "comment", day: 1, text: "Hello 🌙", authorID: "me", authorName: "Me", targetAuthorID: "friend",
+                createdAt: .now)
+        ]
         let sync = service()
         _ = await sync.fetchInteractions(code: "ROOM")
         offline = true
@@ -259,7 +292,8 @@ final class RoomOfflineCacheTests: XCTestCase {
         XCTAssertNil(failed)
         XCTAssertEqual(relaunched.remoteComments["ROOM"]?.count, 1)
         offline = false
-        reactions = []; comments = []
+        reactions = []
+        comments = []
         _ = await sync.fetchInteractions(code: "ROOM")
         let afterDeletion = service()
         _ = store(afterDeletion)
@@ -269,17 +303,22 @@ final class RoomOfflineCacheTests: XCTestCase {
 
     func testOnlyConfirmedInteractionWritesAreDurable() async throws {
         let sync = service()
-        await sync.setReaction(code: "ROOM", day: 1, authorID: "me", authorName: "Me", targetAuthorID: "friend", emoji: "❤️", on: true)
-        await sync.postComment(code: "ROOM", day: 1, id: "sent", text: "Sent", authorID: "me", authorName: "Me", targetAuthorID: "friend")
+        await sync.setReaction(
+            code: "ROOM", day: 1, authorID: "me", authorName: "Me", targetAuthorID: "friend", emoji: "❤️", on: true)
+        await sync.postComment(
+            code: "ROOM", day: 1, id: "sent", text: "Sent", authorID: "me", authorName: "Me", targetAuthorID: "friend")
         offline = true
-        await sync.postComment(code: "ROOM", day: 1, id: "failed", text: "Not sent", authorID: "me", authorName: "Me", targetAuthorID: "friend")
+        await sync.postComment(
+            code: "ROOM", day: 1, id: "failed", text: "Not sent", authorID: "me", authorName: "Me",
+            targetAuthorID: "friend")
         let relaunched = service()
         _ = store(relaunched)
         XCTAssertEqual(relaunched.remoteComments["ROOM"]?.map(\.id), ["sent"])
         XCTAssertEqual(relaunched.remoteReactions["ROOM"]?.count, 1)
         offline = false
         await sync.deleteComment(id: "sent", code: "ROOM")
-        await sync.setReaction(code: "ROOM", day: 1, authorID: "me", authorName: "Me", targetAuthorID: "friend", emoji: "❤️", on: false)
+        await sync.setReaction(
+            code: "ROOM", day: 1, authorID: "me", authorName: "Me", targetAuthorID: "friend", emoji: "❤️", on: false)
         let afterRemoval = service()
         _ = store(afterRemoval)
         XCTAssertEqual(afterRemoval.remoteComments["ROOM"]?.count, 0)
@@ -303,13 +342,15 @@ final class RoomOfflineCacheTests: XCTestCase {
     }
 
     func testOlderInteractionFetchCannotOverwriteConfirmedMutation() async {
-        var continuation: CheckedContinuation<([CloudKitService.RemoteReaction], [CloudKitService.RemoteComment]), Never>?
+        var continuation:
+            CheckedContinuation<([CloudKitService.RemoteReaction], [CloudKitService.RemoteComment]), Never>?
         var transport = transport()
         transport.fetchInteractions = { _ in await withCheckedContinuation { continuation = $0 } }
         let sync = service(transport: transport)
         let request = Task { await sync.fetchInteractions(code: "ROOM") }
         while continuation == nil { await Task.yield() }
-        await sync.postComment(code: "ROOM", day: 1, id: "sent", text: "Sent", authorID: "me", authorName: "Me", targetAuthorID: "friend")
+        await sync.postComment(
+            code: "ROOM", day: 1, id: "sent", text: "Sent", authorID: "me", authorName: "Me", targetAuthorID: "friend")
         continuation?.resume(returning: ([], []))
         _ = await request.value
         let relaunched = service()
@@ -327,7 +368,9 @@ private final class OfflineClipProtocol: URLProtocol {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
             return
         }
-        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(
+            self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+            cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Self.payload)
         client?.urlProtocolDidFinishLoading(self)
     }
@@ -350,6 +393,8 @@ private final class OfflineRoomFiles: ClipFileStore {
     func clipURL(fileName: String, challengeID: UUID) -> URL { root.appendingPathComponent(fileName) }
     func deleteClips(challengeID: UUID) {}
     func remoteCacheDir(roomCode: String) -> URL { root.appendingPathComponent(roomCode) }
-    func deleteRemoteCache(roomCode: String) { try? FileManager.default.removeItem(at: remoteCacheDir(roomCode: roomCode)) }
+    func deleteRemoteCache(roomCode: String) {
+        try? FileManager.default.removeItem(at: remoteCacheDir(roomCode: roomCode))
+    }
     func migrateLegacyClips(_ fileNames: [String], into challengeID: UUID) {}
 }

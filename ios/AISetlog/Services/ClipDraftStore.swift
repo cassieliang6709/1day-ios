@@ -17,7 +17,7 @@ final class UserDefaultsClipDraftRepository: ClipDraftRepository {
 
     func loadDrafts() -> [ClipDraft] {
         guard let data = defaults.data(forKey: Self.defaultsKey),
-              let saved = try? JSONDecoder().decode([ClipDraft].self, from: data)
+            let saved = try? JSONDecoder().decode([ClipDraft].self, from: data)
         else { return [] }
         return saved
     }

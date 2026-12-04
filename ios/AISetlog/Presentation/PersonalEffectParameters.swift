@@ -43,7 +43,6 @@ struct PersonalEffectParameters: Codable, Equatable, Hashable, Sendable {
 
     var isIdentity: Bool { self == .none }
 
-
     var exposureEV: Double { exposure / 50 * 1.5 }
 
     var targetTemperature: Double { Self.neutralTemperature - temperature / 50 * 2000 }

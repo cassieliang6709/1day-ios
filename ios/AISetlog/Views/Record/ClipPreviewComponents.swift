@@ -1,6 +1,5 @@
 import SwiftUI
 
-
 struct ReactionBar: View {
     let reactions: [ClipReaction]
     let myID: String
@@ -60,7 +59,8 @@ struct ReactionBar: View {
             .padding(.vertical, 5)
             .background(
                 mine ? Color.oneDayBrand.opacity(0.13) : OneDay.surfaceSoft.opacity(0.9),
-                in: Capsule())
+                in: Capsule()
+            )
             .overlay {
                 Capsule().strokeBorder(
                     mine ? Color.oneDayBrand.opacity(0.45) : OneDay.hairline, lineWidth: 1)
@@ -90,7 +90,9 @@ struct ReactionBar: View {
     private var picker: some View {
         HStack(spacing: 5) {
             ForEach(ClipReaction.palette, id: \.self) { key in
-                Button { toggle(key) } label: {
+                Button {
+                    toggle(key)
+                } label: {
                     ReactionGlyph(key: key, size: 30)
                         .frame(width: 40, height: 40)
                         .background(OneDay.surfaceSoft.opacity(0.85), in: Circle())

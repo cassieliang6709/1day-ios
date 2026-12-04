@@ -1,7 +1,5 @@
 import SwiftUI
 
-
-
 struct MomentLane: Identifiable {
     let authorID: String
     let authorName: String?

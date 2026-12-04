@@ -17,7 +17,6 @@ final class ClipDraftStoreTests: XCTestCase {
         super.tearDown()
     }
 
-
     func testKeepingADraftCopiesTheClipOutOfTemp() throws {
         let store = makeStore()
         let source = try makeTempClip(named: "rolled.mov", bytes: 512)
@@ -50,7 +49,6 @@ final class ClipDraftStoreTests: XCTestCase {
         XCTAssertEqual(draft.overlayText, "傍晚的光")
     }
 
-
     func testKeepingThrowsWhenTheRecordedFileIsGone() {
         let store = makeStore()
         let missing = tempDir.appendingPathComponent("never-written.mov")
@@ -71,7 +69,6 @@ final class ClipDraftStoreTests: XCTestCase {
         XCTAssertTrue(store.isEmpty)
     }
 
-
     func testRemovingADraftTakesItsFileWithIt() throws {
         let store = makeStore()
         let source = try makeTempClip(named: "filed.mov", bytes: 128)
@@ -83,7 +80,6 @@ final class ClipDraftStoreTests: XCTestCase {
         XCTAssertTrue(store.isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: stored.path))
     }
-
 
     func testDraftsComeBackAfterRelaunch() throws {
         let repository = InMemoryDraftRepository()
@@ -110,11 +106,13 @@ final class ClipDraftStoreTests: XCTestCase {
             tempURL: try makeTempClip(named: "b.mov", bytes: 16),
             orientation: .portrait,
             recordedAt: Date(timeIntervalSince1970: 9_000))
-        defer { store.remove(older); store.remove(newer) }
+        defer {
+            store.remove(older)
+            store.remove(newer)
+        }
 
         XCTAssertEqual(store.sortedDrafts.map(\.id), [newer.id, older.id])
     }
-
 
     private func makeStore() -> ClipDraftStore {
         ClipDraftStore(
@@ -127,7 +125,6 @@ final class ClipDraftStoreTests: XCTestCase {
         try Data(repeating: 7, count: bytes).write(to: url)
         return url
     }
-
 
     func testOneClipFilesIntoSeveralStoriesAndLeavesTheSourceAlone() throws {
         let suiteName = "ClipDraftStoreTests.\(UUID().uuidString)"
@@ -250,8 +247,9 @@ final class ClipDraftStoreTests: XCTestCase {
         let store = ChallengeStore(
             repository: UserDefaultsChallengeRepository(defaults: defaults, fileStore: fileStore),
             fileStore: fileStore, effects: .isolated)
-        let room = Challenge(id: UUID(), title: "房间", startDate: .now, cards: [DayCard(day: 1)],
-                             roomCode: "ABCDEF", ownerName: "Leo", ownerID: "owner-1")
+        let room = Challenge(
+            id: UUID(), title: "房间", startDate: .now, cards: [DayCard(day: 1)],
+            roomCode: "ABCDEF", ownerName: "Leo", ownerID: "owner-1")
         store.challenges = [room]
         defer { fileStore.deleteClips(challengeID: room.id) }
 
@@ -264,7 +262,6 @@ final class ClipDraftStoreTests: XCTestCase {
         XCTAssertEqual(ClipFiling.rooms(in: store.challenges).map(\.id), [room.id])
     }
 }
-
 
 private final class InMemoryDraftRepository: ClipDraftRepository {
     private var stored: [ClipDraft] = []

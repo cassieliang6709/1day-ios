@@ -66,7 +66,8 @@ struct ClipPreviewView: View {
     private var comments: [ClipComment] {
         guard let challengeID else { return [] }
         return store.interactions(
-            for: challengeID, day: day, targetAuthorID: targetAuthorID ?? myID).comments
+            for: challengeID, day: day, targetAuthorID: targetAuthorID ?? myID
+        ).comments
     }
 
     private var isShared: Bool {
@@ -164,7 +165,6 @@ struct ClipPreviewView: View {
             .onTapGesture { commitCaption() }
     }
 
-
     @ViewBuilder
     private var stage: some View {
         EmptyView()
@@ -211,13 +211,15 @@ struct ClipPreviewView: View {
     private var scrims: some View {
         VStack(spacing: 0) {
             LinearGradient(
-                colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: 150)
+                colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 150)
             Spacer(minLength: 0)
             LinearGradient(
-                colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 300)
-                .opacity(editingCaption ? 0 : 1)
+                colors: [.clear, .black.opacity(0.6)], startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 300)
+            .opacity(editingCaption ? 0 : 1)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -289,7 +291,6 @@ struct ClipPreviewView: View {
         .allowsHitTesting(false)
         .accessibilityIdentifier("caption-gesture-hint")
     }
-
 
     @ViewBuilder
     private var chrome: some View {
@@ -500,9 +501,12 @@ struct ClipPreviewView: View {
         ZStack {
             positionChip
             HStack {
-                IconBubble(systemName: "xmark", overVideo: true) { commitCaption(); dismiss() }
-                    .accessibilityLabel(Strings.close)
-                    .accessibilityIdentifier("moment-close")
+                IconBubble(systemName: "xmark", overVideo: true) {
+                    commitCaption()
+                    dismiss()
+                }
+                .accessibilityLabel(Strings.close)
+                .accessibilityIdentifier("moment-close")
                 Spacer(minLength: 0)
                 topTrailing
             }
@@ -586,7 +590,6 @@ struct ClipPreviewView: View {
         }
     }
 
-
     private var commentsSheet: some View {
         Group {
             if let challengeID {
@@ -598,7 +601,6 @@ struct ClipPreviewView: View {
         .presentationDetents([.large])
         .presentationBackground(Color.oneDayMist)
     }
-
 
     private func startNewCaption() {
         guard canWrite else { return }
@@ -647,7 +649,8 @@ struct ClipPreviewView: View {
         guard let last = shown.last?.placed else { return nil }
         let bands: [Double] = [0.62, 0.25, 0.78, 0.15, 0.5]
         let taken = shown.map(\.placed.y)
-        let y = bands.first { band in taken.allSatisfy { abs($0 - band) > 0.1 } }
+        let y =
+            bands.first { band in taken.allSatisfy { abs($0 - band) > 0.1 } }
             ?? bands[shown.count % bands.count]
         return CaptionSticker(x: 0.5, y: y, style: last.style, tint: last.tint)
     }
@@ -732,7 +735,6 @@ struct ClipPreviewView: View {
     }
 }
 
-
 private struct CaptionStickerView: View {
     let caption: Caption
     let stageSize: CGSize
@@ -765,7 +767,8 @@ private struct CaptionStickerView: View {
             .onTapGesture(perform: onTap)
             .position(
                 x: (sticker.x + dragFraction.x) * stageSize.width,
-                y: (sticker.y + dragFraction.y) * stageSize.height)
+                y: (sticker.y + dragFraction.y) * stageSize.height
+            )
             .gesture(isMine ? shape : nil)
             .animation(nil, value: drag)
             .animation(nil, value: pinch)
@@ -781,10 +784,12 @@ private struct CaptionStickerView: View {
         let base = minEdge * (sticker.style == .headline ? 0.092 : 0.062)
         let fontSize = base * sticker.scale
         return Text(caption.trimmedText ?? "")
-            .font(.system(
-                size: fontSize,
-                weight: sticker.style == .headline ? .heavy : .bold,
-                design: .rounded))
+            .font(
+                .system(
+                    size: fontSize,
+                    weight: sticker.style == .headline ? .heavy : .bold,
+                    design: .rounded)
+            )
             .foregroundStyle(sticker.tint.color)
             .multilineTextAlignment(.center)
             .lineLimit(2)
@@ -802,7 +807,8 @@ private struct CaptionStickerView: View {
             }
             .shadow(
                 color: .black.opacity(sticker.style.plate == nil ? 0.28 : 0),
-                radius: 5, y: 2)
+                radius: 5, y: 2
+            )
             .accessibilityIdentifier("caption-text")
     }
 
@@ -810,7 +816,8 @@ private struct CaptionStickerView: View {
         RoundedRectangle(cornerRadius: 9, style: .continuous)
             .strokeBorder(
                 .white.opacity(0.92),
-                style: StrokeStyle(lineWidth: 1.2, dash: [4.5, 3.5]))
+                style: StrokeStyle(lineWidth: 1.2, dash: [4.5, 3.5])
+            )
             .padding(-9)
             .overlay(alignment: .topLeading) {
                 Button(action: onDelete) {
@@ -895,20 +902,22 @@ private struct CaptionStickerView: View {
                 snappedToCentre = false
                 guard abs(value.translation.width) + abs(value.translation.height) > 2
                 else { return }
-                onChange(sticker.reshaped(
-                    x: wasSnapped ? 0.5 : sticker.x + moved.x,
-                    y: sticker.y + moved.y))
+                onChange(
+                    sticker.reshaped(
+                        x: wasSnapped ? 0.5 : sticker.x + moved.x,
+                        y: sticker.y + moved.y))
             }
     }
 
     private var cornerDrag: some Gesture {
         DragGesture(coordinateSpace: .named(Self.stageSpace))
             .onChanged { value in
-                guard let move = CaptionGestureMath.cornerDrag(
-                    centre: CGPoint(
-                        x: sticker.x * stageSize.width, y: sticker.y * stageSize.height),
-                    start: value.startLocation,
-                    current: value.location)
+                guard
+                    let move = CaptionGestureMath.cornerDrag(
+                        centre: CGPoint(
+                            x: sticker.x * stageSize.width, y: sticker.y * stageSize.height),
+                        start: value.startLocation,
+                        current: value.location)
                 else { return }
                 handleScale = move.scale
                 handleTwist = move.angleDelta

@@ -87,7 +87,8 @@ final class NotificationTests: XCTestCase {
         UserDefaults.standard.set(AppLanguage.english.rawValue, forKey: AppLanguage.storageKey)
         defer { UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey) }
         let plan = ReminderService.plannedReminders(
-            for: [challenge], now: now, calendar: calendar, hour: 20, minute: 30).first
+            for: [challenge], now: now, calendar: calendar, hour: 20, minute: 30
+        ).first
 
         XCTAssertEqual(plan?.body, Strings.timeOnlyReminder)
         XCTAssertFalse(plan?.body.contains("Day") == true)
@@ -133,7 +134,6 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(route, NotificationRecordRoute(challengeID: id, day: 4))
     }
 
-
     func testRegistrationCarriesTheAppsOwnCopyForEveryKind() {
         UserDefaults.standard.set(AppLanguage.english.rawValue, forKey: AppLanguage.storageKey)
         defer { UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey) }
@@ -143,8 +143,9 @@ final class NotificationTests: XCTestCase {
 
         XCTAssertEqual(registration.rooms.map(\.code), ["ABCDEF", "ZZZZZZ"])
         XCTAssertEqual(registration.rooms.first?.title, "Our Week")
-        XCTAssertEqual(registration.alerts["comment"],
-                       .init(format: "%1$@: %2$@", args: ["authorName", "text"]))
+        XCTAssertEqual(
+            registration.alerts["comment"],
+            .init(format: "%1$@: %2$@", args: ["authorName", "text"]))
         XCTAssertEqual(Set(registration.alerts.keys), ["clip", "comment", "reaction", "poke"])
     }
 
@@ -215,11 +216,13 @@ final class NotificationTests: XCTestCase {
         _ hour: Int,
         _ minute: Int
     ) throws -> Date {
-        try XCTUnwrap(calendar.date(from: DateComponents(
-            year: year,
-            month: month,
-            day: day,
-            hour: hour,
-            minute: minute)))
+        try XCTUnwrap(
+            calendar.date(
+                from: DateComponents(
+                    year: year,
+                    month: month,
+                    day: day,
+                    hour: hour,
+                    minute: minute)))
     }
 }

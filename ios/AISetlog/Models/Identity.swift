@@ -34,7 +34,8 @@ enum Identity {
             return paletteUIColors.indices.contains(picked) ? picked : derivedIndex(for: name)
         }
         if let legacy = defaults.object(forKey: legacyTintKey) as? Int,
-           legacyTintRemap.indices.contains(legacy) {
+            legacyTintRemap.indices.contains(legacy)
+        {
             return legacyTintRemap[legacy]
         }
         return derivedIndex(for: name)

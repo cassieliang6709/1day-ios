@@ -15,9 +15,15 @@ final class RoomChatLifecycleTests: XCTestCase {
         var onFetch: (() -> Void)?
         var sends = 0
         var missingLookups = 0
-        func fetch(roomCode: String) async throws -> [RoomChatMessage] { onFetch?(); return [] }
-        func send(_ message: RoomChatMessage) async throws { sends += 1; onSend?() }
-        func delete(_ message: RoomChatMessage, accountID: String) async throws { }
+        func fetch(roomCode: String) async throws -> [RoomChatMessage] {
+            onFetch?()
+            return []
+        }
+        func send(_ message: RoomChatMessage) async throws {
+            sends += 1
+            onSend?()
+        }
+        func delete(_ message: RoomChatMessage, accountID: String) async throws {}
         func confirmedMissing(_ ids: Set<UUID>, roomCode: String) async throws -> Set<UUID> {
             missingLookups += 1
             return ids
@@ -30,7 +36,8 @@ final class RoomChatLifecycleTests: XCTestCase {
         let scope = RoomChatScope(accountID: "alice", roomCode: "ABCDEF")
         let transport = Transport()
         var current = true
-        let session = RoomChatSession(scope: scope, directory: directory, transport: transport, identityIsCurrent: { current })
+        let session = RoomChatSession(
+            scope: scope, directory: directory, transport: transport, identityIsCurrent: { current })
         session.setDraft("pending")
         transport.onSend = { current = false }
         await session.send(authorName: "Alice")
@@ -49,7 +56,8 @@ final class RoomChatLifecycleTests: XCTestCase {
         let scope = RoomChatScope(accountID: "alice", roomCode: "ABCDEF")
         let transport = Transport()
         var current = true
-        let session = RoomChatSession(scope: scope, directory: directory, transport: transport, identityIsCurrent: { current })
+        let session = RoomChatSession(
+            scope: scope, directory: directory, transport: transport, identityIsCurrent: { current })
         session.setDraft("hello")
         await session.send(authorName: "Alice")
         transport.onFetch = { current = false }
@@ -65,8 +73,9 @@ final class RoomChatLifecycleTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let transport = Transport()
-        let session = RoomChatSession(scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory,
-                                      transport: transport, identityIsCurrent: { false })
+        let session = RoomChatSession(
+            scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory,
+            transport: transport, identityIsCurrent: { false })
         XCTAssertNil(session.state)
         session.setDraft("must not persist")
         await session.send(authorName: "Alice")
@@ -78,8 +87,11 @@ final class RoomChatLifecycleTests: XCTestCase {
     func testIdentityRevisionChangesForSignOutButNotRename() {
         let original = UserDefaults.standard.object(forKey: "account.v1")
         defer {
-            if let original { UserDefaults.standard.set(original, forKey: "account.v1") }
-            else { UserDefaults.standard.removeObject(forKey: "account.v1") }
+            if let original {
+                UserDefaults.standard.set(original, forKey: "account.v1")
+            } else {
+                UserDefaults.standard.removeObject(forKey: "account.v1")
+            }
         }
         let account = AccountStore()
         account.signInAsTester(named: "Alice")

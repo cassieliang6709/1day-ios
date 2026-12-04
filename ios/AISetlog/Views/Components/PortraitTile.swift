@@ -58,8 +58,10 @@ struct PortraitTile<Accessory: View>: View {
                         .padding(.top, 20)
                         .padding(.bottom, 10)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(LinearGradient(colors: [.clear, .black.opacity(0.6)],
-                                                   startPoint: .top, endPoint: .bottom))
+                        .background(
+                            LinearGradient(
+                                colors: [.clear, .black.opacity(0.6)],
+                                startPoint: .top, endPoint: .bottom))
                 }
             }
             .overlay(alignment: .topLeading) {

@@ -29,10 +29,12 @@ final class ChallengeStore {
     private let fileStore: ClipFileStore
     let effects: ChallengeStoreEffects
 
-    init(repository: ChallengeRepository? = nil,
-         fileStore: ClipFileStore = DiskClipFileStore(),
-         roomSync: RoomSyncService? = nil,
-         effects: ChallengeStoreEffects = .live) {
+    init(
+        repository: ChallengeRepository? = nil,
+        fileStore: ClipFileStore = DiskClipFileStore(),
+        roomSync: RoomSyncService? = nil,
+        effects: ChallengeStoreEffects = .live
+    ) {
         self.effects = effects
         self.fileStore = fileStore
         self.repository = repository ?? UserDefaultsChallengeRepository(fileStore: fileStore)
@@ -113,7 +115,6 @@ final class ChallengeStore {
             momentTitles: nil)
     }
 
-
     enum RoomError: LocalizedError {
         case notSignedIn
         var errorDescription: String? { Strings.errorSignInFirst }
@@ -157,7 +158,8 @@ final class ChallengeStore {
 
     static let ownerMemberRecordsSince = DateComponents(
         calendar: .init(identifier: .gregorian), timeZone: .init(identifier: "Asia/Shanghai"),
-        year: 2026, month: 10, day: 28).date!
+        year: 2026, month: 10, day: 28
+    ).date!
 
     @ObservationIgnored private var roomRestoration: (userID: String, revision: UInt64, request: UUID)?
 
@@ -197,7 +199,8 @@ final class ChallengeStore {
         }
         guard let mine = await roomSync.findMyRooms(userID: me.id) else { return }
         guard isCurrentAccount(me.id, revision: revision), roomRestoration?.request == request,
-              !Task.isCancelled else { return }
+            !Task.isCancelled
+        else { return }
         if me.name == nil, let name = mine.displayName { account?.rename(to: name) }
         if myRoomProfile()?.avatarURL == nil, let avatar = mine.avatarFile { adoptAvatar(avatar) }
 
@@ -210,7 +213,8 @@ final class ChallengeStore {
         for code in Set(mine.memberCodes) where !have.contains(code) && !ownedCodes.contains(code) {
             if let room = try? await roomSync.fetchRoom(code: code) { rooms.append(room) }
             guard isCurrentAccount(me.id, revision: revision), roomRestoration?.request == request,
-                  !Task.isCancelled else { return }
+                !Task.isCancelled
+            else { return }
         }
         guard !rooms.isEmpty else { return }
         for room in rooms.sorted(by: { $0.startDate > $1.startDate })
@@ -235,12 +239,15 @@ final class ChallengeStore {
     @MainActor
     private func adoptMyTakes(_ remote: [CloudKitService.RemoteClip], code: String, into id: UUID) {
         guard let me = account?.account,
-              let ci = challenges.firstIndex(where: { $0.id == id }) else { return }
-        for clip in remote where clip.authorID == me.id
-            && clip.id == CloudKitService.clipRecordName(code: code, authorID: me.id, day: clip.day) {
+            let ci = challenges.firstIndex(where: { $0.id == id })
+        else { return }
+        for clip in remote
+        where clip.authorID == me.id
+            && clip.id == CloudKitService.clipRecordName(code: code, authorID: me.id, day: clip.day)
+        {
             guard let idx = challenges[ci].cards.firstIndex(where: { $0.day == clip.day }),
-                  challenges[ci].cards[idx].clipFileName == nil,
-                  let fileName = fileStore.storeClip(from: clip.localURL, day: clip.day, challengeID: id)
+                challenges[ci].cards[idx].clipFileName == nil,
+                let fileName = fileStore.storeClip(from: clip.localURL, day: clip.day, challengeID: id)
             else { continue }
             challenges[ci].cards[idx].clipFileName = fileName
             challenges[ci].cards[idx].recordedAt = clip.recordedAt
@@ -363,7 +370,8 @@ final class ChallengeStore {
             && !reactions.contains(where: {
                 $0.authorID == me && $0.emoji == mine.emoji && $0.day == mine.day
                     && $0.targetAuthorID == mine.targetAuthorID
-            }) {
+            })
+        {
             reactions.append(mine)
         }
         var comments = fetched.comments
@@ -379,7 +387,7 @@ final class ChallengeStore {
     func renameRoom(_ id: UUID, to title: String) async {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty, let index = challenges.firstIndex(where: { $0.id == id }),
-              let code = challenges[index].roomCode
+            let code = challenges[index].roomCode
         else { return }
         challenges[index].title = title
         guard effects.allowsCloudRoomManagement, let me = account?.account else { return }
@@ -392,8 +400,8 @@ final class ChallengeStore {
             await roomSync.publishRoomTitle(code: code, authorID: me.id, displayName: me.displayName)
         }
         guard let latest = roomSync.latestRoomTitle(code: code),
-              let index = challenges.firstIndex(where: { $0.id == id }),
-              challenges[index].title != latest
+            let index = challenges.firstIndex(where: { $0.id == id }),
+            challenges[index].title != latest
         else { return }
         challenges[index].title = latest
     }
@@ -411,12 +419,14 @@ final class ChallengeStore {
         var uploadedAny = false
         for card in challenge.cards {
             guard isCurrentAccount(me.id, revision: revision),
-                  self.challenge(challenge.id)?.roomCode == code, !Task.isCancelled else { return uploadedAny }
+                self.challenge(challenge.id)?.roomCode == code, !Task.isCancelled
+            else { return uploadedAny }
             guard let fileName = card.clipFileName else { continue }
             for take in card.moreTakes
             where roomCopies[Self.takeKey(day: card.day, takeID: take.id)] == nil {
                 guard isCurrentAccount(me.id, revision: revision),
-                      self.challenge(challenge.id)?.roomCode == code, !Task.isCancelled else { return uploadedAny }
+                    self.challenge(challenge.id)?.roomCode == code, !Task.isCancelled
+                else { return uploadedAny }
                 let file = fileStore.clipURL(fileName: take.fileName, challengeID: challenge.id)
                 guard FileManager.default.fileExists(atPath: file.path) else { continue }
                 if await roomSync.uploadClip(
@@ -430,8 +440,11 @@ final class ChallengeStore {
                 }
             }
             guard isCurrentAccount(me.id, revision: revision),
-                  self.challenge(challenge.id)?.roomCode == code, !Task.isCancelled else { return uploadedAny }
-            if let roomCopy = roomCopies[Self.takeKey(day: card.day, takeID: nil)], roomCopy >= (card.recordedAt ?? .distantPast) {
+                self.challenge(challenge.id)?.roomCode == code, !Task.isCancelled
+            else { return uploadedAny }
+            if let roomCopy = roomCopies[Self.takeKey(day: card.day, takeID: nil)],
+                roomCopy >= (card.recordedAt ?? .distantPast)
+            {
                 continue
             }
             let file = fileStore.clipURL(fileName: fileName, challengeID: challenge.id)
@@ -453,11 +466,13 @@ final class ChallengeStore {
         in id: UUID, code: String, remote: [CloudKitService.RemoteClip]
     ) async {
         guard effects.allowsCloudRoomManagement, let me = account?.account,
-              let challenge = challenge(id) else { return }
+            let challenge = challenge(id)
+        else { return }
         let revision = AccountStore.identityRevision
         for clip in remote where clip.authorID == me.id {
             guard isCurrentAccount(me.id, revision: revision), self.challenge(id)?.roomCode == code,
-                  !Task.isCancelled else { return }
+                !Task.isCancelled
+            else { return }
             let take = takeID(of: clip, code: code)
             guard let card = challenge.cards.first(where: { $0.day == clip.day }) else { continue }
             let local: [Caption]
@@ -513,7 +528,10 @@ final class ChallengeStore {
 
             var reactions = remote.reactions
                 .filter { $0.day == day && $0.targetAuthorID == myID }
-                .map { ClipReaction(emoji: $0.emoji, authorID: $0.authorID, authorName: $0.authorName, createdAt: $0.createdAt) }
+                .map {
+                    ClipReaction(
+                        emoji: $0.emoji, authorID: $0.authorID, authorName: $0.authorName, createdAt: $0.createdAt)
+                }
             for mine in challenges[ci].cards[cardIdx].reactions where mine.authorID == myID {
                 if !reactions.contains(where: { $0.id == mine.id }) { reactions.append(mine) }
             }
@@ -523,7 +541,9 @@ final class ChallengeStore {
                 .filter { $0.day == day && $0.targetAuthorID == myID }
                 .compactMap { rc -> ClipComment? in
                     guard let uuid = UUID(uuidString: rc.id) else { return nil }
-                    return ClipComment(id: uuid, text: rc.text, authorID: rc.authorID, authorName: rc.authorName, createdAt: rc.createdAt)
+                    return ClipComment(
+                        id: uuid, text: rc.text, authorID: rc.authorID, authorName: rc.authorName,
+                        createdAt: rc.createdAt)
                 }
             for mine in challenges[ci].cards[cardIdx].comments where mine.authorID == myID {
                 if !comments.contains(where: { $0.id == mine.id }) { comments.append(mine) }
@@ -539,11 +559,13 @@ final class ChallengeStore {
     ) -> Bool {
         guard let room = challenge(roomID), room.isShared, let last = room.cards.last?.day else { return false }
         if let day = ClipFiling.targetDay(in: room) {
-            saveClip(from: url, day: day, challengeID: roomID, overlayText: overlayText,
-                     captions: captions, recordedAt: recordedAt)
+            saveClip(
+                from: url, day: day, challengeID: roomID, overlayText: overlayText,
+                captions: captions, recordedAt: recordedAt)
         } else {
-            saveClip(from: url, day: last, challengeID: roomID, overlayText: overlayText,
-                     captions: captions, recordedAt: recordedAt, take: .append)
+            saveClip(
+                from: url, day: last, challengeID: roomID, overlayText: overlayText,
+                captions: captions, recordedAt: recordedAt, take: .append)
         }
         return true
     }
@@ -577,7 +599,8 @@ final class ChallengeStore {
         }
         if let me = account?.account { seen[me.id] = me.displayName }
         if challenge.ownerID == nil, let ownerName = challenge.ownerName,
-           seen.contains(where: { $0.key != ownerName && $0.value == ownerName }) {
+            seen.contains(where: { $0.key != ownerName && $0.value == ownerName })
+        {
             seen.removeValue(forKey: ownerName)
         }
         return seen.map { (id: $0.key, name: $0.value) }.sorted {
@@ -591,7 +614,6 @@ final class ChallengeStore {
         }
         account?.signOut()
     }
-
 
     @MainActor
     func deleteAccountAndAllData() async {
@@ -642,13 +664,17 @@ final class ChallengeStore {
         var names: Set<String> = []
         for card in challenge.cards {
             for take in card.moreTakes {
-                names.insert(CloudKitService.clipRecordName(
-                    code: code, authorID: authorID, day: card.day, takeID: take.id))
+                names.insert(
+                    CloudKitService.clipRecordName(
+                        code: code, authorID: authorID, day: card.day, takeID: take.id))
             }
         }
-        for clip in roomSync.remoteClips[code] ?? [] where clip.authorID == authorID
-            && CloudKitService.takeID(fromClipRecordName: clip.id, code: code,
-                                      authorID: authorID, day: clip.day) != nil {
+        for clip in roomSync.remoteClips[code] ?? []
+        where clip.authorID == authorID
+            && CloudKitService.takeID(
+                fromClipRecordName: clip.id, code: code,
+                authorID: authorID, day: clip.day) != nil
+        {
             names.insert(clip.id)
         }
         return names.sorted()
@@ -691,10 +717,11 @@ final class ChallengeStore {
         guard let idx = challenges[ci].cards.firstIndex(where: { $0.day == day }) else { return }
 
         let card = challenges[ci].cards[idx]
-        let extraIndex: Int? = switch take {
-        case .replace(let id?): card.moreTakes.firstIndex { $0.id == id }
-        case .replace(nil), .append: nil
-        }
+        let extraIndex: Int? =
+            switch take {
+            case .replace(let id?): card.moreTakes.firstIndex { $0.id == id }
+            case .replace(nil), .append: nil
+            }
         let writesTakeOne = card.clipFileName == nil || take == .replace(nil)
 
         let fileName: String
@@ -708,8 +735,10 @@ final class ChallengeStore {
             challenges[ci].cards[idx].captions = captions
         } else if let t = extraIndex {
             let id = card.moreTakes[t].id
-            guard let stored = fileStore.storeExtraTake(
-                from: tempURL, day: day, takeID: id, challengeID: challengeID) else { return }
+            guard
+                let stored = fileStore.storeExtraTake(
+                    from: tempURL, day: day, takeID: id, challengeID: challengeID)
+            else { return }
             fileName = stored
             takeID = id
             challenges[ci].cards[idx].moreTakes[t].fileName = stored
@@ -717,13 +746,16 @@ final class ChallengeStore {
             challenges[ci].cards[idx].moreTakes[t].captions = captions
         } else {
             let id = UUID()
-            guard let stored = fileStore.storeExtraTake(
-                from: tempURL, day: day, takeID: id, challengeID: challengeID) else { return }
+            guard
+                let stored = fileStore.storeExtraTake(
+                    from: tempURL, day: day, takeID: id, challengeID: challengeID)
+            else { return }
             fileName = stored
             takeID = id
-            challenges[ci].cards[idx].moreTakes.append(ClipTake(
-                id: id, fileName: stored, recordedAt: recordedAt,
-                captions: captions))
+            challenges[ci].cards[idx].moreTakes.append(
+                ClipTake(
+                    id: id, fileName: stored, recordedAt: recordedAt,
+                    captions: captions))
         }
 
         if let code = challenges[ci].roomCode, let me = account?.account {
@@ -748,7 +780,7 @@ final class ChallengeStore {
 
     func updateOverlayText(_ text: String?, day: Int, challengeID: UUID, takeID: UUID? = nil) {
         guard let ci = challenges.firstIndex(where: { $0.id == challengeID }),
-              let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
+            let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
         else { return }
         let trimmed = text?.trimmingCharacters(in: .whitespacesAndNewlines)
         let words = trimmed?.isEmpty == true ? nil : trimmed
@@ -766,7 +798,7 @@ final class ChallengeStore {
 
     func updateCaptions(_ captions: [Caption], day: Int, challengeID: UUID, takeID: UUID? = nil) {
         guard let ci = challenges.firstIndex(where: { $0.id == challengeID }),
-              let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
+            let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
         else { return }
         let kept = captions.drawable
         if let takeID {
@@ -783,7 +815,7 @@ final class ChallengeStore {
 
     func updateCaptionSticker(_ sticker: CaptionSticker?, day: Int, challengeID: UUID, takeID: UUID? = nil) {
         guard let ci = challenges.firstIndex(where: { $0.id == challengeID }),
-              let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
+            let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
         else { return }
         if let takeID {
             guard let t = challenges[ci].cards[idx].moreTakes.firstIndex(where: { $0.id == takeID })
@@ -796,17 +828,17 @@ final class ChallengeStore {
 
     private func pushCaptionsToRoom(day: Int, takeID: UUID?, challengeIndex ci: Int) {
         guard let code = challenges[ci].roomCode, let me = account?.account,
-              let card = challenges[ci].cards.first(where: { $0.day == day })
+            let card = challenges[ci].cards.first(where: { $0.day == day })
         else { return }
-        let captions = takeID.map { id in
-            card.moreTakes.first { $0.id == id }?.captions ?? []
-        } ?? card.captions
+        let captions =
+            takeID.map { id in
+                card.moreTakes.first { $0.id == id }?.captions ?? []
+            } ?? card.captions
         Task { @MainActor in
             await roomSync.updateClipCaption(
                 code: code, day: day, authorID: me.id, captions: captions, takeID: takeID)
         }
     }
-
 
     var currentAuthor: (id: String, name: String) {
         if let me = account?.account { return (me.id, me.displayName) }
@@ -820,7 +852,8 @@ final class ChallengeStore {
 
         if isMe {
             guard let ci = challenges.firstIndex(where: { $0.id == challengeID }),
-                  let idx = challenges[ci].cards.firstIndex(where: { $0.day == day }) else { return }
+                let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
+            else { return }
             var reactions = challenges[ci].cards[idx].reactions
             if let hit = reactions.firstIndex(where: { $0.authorID == me.id && $0.emoji == emoji }) {
                 reactions.remove(at: hit)
@@ -833,12 +866,17 @@ final class ChallengeStore {
         } else {
             guard let code = challenge(challengeID)?.roomCode else { return }
             var remoteR = roomSync.remoteReactions[code] ?? []
-            let existingIdx = remoteR.firstIndex { $0.authorID == me.id && $0.emoji == emoji && $0.targetAuthorID == targetAuthorID && $0.day == day }
+            let existingIdx = remoteR.firstIndex {
+                $0.authorID == me.id && $0.emoji == emoji && $0.targetAuthorID == targetAuthorID && $0.day == day
+            }
             if let existingIdx {
                 remoteR.remove(at: existingIdx)
                 nowOn = false
             } else {
-                remoteR.append(.init(day: day, emoji: emoji, authorID: me.id, authorName: me.name, targetAuthorID: targetAuthorID, createdAt: .now))
+                remoteR.append(
+                    .init(
+                        day: day, emoji: emoji, authorID: me.id, authorName: me.name, targetAuthorID: targetAuthorID,
+                        createdAt: .now))
                 nowOn = true
             }
             roomSync.remoteReactions[code] = remoteR
@@ -853,7 +891,6 @@ final class ChallengeStore {
         }
     }
 
-
     func hasPokedToday(challengeID: UUID, targetAuthorID: String) -> Bool {
         guard let code = challenge(challengeID)?.roomCode else { return false }
         return PokeLimiter().hasPoked(code: code, targetAuthorID: targetAuthorID)
@@ -862,13 +899,14 @@ final class ChallengeStore {
     @discardableResult
     func poke(challengeID: UUID, targetAuthorID: String) -> Bool {
         guard let code = challenge(challengeID)?.roomCode,
-              let acct = account?.account, targetAuthorID != acct.id,
-              PokeLimiter().claim(code: code, targetAuthorID: targetAuthorID)
+            let acct = account?.account, targetAuthorID != acct.id,
+            PokeLimiter().claim(code: code, targetAuthorID: targetAuthorID)
         else { return false }
         Task { @MainActor in
             if await !roomSync.sendPoke(
                 code: code, authorID: acct.id, authorName: acct.displayName,
-                targetAuthorID: targetAuthorID) {
+                targetAuthorID: targetAuthorID)
+            {
                 PokeLimiter().release(code: code, targetAuthorID: targetAuthorID)
             }
         }
@@ -878,19 +916,23 @@ final class ChallengeStore {
     func addComment(_ text: String, day: Int, challengeID: UUID, targetAuthorID: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        
+
         let me = currentAuthor
         let isMe = targetAuthorID == me.id || targetAuthorID == "local"
         let comment = ClipComment(text: trimmed, authorID: me.id, authorName: me.name)
 
         if isMe {
             guard let ci = challenges.firstIndex(where: { $0.id == challengeID }),
-                  let idx = challenges[ci].cards.firstIndex(where: { $0.day == day }) else { return }
+                let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
+            else { return }
             challenges[ci].cards[idx].comments.append(comment)
         } else {
             guard let code = challenge(challengeID)?.roomCode else { return }
             var remoteC = roomSync.remoteComments[code] ?? []
-            remoteC.append(.init(id: comment.id.uuidString, day: day, text: trimmed, authorID: me.id, authorName: me.name, targetAuthorID: targetAuthorID, createdAt: comment.createdAt))
+            remoteC.append(
+                .init(
+                    id: comment.id.uuidString, day: day, text: trimmed, authorID: me.id, authorName: me.name,
+                    targetAuthorID: targetAuthorID, createdAt: comment.createdAt))
             roomSync.remoteComments[code] = remoteC
         }
 
@@ -909,7 +951,8 @@ final class ChallengeStore {
 
         if isMe {
             guard let ci = challenges.firstIndex(where: { $0.id == challengeID }),
-                  let idx = challenges[ci].cards.firstIndex(where: { $0.day == day }) else { return }
+                let idx = challenges[ci].cards.firstIndex(where: { $0.day == day })
+            else { return }
             challenges[ci].cards[idx].comments.removeAll { $0.id == commentID && $0.authorID == me.id }
         } else {
             guard let code = challenge(challengeID)?.roomCode else { return }
@@ -929,15 +972,18 @@ final class ChallengeStore {
         guard let challenge = challenge(challengeID) else { return [] }
         let presenter = ChallengePresenter(challenge: challenge)
         if let code = challenge.roomCode,
-           let remote = roomSync.remoteClips[code], !remote.isEmpty {
+            let remote = roomSync.remoteClips[code], !remote.isEmpty
+        {
             let remoteReactions = roomSync.remoteReactions[code] ?? []
             let remoteComments = roomSync.remoteComments[code] ?? []
             let myID = account?.account?.id
-            let uploaded = Set(remote.filter { $0.authorID == myID }
-                .map { Self.takeKey(day: $0.day, takeID: takeID(of: $0, code: code)) })
+            let uploaded = Set(
+                remote.filter { $0.authorID == myID }
+                    .map { Self.takeKey(day: $0.day, takeID: takeID(of: $0, code: code)) })
             let pending = localClips(in: challenge, presenter: presenter)
                 .filter { !uploaded.contains(Self.takeKey(day: $0.day, takeID: $0.takeID)) }
-            return (remote
+            return
+                (remote
                 .map { clip in
                     let isMe = clip.authorID == (account?.account?.id ?? "")
                     let card = isMe ? challenge.cards.first { c in c.day == clip.day } : nil
@@ -952,16 +998,23 @@ final class ChallengeStore {
                         localCaptions = card?.captions
                     }
 
-                    let emojis = !carriesInteractions ? [] : isMe
-                        ? (card?.reactions.map(\.emoji) ?? [])
-                        : remoteReactions.filter { $0.day == clip.day && $0.targetAuthorID == clip.authorID }.map(\.emoji)
+                    let emojis =
+                        !carriesInteractions
+                        ? []
+                        : isMe
+                            ? (card?.reactions.map(\.emoji) ?? [])
+                            : remoteReactions.filter { $0.day == clip.day && $0.targetAuthorID == clip.authorID }.map(
+                                \.emoji)
 
-                    let commentLines = !carriesInteractions ? [] : isMe
-                        ? (card.map(Self.commentLines(for:)) ?? [])
-                        : remoteComments
-                            .filter { $0.day == clip.day && $0.targetAuthorID == clip.authorID }
-                            .sorted { $0.createdAt < $1.createdAt }
-                            .map { "\($0.authorName): \($0.text)" }
+                    let commentLines =
+                        !carriesInteractions
+                        ? []
+                        : isMe
+                            ? (card.map(Self.commentLines(for:)) ?? [])
+                            : remoteComments
+                                .filter { $0.day == clip.day && $0.targetAuthorID == clip.authorID }
+                                .sorted { $0.createdAt < $1.createdAt }
+                                .map { "\($0.authorName): \($0.text)" }
 
                     return DayClip(
                         day: clip.day, url: clip.localURL, authorName: clip.authorName,
@@ -1025,24 +1078,32 @@ final class ChallengeStore {
         }
     }
 
-    func interactions(for challengeID: UUID, day: Int, targetAuthorID: String) -> (reactions: [ClipReaction], comments: [ClipComment]) {
+    func interactions(for challengeID: UUID, day: Int, targetAuthorID: String) -> (
+        reactions: [ClipReaction], comments: [ClipComment]
+    ) {
         let me = account?.account?.id ?? "local"
         let isMe = targetAuthorID == me || targetAuthorID == "local"
-        
+
         if isMe {
             guard let challenge = challenge(challengeID),
-                  let card = challenge.cards.first(where: { $0.day == day }) else { return ([], []) }
+                let card = challenge.cards.first(where: { $0.day == day })
+            else { return ([], []) }
             return (card.reactions, card.comments.sorted { $0.createdAt < $1.createdAt })
         } else {
             guard let code = challenge(challengeID)?.roomCode else { return ([], []) }
             let r = (roomSync.remoteReactions[code] ?? [])
                 .filter { $0.day == day && $0.targetAuthorID == targetAuthorID }
-                .map { ClipReaction(emoji: $0.emoji, authorID: $0.authorID, authorName: $0.authorName, createdAt: $0.createdAt) }
+                .map {
+                    ClipReaction(
+                        emoji: $0.emoji, authorID: $0.authorID, authorName: $0.authorName, createdAt: $0.createdAt)
+                }
             let c = (roomSync.remoteComments[code] ?? [])
                 .filter { $0.day == day && $0.targetAuthorID == targetAuthorID }
                 .compactMap { rc -> ClipComment? in
                     guard let id = UUID(uuidString: rc.id) else { return nil }
-                    return ClipComment(id: id, text: rc.text, authorID: rc.authorID, authorName: rc.authorName, createdAt: rc.createdAt)
+                    return ClipComment(
+                        id: id, text: rc.text, authorID: rc.authorID, authorName: rc.authorName, createdAt: rc.createdAt
+                    )
                 }
                 .sorted { $0.createdAt < $1.createdAt }
             return (r, c)

@@ -19,8 +19,9 @@ struct RoomPersonPage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 10) {
-                        MemberFace(id: column.id, name: column.isMine ? nil : column.name, size: 44,
-                                   isYou: column.isMine)
+                        MemberFace(
+                            id: column.id, name: column.isMine ? nil : column.name, size: 44,
+                            isYou: column.isMine)
                         Text(column.name)
                             .font(.system(size: 24, weight: .heavy, design: .rounded))
                             .foregroundStyle(OneDay.ink)
@@ -31,8 +32,10 @@ struct RoomPersonPage: View {
 
                     if !column.clips.isEmpty {
                         LazyVGrid(
-                            columns: [GridItem(.flexible(), spacing: 10),
-                                      GridItem(.flexible(), spacing: 10)],
+                            columns: [
+                                GridItem(.flexible(), spacing: 10),
+                                GridItem(.flexible(), spacing: 10),
+                            ],
                             spacing: 10
                         ) {
                             ForEach(column.clips) { clip in tile(clip) }
@@ -66,14 +69,16 @@ struct RoomPersonPage: View {
             onPoke()
             pokedNow = true
         } label: {
-            Label(sent ? Strings.roomTilePoked : Strings.roomTilePoke,
-                  systemImage: sent ? "checkmark" : "hand.tap.fill")
-                .font(OneDay.Font.callout)
-                .foregroundStyle(sent ? OneDay.inkFaint : OneDay.brandText)
-                .padding(.horizontal, OneDay.Space.m)
-                .frame(minHeight: 40)
-                .background(OneDay.surfaceSoft, in: Capsule())
-                .frame(minHeight: 44)
+            Label(
+                sent ? Strings.roomTilePoked : Strings.roomTilePoke,
+                systemImage: sent ? "checkmark" : "hand.tap.fill"
+            )
+            .font(OneDay.Font.callout)
+            .foregroundStyle(sent ? OneDay.inkFaint : OneDay.brandText)
+            .padding(.horizontal, OneDay.Space.m)
+            .frame(minHeight: 40)
+            .background(OneDay.surfaceSoft, in: Capsule())
+            .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
         .disabled(sent)
@@ -82,7 +87,9 @@ struct RoomPersonPage: View {
 
     private func tile(_ clip: DayClip) -> some View {
         let title = slotTitle(clip.day)
-        return Button { onPlay(clip) } label: {
+        return Button {
+            onPlay(clip)
+        } label: {
             Color.clear
                 .aspectRatio(Self.tileAspect, contentMode: .fit)
                 .overlay { ClipThumbnail(url: clip.url, refreshToken: clip.recordedAt) }
@@ -94,10 +101,13 @@ struct RoomPersonPage: View {
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: 1) {
                         if let at = clip.recordedAt, !Calendar.current.isDateInToday(at) {
-                            Text(at.formatted(.dateTime.month().day()
-                                .locale(AppLanguage.effective.locale)))
-                                .font(.system(size: 11.5, weight: .bold, design: .rounded))
-                                .opacity(0.85)
+                            Text(
+                                at.formatted(
+                                    .dateTime.month().day()
+                                        .locale(AppLanguage.effective.locale))
+                            )
+                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                            .opacity(0.85)
                         }
                         if let at = clip.recordedAt {
                             Text(at.formatted(.roomClock))

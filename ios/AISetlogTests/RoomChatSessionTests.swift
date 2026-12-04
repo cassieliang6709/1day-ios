@@ -51,8 +51,9 @@ final class RoomChatSessionTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let transport = FakeTransport()
-        let session = RoomChatSession(scope: .init(accountID: "alice", roomCode: "ABCDEF"),
-                                      directory: directory, transport: transport)
+        let session = RoomChatSession(
+            scope: .init(accountID: "alice", roomCode: "ABCDEF"),
+            directory: directory, transport: transport)
         session.setDraft("hello")
         await session.send(authorName: "Alice")
         session.setDraft("unfinished")
@@ -92,10 +93,12 @@ final class RoomChatSessionTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let transport = FakeTransport()
-        let message = RoomChatMessage(id: UUID(), roomCode: "ABCDEF", authorID: "bob", authorName: "Bob",
-                                      text: "hello", createdAt: Date(), moment: nil)
+        let message = RoomChatMessage(
+            id: UUID(), roomCode: "ABCDEF", authorID: "bob", authorName: "Bob",
+            text: "hello", createdAt: Date(), moment: nil)
         transport.fetched = [message]
-        let session = RoomChatSession(scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory, transport: transport)
+        let session = RoomChatSession(
+            scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory, transport: transport)
         await session.refresh()
         await session.delete(message.id)
         XCTAssertTrue(transport.deleted.isEmpty)
@@ -111,7 +114,8 @@ final class RoomChatSessionTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let transport = FakeTransport()
-        let session = RoomChatSession(scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory, transport: transport)
+        let session = RoomChatSession(
+            scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory, transport: transport)
         let draft = String(repeating: "好", count: 2_001)
         session.setDraft(draft)
         await session.send(authorName: "Alice")
@@ -124,9 +128,11 @@ final class RoomChatSessionTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let transport = FakeTransport()
-        let alice = RoomChatSession(scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory, transport: transport)
+        let alice = RoomChatSession(
+            scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory, transport: transport)
         alice.setDraft("private draft")
-        let bob = RoomChatSession(scope: .init(accountID: "bob", roomCode: "ABCDEF"), directory: directory, transport: transport)
+        let bob = RoomChatSession(
+            scope: .init(accountID: "bob", roomCode: "ABCDEF"), directory: directory, transport: transport)
         XCTAssertEqual(bob.state?.draft, "")
     }
 
@@ -134,7 +140,8 @@ final class RoomChatSessionTests: XCTestCase {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
         let transport = FakeTransport()
-        let session = RoomChatSession(scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory, transport: transport)
+        let session = RoomChatSession(
+            scope: .init(accountID: "alice", roomCode: "ABCDEF"), directory: directory, transport: transport)
         try Data("blocked".utf8).write(to: directory)
         session.setDraft("keep me")
         await session.send(authorName: "Alice")

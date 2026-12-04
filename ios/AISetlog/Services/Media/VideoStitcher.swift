@@ -29,11 +29,12 @@ enum VideoStitcher {
         func renderSize(sourceLongEdge: CGFloat) -> CGSize {
             let short = (sourceLongEdge * 9 / 16).rounded()
             let long = sourceLongEdge.rounded()
-            let raw: CGSize = switch self {
-            case .portrait: CGSize(width: short, height: long)
-            case .landscape: CGSize(width: long, height: short)
-            case .square: CGSize(width: short, height: short)
-            }
+            let raw: CGSize =
+                switch self {
+                case .portrait: CGSize(width: short, height: long)
+                case .landscape: CGSize(width: long, height: short)
+                case .square: CGSize(width: short, height: short)
+                }
             return CGSize(
                 width: (raw.width / 2).rounded(.down) * 2,
                 height: (raw.height / 2).rounded(.down) * 2)
@@ -117,7 +118,6 @@ enum VideoStitcher {
         var captionFrame: CGRect?
     }
 
-
     static func stitch(
         clips allClips: [DayClip], options: Options = .default,
         progress: (@Sendable (Double) -> Void)? = nil
@@ -149,31 +149,35 @@ enum VideoStitcher {
             let audio = try await asset.loadTracks(withMediaType: .audio).first
             let audioRange = audio == nil ? CMTimeRange.zero : try await audio!.load(.timeRange)
             let frameDuration = (try? await video.load(.minFrameDuration)) ?? .invalid
-            loaded.append(LoadedClip(
-                id: clip.id,
-                day: clip.day, label: clip.label, authorName: clip.authorName,
-                captions: clip.captions,
-                recordedAt: clip.recordedAt,
-                emoji: clip.emoji, comments: clip.comments,
-                asset: asset, videoRange: videoRange, videoTrack: video,
-                audioTrack: audio, audioRange: audioRange,
-                naturalSize: naturalSize, preferredTransform: transform,
-                frameDuration: frameDuration,
-                hasCameraStamp: cameraStamped.contains(clip.id)))
+            loaded.append(
+                LoadedClip(
+                    id: clip.id,
+                    day: clip.day, label: clip.label, authorName: clip.authorName,
+                    captions: clip.captions,
+                    recordedAt: clip.recordedAt,
+                    emoji: clip.emoji, comments: clip.comments,
+                    asset: asset, videoRange: videoRange, videoTrack: video,
+                    audioTrack: audio, audioRange: audioRange,
+                    naturalSize: naturalSize, preferredTransform: transform,
+                    frameDuration: frameDuration,
+                    hasCameraStamp: cameraStamped.contains(clip.id)))
         }
         guard !loaded.isEmpty else { throw StitchError.noClips }
 
         let landscapeCount = loaded.filter { $0.orientedSize.width > $0.orientedSize.height }.count
         let majorityLandscape = landscapeCount * 2 > loaded.count
-        let firstSize = loaded.first { ($0.orientedSize.width > $0.orientedSize.height) == majorityLandscape }?
+        let firstSize =
+            loaded.first { ($0.orientedSize.width > $0.orientedSize.height) == majorityLandscape }?
             .orientedSize ?? loaded[0].orientedSize
         let sourceAspect = firstSize.height > 0 ? firstSize.width / firstSize.height : 1
-        let widestMoment: Int = switch options.layout {
-        case .sequential: 1
-        case .friendsTogether:
-            Dictionary(grouping: loaded, by: \.day).values.map(\.count).max() ?? 1
-        }
-        let renderSize = options.aspect?
+        let widestMoment: Int =
+            switch options.layout {
+            case .sequential: 1
+            case .friendsTogether:
+                Dictionary(grouping: loaded, by: \.day).values.map(\.count).max() ?? 1
+            }
+        let renderSize =
+            options.aspect?
             .renderSize(sourceLongEdge: max(firstSize.width, firstSize.height))
             ?? mosaicRenderSize(
                 count: widestMoment, sourceAspect: sourceAspect,
@@ -188,7 +192,8 @@ enum VideoStitcher {
         #if targetEnvironment(simulator)
         let titleOffset = CMTime.zero
         #else
-        let titleOffset = titleCard == nil
+        let titleOffset =
+            titleCard == nil
             ? CMTime.zero
             : CMTime(seconds: options.titleSeconds, preferredTimescale: 600)
         #endif
@@ -248,10 +253,11 @@ enum VideoStitcher {
                     duration: options.titleSeconds)
             }
             if drawCaptions {
-                let multiAuthor = Set(
-                    loaded.compactMap { $0.authorName?.trimmingCharacters(in: .whitespaces) }
-                        .filter { !$0.isEmpty }
-                ).count > 1
+                let multiAuthor =
+                    Set(
+                        loaded.compactMap { $0.authorName?.trimmingCharacters(in: .whitespaces) }
+                            .filter { !$0.isEmpty }
+                    ).count > 1
                 for caption in captions {
                     addCaption(caption, to: parentLayer, renderSize: renderSize, showAuthorMark: multiAuthor)
                 }
@@ -269,8 +275,9 @@ enum VideoStitcher {
         let outURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("daily_film_\(UUID().uuidString).mp4")
 
-        guard let export = AVAssetExportSession(
-            asset: composition, presetName: AVAssetExportPresetHighestQuality)
+        guard
+            let export = AVAssetExportSession(
+                asset: composition, presetName: AVAssetExportPresetHighestQuality)
         else { throw StitchError.compositionFailed }
 
         export.outputURL = outURL
@@ -289,11 +296,9 @@ enum VideoStitcher {
         return outURL
     }
 
-
     private static func discard(_ urls: [URL]) {
         for url in urls { try? FileManager.default.removeItem(at: url) }
     }
-
 
     private struct Placement {
         let clip: LoadedClip
@@ -386,14 +391,15 @@ enum VideoStitcher {
             }
 
             let fadeSeconds = CMTimeGetSeconds(fade)
-            captions.append(CaptionWindow(
-                day: p.clip.day, label: p.clip.label, authorName: p.clip.authorName,
-                captions: p.clip.captions,
-                recordedAt: p.clip.recordedAt, emoji: p.clip.emoji, comments: p.clip.comments,
-                start: isFirst ? CMTimeGetSeconds(p.start) : CMTimeGetSeconds(p.start) + fadeSeconds,
-                end: isLast ? CMTimeGetSeconds(p.end) : CMTimeGetSeconds(p.end) - fadeSeconds,
-                hasCameraStamp: p.clip.hasCameraStamp,
-                captionFrame: p.clip.shownWhole))
+            captions.append(
+                CaptionWindow(
+                    day: p.clip.day, label: p.clip.label, authorName: p.clip.authorName,
+                    captions: p.clip.captions,
+                    recordedAt: p.clip.recordedAt, emoji: p.clip.emoji, comments: p.clip.comments,
+                    start: isFirst ? CMTimeGetSeconds(p.start) : CMTimeGetSeconds(p.start) + fadeSeconds,
+                    end: isLast ? CMTimeGetSeconds(p.end) : CMTimeGetSeconds(p.end) - fadeSeconds,
+                    hasCameraStamp: p.clip.hasCameraStamp,
+                    captionFrame: p.clip.shownWhole))
         }
 
         var params: [Int: AVMutableAudioMixInputParameters] = [:]
@@ -426,7 +432,6 @@ enum VideoStitcher {
         audioParams.append(contentsOf: params.values)
     }
 
-
     enum SequentialFraming: Equatable {
         case fill
         case fitOnBed(subject: CGRect)
@@ -434,13 +439,14 @@ enum VideoStitcher {
 
     static func sequentialFraming(orientedSize: CGSize, canvas: CGSize) -> SequentialFraming {
         guard orientedSize.width > 0, orientedSize.height > 0,
-              !FriendsTogetherCompositor.coversByCropping(
-                  oriented: orientedSize, cell: canvas)
+            !FriendsTogetherCompositor.coversByCropping(
+                oriented: orientedSize, cell: canvas)
         else { return .fill }
         let fit = min(canvas.width / orientedSize.width, canvas.height / orientedSize.height)
-        return .fitOnBed(subject: FriendsTogetherCompositor.frame(
-            of: orientedSize, scaledBy: fit,
-            centredIn: CGRect(origin: .zero, size: canvas)))
+        return .fitOnBed(
+            subject: FriendsTogetherCompositor.frame(
+                of: orientedSize, scaledBy: fit,
+                centredIn: CGRect(origin: .zero, size: canvas)))
     }
 
     private static func reframed(
@@ -449,8 +455,9 @@ enum VideoStitcher {
         var out: [LoadedClip] = []
         var scratch: [URL] = []
         for clip in loaded {
-            guard case .fitOnBed(let subject) = sequentialFraming(
-                orientedSize: clip.orientedSize, canvas: canvas)
+            guard
+                case .fitOnBed(let subject) = sequentialFraming(
+                    orientedSize: clip.orientedSize, canvas: canvas)
             else {
                 out.append(clip)
                 continue
@@ -474,13 +481,15 @@ enum VideoStitcher {
 
     private static func bedCopy(of clip: LoadedClip, canvas: CGSize) async throws -> URL {
         let composition = AVMutableComposition()
-        guard let video = composition.addMutableTrack(
-            withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+        guard
+            let video = composition.addMutableTrack(
+                withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
         else { throw StitchError.compositionFailed }
         try video.insertTimeRange(clip.videoRange, of: clip.videoTrack, at: .zero)
         if let audio = clip.audioTrack,
-           let track = composition.addMutableTrack(
-               withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            let track = composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+        {
             let duration = CMTimeMinimum(clip.audioRange.duration, clip.duration)
             try track.insertTimeRange(
                 CMTimeRange(start: clip.audioRange.start, duration: duration),
@@ -491,18 +500,23 @@ enum VideoStitcher {
         videoComposition.renderSize = canvas
         videoComposition.frameDuration = CMTime(value: 1, timescale: 30)
         videoComposition.customVideoCompositorClass = FriendsTogetherCompositor.self
-        videoComposition.instructions = [FriendsTogetherInstruction(
-            timeRange: CMTimeRange(start: .zero, duration: clip.duration),
-            placements: [FriendsTogetherPlacement(
-                trackID: video.trackID,
-                cell: CGRect(origin: .zero, size: canvas),
-                orientation: FriendsTogetherPlacement.orientation(
-                    for: clip.preferredTransform))])]
+        videoComposition.instructions = [
+            FriendsTogetherInstruction(
+                timeRange: CMTimeRange(start: .zero, duration: clip.duration),
+                placements: [
+                    FriendsTogetherPlacement(
+                        trackID: video.trackID,
+                        cell: CGRect(origin: .zero, size: canvas),
+                        orientation: FriendsTogetherPlacement.orientation(
+                            for: clip.preferredTransform))
+                ])
+        ]
 
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("reframed_\(UUID().uuidString).mov")
-        guard let export = AVAssetExportSession(
-            asset: composition, presetName: AVAssetExportPresetHighestQuality)
+        guard
+            let export = AVAssetExportSession(
+                asset: composition, presetName: AVAssetExportPresetHighestQuality)
         else { throw StitchError.compositionFailed }
         export.outputURL = url
         export.outputFileType = .mov
@@ -537,7 +551,6 @@ enum VideoStitcher {
             hasCameraStamp: clip.hasCameraStamp)
     }
 
-
     private static func buildFriendsTogether(
         loaded: [LoadedClip],
         into composition: AVMutableComposition,
@@ -558,7 +571,8 @@ enum VideoStitcher {
 
         for (day, clips) in groups {
             guard let groupDuration = clips.map(\.duration).max(),
-                  groupDuration > .zero else { continue }
+                groupDuration > .zero
+            else { continue }
             let end = CMTimeAdd(cursor, groupDuration)
             var placements: [FriendsTogetherPlacement] = []
 
@@ -569,15 +583,17 @@ enum VideoStitcher {
             let volume = max(Float(0.15), Float(0.8) / Float(clips.count))
 
             for (index, clip) in clips.enumerated() {
-                guard let videoTrack = composition.addMutableTrack(
-                    withMediaType: .video,
-                    preferredTrackID: kCMPersistentTrackID_Invalid)
+                guard
+                    let videoTrack = composition.addMutableTrack(
+                        withMediaType: .video,
+                        preferredTrackID: kCMPersistentTrackID_Invalid)
                 else { throw StitchError.compositionFailed }
 
                 let freezeAt = freezeFrames[clip.id]
                 for segment in cellSegments(
                     videoRange: clip.videoRange, momentDuration: groupDuration,
-                    freezeAt: freezeAt, frameDuration: clip.frameDuration) {
+                    freezeAt: freezeAt, frameDuration: clip.frameDuration)
+                {
                     let at = CMTimeAdd(cursor, segment.offset)
                     try videoTrack.insertTimeRange(
                         segment.source, of: clip.videoTrack, at: at)
@@ -597,24 +613,27 @@ enum VideoStitcher {
                     y: top,
                     width: edge(column + 1, of: columns, across: renderSize.width) - left,
                     height: edge(row + 1, of: rows, across: renderSize.height) - top)
-                placements.append(FriendsTogetherPlacement(
-                    trackID: videoTrack.trackID,
-                    cell: cell,
-                    orientation: FriendsTogetherPlacement.orientation(
-                        for: clip.preferredTransform)))
+                placements.append(
+                    FriendsTogetherPlacement(
+                        trackID: videoTrack.trackID,
+                        cell: cell,
+                        orientation: FriendsTogetherPlacement.orientation(
+                            for: clip.preferredTransform)))
 
                 for caption in clip.captions {
                     guard let words = caption.trimmedText else { continue }
-                    authorCaptions.append(AuthorCaptionWindow(
-                        text: words, sticker: caption.placed, cell: cell,
-                        start: CMTimeGetSeconds(cursor), end: CMTimeGetSeconds(end)))
+                    authorCaptions.append(
+                        AuthorCaptionWindow(
+                            text: words, sticker: caption.placed, cell: cell,
+                            start: CMTimeGetSeconds(cursor), end: CMTimeGetSeconds(end)))
                 }
 
                 if freezeAt == nil,
-                   let audio = clip.audioTrack,
-                   let audioTrack = composition.addMutableTrack(
-                       withMediaType: .audio,
-                       preferredTrackID: kCMPersistentTrackID_Invalid) {
+                    let audio = clip.audioTrack,
+                    let audioTrack = composition.addMutableTrack(
+                        withMediaType: .audio,
+                        preferredTrackID: kCMPersistentTrackID_Invalid)
+                {
                     var audioCursor = cursor
                     while audioCursor < end {
                         let duration = CMTimeMinimum(
@@ -633,19 +652,21 @@ enum VideoStitcher {
                 }
             }
 
-            instructions.append(FriendsTogetherInstruction(
-                timeRange: CMTimeRange(start: cursor, end: end),
-                placements: placements))
-            captions.append(CaptionWindow(
-                day: day,
-                label: clips.first?.label,
-                authorName: nil,
-                captions: [],
-                recordedAt: clips.compactMap(\.recordedAt).max(),
-                emoji: clips.flatMap(\.emoji),
-                comments: clips.flatMap(\.comments),
-                start: CMTimeGetSeconds(cursor),
-                end: CMTimeGetSeconds(end)))
+            instructions.append(
+                FriendsTogetherInstruction(
+                    timeRange: CMTimeRange(start: cursor, end: end),
+                    placements: placements))
+            captions.append(
+                CaptionWindow(
+                    day: day,
+                    label: clips.first?.label,
+                    authorName: nil,
+                    captions: [],
+                    recordedAt: clips.compactMap(\.recordedAt).max(),
+                    emoji: clips.flatMap(\.emoji),
+                    comments: clips.flatMap(\.comments),
+                    start: CMTimeGetSeconds(cursor),
+                    end: CMTimeGetSeconds(end)))
             cursor = end
         }
     }
@@ -673,11 +694,13 @@ enum VideoStitcher {
             let wanted = CMTime(seconds: max(freezeAt, 0), preferredTimescale: 600)
             let into = CMTimeClampToRange(
                 wanted, range: CMTimeRange(start: .zero, duration: latest))
-            return [CellSegment(
-                source: CMTimeRange(
-                    start: CMTimeAdd(videoRange.start, into), duration: oneFrame),
-                offset: .zero,
-                duration: momentDuration)]
+            return [
+                CellSegment(
+                    source: CMTimeRange(
+                        start: CMTimeAdd(videoRange.start, into), duration: oneFrame),
+                    offset: .zero,
+                    duration: momentDuration)
+            ]
         }
 
         var segments: [CellSegment] = []
@@ -685,10 +708,11 @@ enum VideoStitcher {
         while offset < momentDuration {
             let duration = CMTimeMinimum(
                 videoRange.duration, CMTimeSubtract(momentDuration, offset))
-            segments.append(CellSegment(
-                source: CMTimeRange(start: videoRange.start, duration: duration),
-                offset: offset,
-                duration: duration))
+            segments.append(
+                CellSegment(
+                    source: CMTimeRange(start: videoRange.start, duration: duration),
+                    offset: offset,
+                    duration: duration))
             offset = CMTimeAdd(offset, duration)
         }
         return segments
@@ -699,7 +723,6 @@ enum VideoStitcher {
         return clips.filter { ids.contains($0.id) }
     }
 
-
     private static func fillTransform(for clip: LoadedClip, into rect: CGRect) -> CGAffineTransform {
         let r = CGRect(origin: .zero, size: clip.naturalSize).applying(clip.preferredTransform)
         var transform = clip.preferredTransform.concatenating(
@@ -708,9 +731,10 @@ enum VideoStitcher {
         let scale = max(rect.width / oriented.width, rect.height / oriented.height)
         transform = transform.concatenating(CGAffineTransform(scaleX: scale, y: scale))
         let scaled = CGSize(width: oriented.width * scale, height: oriented.height * scale)
-        transform = transform.concatenating(CGAffineTransform(
-            translationX: rect.minX + (rect.width - scaled.width) / 2,
-            y: rect.minY + (rect.height - scaled.height) / 2))
+        transform = transform.concatenating(
+            CGAffineTransform(
+                translationX: rect.minX + (rect.width - scaled.width) / 2,
+                y: rect.minY + (rect.height - scaled.height) / 2))
         return transform
     }
 
@@ -734,10 +758,12 @@ enum VideoStitcher {
         }
         let (rows, columns) = grid(for: max(count, 1), sourceAspect: sourceAspect)
         let mosaic = sourceAspect * CGFloat(columns) / CGFloat(rows)
-        let ratio = mosaic > elongationLimit || mosaic < 1 / elongationLimit
+        let ratio =
+            mosaic > elongationLimit || mosaic < 1 / elongationLimit
             ? sourceAspect
             : mosaic
-        let raw = ratio >= 1
+        let raw =
+            ratio >= 1
             ? CGSize(width: longEdge, height: longEdge / ratio)
             : CGSize(width: longEdge * ratio, height: longEdge)
         return CGSize(
@@ -745,14 +771,14 @@ enum VideoStitcher {
             height: max((raw.height / 2).rounded(.down) * 2, 2))
     }
 
-
     static func addTitleCard(
         _ card: TitleCard, to parentLayer: CALayer, renderSize: CGSize, duration: Double
     ) {
         let titleSize = renderSize.height * 0.05
         let subtitleSize = titleSize * 0.45
 
-        func textLayer(_ string: String, size: CGFloat, weight: UIFont.Weight, alpha: CGFloat) -> (CATextLayer, CGSize) {
+        func textLayer(_ string: String, size: CGFloat, weight: UIFont.Weight, alpha: CGFloat) -> (CATextLayer, CGSize)
+        {
             let maxWidth = renderSize.width * 0.88
             var fontSize = size
             var attributed: NSAttributedString
@@ -761,11 +787,13 @@ enum VideoStitcher {
                 let font = UIFont(
                     descriptor: base.fontDescriptor.withDesign(.rounded) ?? base.fontDescriptor,
                     size: fontSize)
-                attributed = NSAttributedString(string: string, attributes: [
-                    .font: font,
-                    .foregroundColor: UIColor.white.withAlphaComponent(alpha),
-                    .kern: fontSize * 0.04,
-                ])
+                attributed = NSAttributedString(
+                    string: string,
+                    attributes: [
+                        .font: font,
+                        .foregroundColor: UIColor.white.withAlphaComponent(alpha),
+                        .kern: fontSize * 0.04,
+                    ])
                 if attributed.size().width <= maxWidth { break }
                 fontSize *= 0.94
             } while fontSize > size * 0.4
@@ -823,10 +851,12 @@ enum VideoStitcher {
         let ink = sticker.tint.uiColor
         var attributed = NSAttributedString()
         repeat {
-            attributed = NSAttributedString(string: text, attributes: [
-                .font: roundedFont(size: fontSize, weight: weight),
-                .foregroundColor: ink,
-            ])
+            attributed = NSAttributedString(
+                string: text,
+                attributes: [
+                    .font: roundedFont(size: fontSize, weight: weight),
+                    .foregroundColor: ink,
+                ])
             let plateWidth = (plate?.padH ?? 0) * 2 * fontSize
             if attributed.size().width + plateWidth <= maxWidth { break }
             fontSize *= 0.92
@@ -908,11 +938,13 @@ enum VideoStitcher {
             let font = UIFont(
                 descriptor: baseFont.fontDescriptor.withDesign(.rounded) ?? baseFont.fontDescriptor,
                 size: fontSize)
-            attributed = NSAttributedString(string: label, attributes: [
-                .font: font,
-                .foregroundColor: UIColor.white,
-                .kern: fontSize * 0.08,
-            ])
+            attributed = NSAttributedString(
+                string: label,
+                attributes: [
+                    .font: font,
+                    .foregroundColor: UIColor.white,
+                    .kern: fontSize * 0.08,
+                ])
             let padH = fontSize * 0.95
             if attributed.size().width + padH * 2 <= maxWidth { break }
             fontSize *= 0.92
@@ -1012,9 +1044,11 @@ enum VideoStitcher {
 
         for (i, glyph) in emoji.enumerated() {
             let layer = CATextLayer()
-            layer.string = NSAttributedString(string: glyph, attributes: [
-                .font: UIFont.systemFont(ofSize: size * 0.82),
-            ])
+            layer.string = NSAttributedString(
+                string: glyph,
+                attributes: [
+                    .font: UIFont.systemFont(ofSize: size * 0.82)
+                ])
             layer.alignmentMode = .center
             layer.contentsScale = 2
             layer.frame = CGRect(
@@ -1023,7 +1057,8 @@ enum VideoStitcher {
                 width: size, height: size)
 
             let stagger = min(Double(i) * 0.12, max(duration - 0.4, 0))
-            let begin = caption.start <= 0
+            let begin =
+                caption.start <= 0
                 ? AVCoreAnimationBeginTimeAtZero + stagger
                 : caption.start + stagger
             let life = max(duration - stagger, 0.2)
@@ -1080,10 +1115,12 @@ enum VideoStitcher {
             var size = fontSize
             var attributed: NSAttributedString
             repeat {
-                attributed = NSAttributedString(string: line, attributes: [
-                    .font: roundedFont(size: size, weight: .semibold),
-                    .foregroundColor: UIColor.white,
-                ])
+                attributed = NSAttributedString(
+                    string: line,
+                    attributes: [
+                        .font: roundedFont(size: size, weight: .semibold),
+                        .foregroundColor: UIColor.white,
+                    ])
                 if attributed.size().width + padH * 2 <= maxWidth { break }
                 size *= 0.92
             } while size > 8
@@ -1107,7 +1144,8 @@ enum VideoStitcher {
             bubble.addSublayer(text)
 
             let stagger = min(Double(i) * 0.25, max(duration - 0.5, 0))
-            let begin = caption.start <= 0
+            let begin =
+                caption.start <= 0
                 ? AVCoreAnimationBeginTimeAtZero + stagger
                 : caption.start + stagger
             let life = max(duration - stagger, 0.2)
@@ -1215,10 +1253,12 @@ enum VideoStitcher {
         if let authorName = caption.authorName, !authorName.isEmpty {
             let markText = CATextLayer()
             let markFontSize = markSize * 0.38
-            markText.string = NSAttributedString(string: Identity.initial(for: authorName), attributes: [
-                .font: roundedFont(size: markFontSize, weight: .black),
-                .foregroundColor: UIColor.black,
-            ])
+            markText.string = NSAttributedString(
+                string: Identity.initial(for: authorName),
+                attributes: [
+                    .font: roundedFont(size: markFontSize, weight: .black),
+                    .foregroundColor: UIColor.black,
+                ])
             markText.alignmentMode = .center
             markText.contentsScale = 2
             markText.frame = CGRect(
@@ -1241,11 +1281,13 @@ enum VideoStitcher {
 
         let date = CATextLayer()
         let dateFontSize = stampHeight * 0.2
-        date.string = NSAttributedString(string: dateText.uppercased(), attributes: [
-            .font: roundedFont(size: dateFontSize, weight: .heavy),
-            .foregroundColor: UIColor.white.withAlphaComponent(0.82),
-            .kern: dateFontSize * 0.05,
-        ])
+        date.string = NSAttributedString(
+            string: dateText.uppercased(),
+            attributes: [
+                .font: roundedFont(size: dateFontSize, weight: .heavy),
+                .foregroundColor: UIColor.white.withAlphaComponent(0.82),
+                .kern: dateFontSize * 0.05,
+            ])
         date.contentsScale = 2
         date.frame = CGRect(
             x: textX,
@@ -1256,10 +1298,12 @@ enum VideoStitcher {
 
         let time = CATextLayer()
         let timeFontSize = stampHeight * 0.28
-        time.string = NSAttributedString(string: timeText, attributes: [
-            .font: roundedFont(size: timeFontSize, weight: .black),
-            .foregroundColor: UIColor.white,
-        ])
+        time.string = NSAttributedString(
+            string: timeText,
+            attributes: [
+                .font: roundedFont(size: timeFontSize, weight: .black),
+                .foregroundColor: UIColor.white,
+            ])
         time.contentsScale = 2
         time.frame = CGRect(
             x: textX,
@@ -1293,11 +1337,13 @@ enum VideoStitcher {
 
         let text = "\(formattedStampDateShort(caption.recordedAt))  ·  \(formattedStampTime(caption.recordedAt))"
         let fontSize = max(minEdge * 0.032, 12)
-        let attributed = NSAttributedString(string: text, attributes: [
-            .font: roundedFont(size: fontSize, weight: .heavy),
-            .foregroundColor: UIColor.white,
-            .kern: fontSize * 0.02,
-        ])
+        let attributed = NSAttributedString(
+            string: text,
+            attributes: [
+                .font: roundedFont(size: fontSize, weight: .heavy),
+                .foregroundColor: UIColor.white,
+                .kern: fontSize * 0.02,
+            ])
         let textSize = attributed.size()
         let padH = fontSize * 0.72
         let padV = fontSize * 0.42
@@ -1348,11 +1394,13 @@ enum VideoStitcher {
 
     static func addWatermark(to parentLayer: CALayer, renderSize: CGSize) {
         let fontSize = max(renderSize.height * 0.016, 11)
-        let attributed = NSAttributedString(string: "1Day", attributes: [
-            .font: roundedFont(size: fontSize, weight: .heavy),
-            .foregroundColor: UIColor.white.withAlphaComponent(0.62),
-            .kern: fontSize * 0.04,
-        ])
+        let attributed = NSAttributedString(
+            string: "1Day",
+            attributes: [
+                .font: roundedFont(size: fontSize, weight: .heavy),
+                .foregroundColor: UIColor.white.withAlphaComponent(0.62),
+                .kern: fontSize * 0.04,
+            ])
         let textSize = attributed.size()
         let left = renderSize.width * 0.045
         let bottom = renderSize.height * 0.028

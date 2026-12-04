@@ -19,7 +19,8 @@ enum DraftFiler {
             if challenge.isShared {
                 if store.sendToRoom(
                     from: drafts.url(for: draft), roomID: challenge.id,
-                    captions: draft.captions, recordedAt: draft.recordedAt) {
+                    captions: draft.captions, recordedAt: draft.recordedAt)
+                {
                     landed.append(challenge)
                 }
                 continue
@@ -30,7 +31,8 @@ enum DraftFiler {
                 challengeID: challenge.id, captions: draft.captions,
                 recordedAt: draft.recordedAt)
             if store.challenge(challenge.id)?.cards
-                .first(where: { $0.day == day })?.clipFileName != nil {
+                .first(where: { $0.day == day })?.clipFileName != nil
+            {
                 landed.append(challenge)
             }
         }
@@ -99,7 +101,9 @@ private struct DraftActionsModifier: ViewModifier {
                 blocked?.title ?? "", isPresented: isPresent($blocked), presenting: blocked
             ) { _ in
                 Button(Strings.ok, role: .cancel) {}
-            } message: { Text($0.message) }
+            } message: {
+                Text($0.message)
+            }
             .signInGate($afterSignIn)
             .overlay(alignment: .top) { toastView }
             .onChange(of: send) { _, draft in

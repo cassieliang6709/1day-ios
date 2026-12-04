@@ -96,10 +96,13 @@ struct ClipDraftsView: View {
         }
         .scrollIndicators(.hidden)
         .task(id: drafts.sortedDrafts.map(\.id)) {
-            ClipCameraIndex.shared.load(drafts.sortedDrafts.map {
-                (key: ClipCameraIndex.key(url: drafts.url(for: $0), recordedAt: $0.recordedAt),
-                 url: drafts.url(for: $0))
-            })
+            ClipCameraIndex.shared.load(
+                drafts.sortedDrafts.map {
+                    (
+                        key: ClipCameraIndex.key(url: drafts.url(for: $0), recordedAt: $0.recordedAt),
+                        url: drafts.url(for: $0)
+                    )
+                })
         }
     }
 
@@ -175,7 +178,6 @@ struct ClipDraftsView: View {
         .padding(30)
     }
 
-
     private func recordedLine(_ draft: ClipDraft) -> String {
         draft.recordedAt.formatted(
             .dateTime.month().day().hour().minute()
@@ -188,7 +190,6 @@ struct ClipDraftsView: View {
         return [camera?.displayName, Strings.draftSize(draft.byteSize)]
             .compactMap { $0 }.joined(separator: " · ")
     }
-
 
     private func candidates(for draft: ClipDraft) -> [Challenge] {
         DraftFiler.candidates(for: draft, in: store)

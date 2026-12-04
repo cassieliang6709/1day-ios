@@ -2,7 +2,6 @@ import SwiftUI
 import AVKit
 import Observation
 
-
 @Observable
 final class VlogPlayback {
     let player: AVPlayer
@@ -30,7 +29,8 @@ final class VlogPlayback {
             guard let self, !isScrubbing else { return }
             current = time.seconds
             if let itemDuration = player.currentItem?.duration.seconds,
-               itemDuration.isFinite, itemDuration > 0 {
+                itemDuration.isFinite, itemDuration > 0
+            {
                 duration = itemDuration
             }
         }
@@ -124,19 +124,21 @@ struct VlogPlayer: View {
                 RoundedRectangle(cornerRadius: OneDay.Radius.card, style: .continuous)
                     .strokeBorder(.white.opacity(0.14), lineWidth: 1)
             }
-        .oneDaySoftShadow(strength: 1.2)
-        .onAppear {
-            guard autoplay else { return }
-            playback.toggle()
-        }
-        .onDisappear { playback.pause() }
-        .fullScreenCover(isPresented: $expanded) {
-            FullscreenFilm(url: url) { expanded = false }
-        }
+            .oneDaySoftShadow(strength: 1.2)
+            .onAppear {
+                guard autoplay else { return }
+                playback.toggle()
+            }
+            .onDisappear { playback.pause() }
+            .fullScreenCover(isPresented: $expanded) {
+                FullscreenFilm(url: url) { expanded = false }
+            }
     }
 
     private var bigPlayButton: some View {
-        Button { playback.toggle() } label: {
+        Button {
+            playback.toggle()
+        } label: {
             Image(systemName: "play.fill")
                 .font(.system(size: 24))
                 .foregroundStyle(OneDay.brandText)
@@ -152,7 +154,9 @@ struct VlogPlayer: View {
 
     private var controls: some View {
         HStack(spacing: 12) {
-            Button { playback.toggle() } label: {
+            Button {
+                playback.toggle()
+            } label: {
                 Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.white)
@@ -176,7 +180,9 @@ struct VlogPlayer: View {
                 .foregroundStyle(.white.opacity(0.85))
                 .accessibilityHidden(true)
 
-            Button { expanded = true } label: {
+            Button {
+                expanded = true
+            } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(OneDay.Font.rounded(.caption, weight: .bold))
                     .foregroundStyle(.white)
@@ -232,7 +238,8 @@ private struct Scrubber: View {
         .accessibilityElement()
         .accessibilityLabel(Strings.playbackPosition)
         .accessibilityValue(
-            "\(VlogPlayback.timecode(playback.current)) / \(VlogPlayback.timecode(playback.duration))")
+            "\(VlogPlayback.timecode(playback.current)) / \(VlogPlayback.timecode(playback.duration))"
+        )
         .accessibilityAdjustableAction { direction in
             guard playback.duration > 0 else { return }
             let step: Double

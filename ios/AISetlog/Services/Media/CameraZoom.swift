@@ -39,7 +39,6 @@ struct CameraZoom: Equatable {
             maxFactor: device.maxAvailableVideoZoomFactor)
     }
 
-
     var minDisplay: CGFloat { minFactor / base }
     var maxDisplay: CGFloat { min(maxFactor / base, Self.interactiveCeiling) }
 
@@ -53,7 +52,6 @@ struct CameraZoom: Equatable {
         guard display.isFinite else { return 1 }
         return min(max(display, minDisplay), maxDisplay)
     }
-
 
     func presets(from candidates: [CGFloat] = CameraZoom.defaultPresets) -> [CGFloat] {
         let kept = candidates.filter {

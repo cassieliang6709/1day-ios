@@ -27,9 +27,11 @@ enum LockedCaptureImporter {
         }
         for movie in files where movie.pathExtension == "mov" {
             guard let id = UUID(uuidString: movie.deletingPathExtension().lastPathComponent),
-                  !manifests.contains(where: { $0.id == id }), !imported.contains(id.uuidString)
+                !manifests.contains(where: { $0.id == id }), !imported.contains(id.uuidString)
             else { continue }
-            let values = try movie.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey])
+            let values = try movie.resourceValues(forKeys: [
+                .isRegularFileKey, .isSymbolicLinkKey, .contentModificationDateKey,
+            ])
             guard values.isRegularFile == true, values.isSymbolicLink != true else {
                 throw CocoaError(.fileReadCorruptFile)
             }
@@ -40,9 +42,10 @@ enum LockedCaptureImporter {
             let size = try await track.load(.naturalSize)
             let transform = try await track.load(.preferredTransform)
             let oriented = size.applying(transform)
-            manifests.append(LockedCaptureManifest(
-                id: id, recordedAt: values.contentModificationDate ?? .now,
-                landscape: abs(oriented.width) > abs(oriented.height)))
+            manifests.append(
+                LockedCaptureManifest(
+                    id: id, recordedAt: values.contentModificationDate ?? .now,
+                    landscape: abs(oriented.width) > abs(oriented.height)))
         }
         for manifest in manifests {
             try Task.checkCancellation()

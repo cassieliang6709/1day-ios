@@ -16,7 +16,8 @@ enum RoomContentCache {
         private var target: Target {
             switch self {
             case .reaction(let value, _):
-                return .reaction(day: value.day, authorID: value.authorID, targetID: value.targetAuthorID, emoji: value.emoji)
+                return .reaction(
+                    day: value.day, authorID: value.authorID, targetID: value.targetAuthorID, emoji: value.emoji)
             case .comment(let value): return .comment(value.id)
             case .deletedComment(let id, _): return .comment(id)
             }
@@ -64,7 +65,9 @@ enum RoomContentCache {
 
         func refreshing(with fresh: Interactions, now: Date = .now) -> Interactions {
             var merged = fresh
-            let recent = (confirmedChanges ?? []).filter { now.timeIntervalSince($0.at) < RoomContentCache.confirmationGrace }
+            let recent = (confirmedChanges ?? []).filter {
+                now.timeIntervalSince($0.at) < RoomContentCache.confirmationGrace
+            }
             for change in recent { change.apply(to: &merged) }
             merged.confirmedChanges = recent
             return merged
@@ -93,9 +96,10 @@ enum RoomContentCache {
         let records = clips.filter {
             $0.localURL.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL
         }.map {
-            Clip(id: $0.id, day: $0.day, authorID: $0.authorID, authorName: $0.authorName,
-                 recordedAt: $0.recordedAt, fileName: $0.localURL.lastPathComponent,
-                 overlayText: $0.overlayText, captionSticker: $0.captionSticker, captionsJSON: $0.captionsJSON)
+            Clip(
+                id: $0.id, day: $0.day, authorID: $0.authorID, authorName: $0.authorName,
+                recordedAt: $0.recordedAt, fileName: $0.localURL.lastPathComponent,
+                overlayText: $0.overlayText, captionSticker: $0.captionSticker, captionsJSON: $0.captionsJSON)
         }
         try save(records, name: "clips.json", in: directory, accountID: accountID)
     }
@@ -104,7 +108,8 @@ enum RoomContentCache {
         guard let clips: [Clip] = load(name: "clips.json", in: directory, accountID: accountID) else { return nil }
         return clips.compactMap { clip in
             guard !clip.fileName.isEmpty, clip.fileName != ".", clip.fileName != "..",
-                  (clip.fileName as NSString).lastPathComponent == clip.fileName else { return nil }
+                (clip.fileName as NSString).lastPathComponent == clip.fileName
+            else { return nil }
             let url = directory.appendingPathComponent(clip.fileName)
             guard let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > 0 else { return nil }
             return CloudKitService.RemoteClip(
@@ -132,8 +137,9 @@ enum RoomContentCache {
 
     private static func load<Value: Codable>(name: String, in directory: URL, accountID: String?) -> Value? {
         guard let data = try? Data(contentsOf: directory.appendingPathComponent(name)),
-              let snapshot = try? JSONDecoder().decode(Snapshot<Value>.self, from: data),
-              snapshot.schema == 1, snapshot.accountID == accountID else { return nil }
+            let snapshot = try? JSONDecoder().decode(Snapshot<Value>.self, from: data),
+            snapshot.schema == 1, snapshot.accountID == accountID
+        else { return nil }
         return snapshot.value
     }
 }

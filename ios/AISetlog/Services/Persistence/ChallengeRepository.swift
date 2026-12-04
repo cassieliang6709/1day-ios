@@ -29,7 +29,8 @@ final class UserDefaultsChallengeRepository: ChallengeRepository {
 
     func loadChallenges() -> [Challenge] {
         if let data = defaults.data(forKey: Self.defaultsKey),
-           let saved = try? JSONDecoder().decode([Challenge].self, from: data) {
+            let saved = try? JSONDecoder().decode([Challenge].self, from: data)
+        {
             return saved
         }
         return migrateLegacyIfNeeded()
@@ -48,7 +49,7 @@ final class UserDefaultsChallengeRepository: ChallengeRepository {
             var cards: [DayCard]
         }
         guard let data = defaults.data(forKey: Self.legacyKey),
-              let old = try? JSONDecoder().decode(LegacyChallenge.self, from: data)
+            let old = try? JSONDecoder().decode(LegacyChallenge.self, from: data)
         else { return [] }
 
         let migrated = Challenge(

@@ -42,7 +42,12 @@ final class ClipThumbnailCacheTests: XCTestCase {
         let thumbnail = try XCTUnwrap(first)
         XCTAssertGreaterThan(thumbnail.size.height, thumbnail.size.width)
         XCTAssertLessThanOrEqual(max(thumbnail.size.width, thumbnail.size.height), 600)
-        let reopened = ClipThumbnailCache(directory: thumbnailDirectory, generate: { _ in XCTFail("A persisted thumbnail must not decode the video again"); return nil })
+        let reopened = ClipThumbnailCache(
+            directory: thumbnailDirectory,
+            generate: { _ in
+                XCTFail("A persisted thumbnail must not decode the video again")
+                return nil
+            })
         let restored = await reopened.image(for: url)
         XCTAssertEqual(restored?.size, thumbnail.size)
     }
@@ -91,7 +96,8 @@ final class ClipThumbnailCacheTests: XCTestCase {
         let cache = ClipThumbnailCache(directory: thumbnailDirectory, generate: { await probe.generate($0) })
         _ = await cache.image(for: url)
         let directory = thumbnailDirectory
-        let thumbnail = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).first)
+        let thumbnail = try XCTUnwrap(
+            FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).first)
         try Data("broken".utf8).write(to: thumbnail)
         let regenerated = await cache.image(for: url)
         XCTAssertNotNil(regenerated)
@@ -122,10 +128,12 @@ final class ClipThumbnailCacheTests: XCTestCase {
         _ = await cache.image(for: first)
         _ = await cache.image(for: second)
         cache.removeImages(in: first.deletingLastPathComponent())
-        let reopened = ClipThumbnailCache(directory: thumbnailDirectory, generate: { _ in
-            XCTFail("Another room's persisted thumbnail must remain available")
-            return nil
-        })
+        let reopened = ClipThumbnailCache(
+            directory: thumbnailDirectory,
+            generate: { _ in
+                XCTFail("Another room's persisted thumbnail must remain available")
+                return nil
+            })
         let retained = await reopened.image(for: second)
         XCTAssertNotNil(retained)
         _ = await cache.image(for: first)
@@ -162,8 +170,9 @@ final class ClipThumbnailCacheTests: XCTestCase {
         let thumbnail = image
         let cache = ClipThumbnailCache(generate: { _ in thumbnail })
         func cachedFiles() -> Set<URL> {
-            Set((try? FileManager.default.contentsOfDirectory(
-                at: ClipThumbnailCache.defaultDirectory, includingPropertiesForKeys: nil)) ?? [])
+            Set(
+                (try? FileManager.default.contentsOfDirectory(
+                    at: ClipThumbnailCache.defaultDirectory, includingPropertiesForKeys: nil)) ?? [])
         }
         for (directory, cleanup) in scopes {
             defer { cleanup() }

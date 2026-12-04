@@ -23,7 +23,8 @@ private final class StoryResponseProtocol: URLProtocol {
     override func startLoading() {
         let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data(#"{"title":" Moving day ","prompts":["First box","New door","Evening light"]}"#.utf8))
+        client?.urlProtocol(
+            self, didLoad: Data(#"{"title":" Moving day ","prompts":["First box","New door","Evening light"]}"#.utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
     override func stopLoading() {}

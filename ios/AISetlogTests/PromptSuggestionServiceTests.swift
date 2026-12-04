@@ -24,7 +24,6 @@ final class PromptSuggestionServiceTests: XCTestCase {
             deviceID: "test-device")
     }
 
-
     func testAWellFormedResponseParsesIntoPrompts() throws {
         let data = Data(#"{"prompts":["出门前","第一个箱子","新家的灯"]}"#.utf8)
 
@@ -66,7 +65,6 @@ final class PromptSuggestionServiceTests: XCTestCase {
 
         XCTAssertEqual(prompts, ["一", "二", "三"])
     }
-
 
     func testASuccessfulCallReturnsPrompts() async throws {
         StubURLProtocol.respond(status: 200, body: #"{"prompts":["出门前","第一个箱子"]}"#)
@@ -131,7 +129,6 @@ final class PromptSuggestionServiceTests: XCTestCase {
         }
     }
 
-
     func testATransientFailureIsRetriedOnce() async throws {
         StubURLProtocol.respond(status: 200, body: #"{"prompts":["出门前","第一个箱子"]}"#)
         StubURLProtocol.failuresBeforeSuccess = 1
@@ -178,7 +175,6 @@ final class PromptSuggestionServiceTests: XCTestCase {
         XCTAssertEqual(StubURLProtocol.lastMethod, "HEAD")
         XCTAssertNil(StubURLProtocol.lastBody)
     }
-
 
     func testTheInstallIDIsMintedOnceAndKept() throws {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "install-id-tests"))

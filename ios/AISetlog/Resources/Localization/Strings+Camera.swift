@@ -2,11 +2,13 @@ import Foundation
 
 extension Strings {
     static var filmMayContinueInBackground: String {
-        AppLanguage.effective.resolved == .chinese ? "可以切换到其他应用，影片会继续生成。" : "You can use another app while your film is created."
+        AppLanguage.effective.resolved == .chinese
+            ? "可以切换到其他应用，影片会继续生成。" : "You can use another app while your film is created."
     }
 
     static var filmKeepOpen: String {
-        AppLanguage.effective.resolved == .chinese ? "请保持 1Day 在前台，等待影片生成。" : "Keep 1Day open while your film is created."
+        AppLanguage.effective.resolved == .chinese
+            ? "请保持 1Day 在前台，等待影片生成。" : "Keep 1Day open while your film is created."
     }
     static var captureImportFailed: String {
         AppLanguage.effective.resolved == .chinese

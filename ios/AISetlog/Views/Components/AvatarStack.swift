@@ -1,6 +1,5 @@
 import SwiftUI
 
-
 struct AvatarDot: View {
     let name: String?
     var size: CGFloat = 34
@@ -34,36 +33,36 @@ struct AvatarDot: View {
                     .accessibilityHidden(true)
             }
         }
-            .frame(width: size, height: size)
-            .background {
-                if image != nil {
-                    Circle().fill(Color.white)
-                } else if isPending {
-                    Circle().fill(tint.opacity(0.14))
-                } else if hasName {
-                    Circle().fill(tint.gradient)
-                } else {
-                    Circle().fill(Color.oneDayMist)
-                }
+        .frame(width: size, height: size)
+        .background {
+            if image != nil {
+                Circle().fill(Color.white)
+            } else if isPending {
+                Circle().fill(tint.opacity(0.14))
+            } else if hasName {
+                Circle().fill(tint.gradient)
+            } else {
+                Circle().fill(Color.oneDayMist)
             }
-            .clipShape(Circle())
-            .overlay {
-                if isPending {
-                    Circle().strokeBorder(
-                        tint.opacity(0.5),
-                        style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                }
+        }
+        .clipShape(Circle())
+        .overlay {
+            if isPending {
+                Circle().strokeBorder(
+                    tint.opacity(0.5),
+                    style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
             }
-            .overlay {
-                Circle().strokeBorder(.white, lineWidth: size * 0.06)
+        }
+        .overlay {
+            Circle().strokeBorder(.white, lineWidth: size * 0.06)
+        }
+        .overlay {
+            if isYou {
+                Circle()
+                    .strokeBorder(Color.oneDayMint, lineWidth: size * 0.07)
+                    .padding(-size * 0.07)
             }
-            .overlay {
-                if isYou {
-                    Circle()
-                        .strokeBorder(Color.oneDayMint, lineWidth: size * 0.07)
-                        .padding(-size * 0.07)
-                }
-            }
+        }
     }
 }
 
@@ -132,8 +131,10 @@ struct RoomAvatarCluster: View {
         }
         .frame(width: RoomAvatarLayout.width, height: RoomAvatarLayout.height)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([Strings.memberCount(members.count)] + members.map {
-            $0.name.isEmpty ? Strings.defaultMemberName : $0.name
-        }).joined(separator: ", "))
+        .accessibilityLabel(
+            ([Strings.memberCount(members.count)]
+                + members.map {
+                    $0.name.isEmpty ? Strings.defaultMemberName : $0.name
+                }).joined(separator: ", "))
     }
 }

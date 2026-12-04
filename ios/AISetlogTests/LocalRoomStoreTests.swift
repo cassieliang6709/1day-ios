@@ -36,10 +36,14 @@ final class LocalRoomStoreTests: XCTestCase {
         store.account = identity
         let epoch = AccountStore.identityRevision
         let story = store.create(title: "Keep me")
-        do { _ = try await store.createSharedRoom(title: "Never cloud"); XCTFail("must reject") }
-        catch ChallengeStore.IsolationError.cloudRoomManagementDisabled { }
-        do { _ = try await store.joinRoom(code: "KPADC7"); XCTFail("must reject") }
-        catch ChallengeStore.IsolationError.cloudRoomManagementDisabled { }
+        do {
+            _ = try await store.createSharedRoom(title: "Never cloud")
+            XCTFail("must reject")
+        } catch ChallengeStore.IsolationError.cloudRoomManagementDisabled {}
+        do {
+            _ = try await store.joinRoom(code: "KPADC7")
+            XCTFail("must reject")
+        } catch ChallengeStore.IsolationError.cloudRoomManagementDisabled {}
         await store.deleteAccountAndAllData()
         XCTAssertEqual(store.challenges.map(\.id), [story.id])
         XCTAssertEqual(files.loadChallenges().map(\.id), [story.id])
@@ -55,8 +59,9 @@ final class LocalRoomStoreTests: XCTestCase {
         defer { files.close() }
         func makeStore() -> ChallengeStore {
             let source = LocalRoomSyncSource(code: "LOCAL", clips: [])
-            return ChallengeStore(repository: files, fileStore: files,
-                                  roomSync: RoomSyncService(fileStore: files, transport: source.transport), effects: .isolated)
+            return ChallengeStore(
+                repository: files, fileStore: files,
+                roomSync: RoomSyncService(fileStore: files, transport: source.transport), effects: .isolated)
         }
         let store = makeStore()
         let prompts = (1...7).map { "User text \($0)" }

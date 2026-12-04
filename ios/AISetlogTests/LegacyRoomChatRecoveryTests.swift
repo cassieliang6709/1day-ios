@@ -4,10 +4,14 @@ import XCTest
 final class LegacyRoomChatRecoveryTests: XCTestCase {
     private let scope = RoomChatScope(accountID: "alice", roomCode: "LOCAL")
 
-    private func candidate(_ evidence: LegacyRoomChatMigration.Evidence, id: UUID = UUID()) -> LegacyRoomChatMigration.Candidate {
-        .init(comment: ClipComment(id: id, text: "  原文 English\n", authorID: "alice",
-                                   authorName: "Alice", createdAt: Date(timeIntervalSince1970: 123)),
-              roomCode: "LOCAL", moment: 2, evidence: evidence)
+    private func candidate(_ evidence: LegacyRoomChatMigration.Evidence, id: UUID = UUID())
+        -> LegacyRoomChatMigration.Candidate
+    {
+        .init(
+            comment: ClipComment(
+                id: id, text: "  原文 English\n", authorID: "alice",
+                authorName: "Alice", createdAt: Date(timeIntervalSince1970: 123)),
+            roomCode: "LOCAL", moment: 2, evidence: evidence)
     }
 
     func testAtomicArchiveRoundTripIsIdempotentAndPreservesDraftAndOriginalText() throws {
@@ -24,7 +28,9 @@ final class LegacyRoomChatRecoveryTests: XCTestCase {
         let candidates = [unsent, unknown, confirmed]
         let result = try LegacyRoomChatRecovery.recover(candidates: candidates, scope: scope, archive: archive)
         XCTAssertEqual(result.state.draft, original.draft)
-        XCTAssertEqual(result.state.entries.first { $0.id == unsent.message.id }, .init(message: unsent.message, delivery: .failed))
+        XCTAssertEqual(
+            result.state.entries.first { $0.id == unsent.message.id }, .init(message: unsent.message, delivery: .failed)
+        )
         XCTAssertEqual(result.state.entries.first { $0.id == remote.message.id }?.delivery, .sent)
         XCTAssertEqual(result.plan.unresolved, [unknown.message.id])
         XCTAssertEqual(try archive.load(scope: scope), result.state)
@@ -54,11 +60,14 @@ final class LegacyRoomChatRecoveryTests: XCTestCase {
         persisted.draft = "keep me"
         let original = persisted
         let unsent = candidate(.confirmedNeverUploaded)
-        XCTAssertThrowsError(try LegacyRoomChatRecovery.recover(candidates: [unsent], scope: scope,
-                                                               load: { persisted }, save: { _ in throw DiskFailure.full }))
+        XCTAssertThrowsError(
+            try LegacyRoomChatRecovery.recover(
+                candidates: [unsent], scope: scope,
+                load: { persisted }, save: { _ in throw DiskFailure.full }))
         XCTAssertEqual(persisted, original)
-        let recovered = try LegacyRoomChatRecovery.recover(candidates: [unsent], scope: scope,
-                                                           load: { persisted }, save: { persisted = $0 })
+        let recovered = try LegacyRoomChatRecovery.recover(
+            candidates: [unsent], scope: scope,
+            load: { persisted }, save: { persisted = $0 })
         XCTAssertEqual(persisted, recovered.state)
         XCTAssertEqual(persisted.entries.count, 1)
     }
@@ -66,8 +75,10 @@ final class LegacyRoomChatRecoveryTests: XCTestCase {
     func testWrongScopeAndCorruptArchiveNeverInvokeSaveOrOverwriteBytes() throws {
         let other = try RoomChatState(scope: .init(accountID: "bob", roomCode: "LOCAL"))
         var saves = 0
-        XCTAssertThrowsError(try LegacyRoomChatRecovery.recover(candidates: [], scope: scope,
-                                                               load: { other }, save: { _ in saves += 1 }))
+        XCTAssertThrowsError(
+            try LegacyRoomChatRecovery.recover(
+                candidates: [], scope: scope,
+                load: { other }, save: { _ in saves += 1 }))
         XCTAssertEqual(saves, 0)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

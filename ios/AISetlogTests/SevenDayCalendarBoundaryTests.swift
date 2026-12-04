@@ -8,14 +8,17 @@ final class SevenDayCalendarBoundaryTests: XCTestCase {
         return value
     }
 
-    private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int,
-                      in calendar: Calendar) throws -> Date {
+    private func date(
+        _ year: Int, _ month: Int, _ day: Int, _ hour: Int,
+        in calendar: Calendar
+    ) throws -> Date {
         try XCTUnwrap(calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour)))
     }
 
     private func story(start: Date) -> Challenge {
-        Challenge(id: UUID(), title: "我的 Seven days", startDate: start,
-                  cards: (1...7).map { DayCard(day: $0) }, mode: .sevenDay)
+        Challenge(
+            id: UUID(), title: "我的 Seven days", startDate: start,
+            cards: (1...7).map { DayCard(day: $0) }, mode: .sevenDay)
     }
 
     func testSpringAndFallDSTUseCalendarDaysThroughSeventhDayAndRestart() throws {
@@ -42,9 +45,13 @@ final class SevenDayCalendarBoundaryTests: XCTestCase {
             let calendar = try calendar(zone)
             let value = story(start: try date(2026, 9, 1, 23, in: calendar))
             let midnight = try date(2026, 9, 8, 0, in: calendar)
-            XCTAssertEqual(HomeHeroChoice(challenges: [value], now: midnight.addingTimeInterval(-1), calendar: calendar), .today(value), zone)
+            XCTAssertEqual(
+                HomeHeroChoice(challenges: [value], now: midnight.addingTimeInterval(-1), calendar: calendar),
+                .today(value), zone)
             XCTAssertEqual(HomeHeroChoice(challenges: [value], now: midnight, calendar: calendar), .startToday, zone)
-            XCTAssertEqual(HomeHeroChoice(challenges: [value], now: try date(2026, 9, 8, 12, in: calendar), calendar: calendar), .resume(value), zone)
+            XCTAssertEqual(
+                HomeHeroChoice(challenges: [value], now: try date(2026, 9, 8, 12, in: calendar), calendar: calendar),
+                .resume(value), zone)
         }
     }
 }

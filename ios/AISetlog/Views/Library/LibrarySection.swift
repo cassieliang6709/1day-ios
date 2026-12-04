@@ -42,8 +42,9 @@ struct LibrarySection: View {
                         covers: scope.coverByDay(
                             scope.filtered(.mine, cameras: cameraIndex.cameras)),
                         selectedDay: $day,
-                        showsMoods: true)
-                        .padding(.horizontal, Self.inset)
+                        showsMoods: true
+                    )
+                    .padding(.horizontal, Self.inset)
                 }
 
                 if let day {
@@ -52,9 +53,10 @@ struct LibrarySection: View {
                     } label: {
                         Label(
                             "\(day.formatted(.dateTime.month().day())) · \(Strings.libraryAllDays)",
-                            systemImage: "xmark.circle.fill")
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
-                            .foregroundStyle(OneDay.brandText)
+                            systemImage: "xmark.circle.fill"
+                        )
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundStyle(OneDay.brandText)
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, Self.inset)
@@ -72,10 +74,13 @@ struct LibrarySection: View {
         }
         .onChange(of: draftsRequest) { _, _ in showDrafts() }
         .draftActions(for: $activeDraft, send: $sendDraft, delete: $deleteDraft)
-        .fullScreenCover(item: $playing, onDismiss: {
-            afterPlaying?()
-            afterPlaying = nil
-        }) { clip in
+        .fullScreenCover(
+            item: $playing,
+            onDismiss: {
+                afterPlaying?()
+                afterPlaying = nil
+            }
+        ) { clip in
             LibraryClipEditor(
                 clip: clip,
                 draft: draft(for: clip),
@@ -88,14 +93,11 @@ struct LibrarySection: View {
         }
     }
 
-
-
     private func showDrafts() {
         isSelecting = false
         mode = .grid
         day = nil
     }
-
 
     private func emptyLine(_ text: String) -> some View {
         Text(text)
@@ -105,7 +107,6 @@ struct LibrarySection: View {
             .padding(.vertical, 28)
             .padding(.horizontal, Self.inset)
     }
-
 
     private var grid: some View {
         LazyVStack(alignment: .leading, spacing: OneDay.Space.xxl) {
@@ -198,11 +199,11 @@ struct LibrarySection: View {
                         picked += clips.filter { !picked.contains($0) }.sorted { $0.recordedAt < $1.recordedAt }
                     }
                 }
-                    .font(OneDay.Font.callout)
-                    .foregroundStyle(OneDay.brandText)
-                    .frame(minHeight: 44)
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("library-day-select-all")
+                .font(OneDay.Font.callout)
+                .foregroundStyle(OneDay.brandText)
+                .frame(minHeight: 44)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("library-day-select-all")
             }
         }
         .accessibilityElement(children: .contain)
@@ -223,13 +224,15 @@ struct LibrarySection: View {
                 play(from: clip)
             }
         } label: {
-            ClipTile(url: clip.url, refreshToken: clip.recordedAt, bedsInsteadOfCrops: true,
-                     isSelected: order != nil)
-                .aspectRatio(3 / 4, contentMode: .fit)
-                .overlay(alignment: .bottomTrailing) { ClipTileLabel(text: Self.clockTime(clip.recordedAt)) }
-                .overlay(alignment: .topTrailing) {
-                    if isSelecting { pickMark(order) }
-                }
+            ClipTile(
+                url: clip.url, refreshToken: clip.recordedAt, bedsInsteadOfCrops: true,
+                isSelected: order != nil
+            )
+            .aspectRatio(3 / 4, contentMode: .fit)
+            .overlay(alignment: .bottomTrailing) { ClipTileLabel(text: Self.clockTime(clip.recordedAt)) }
+            .overlay(alignment: .topTrailing) {
+                if isSelecting { pickMark(order) }
+            }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(accessibility(clip))
@@ -258,10 +261,11 @@ struct LibrarySection: View {
 
     private func sourceLine(_ clip: LibraryClip) -> String {
         let who = clip.isMine ? nil : clip.authorName
-        let place: String? = switch clip.source {
-        case .story(_, let title, _): title
-        case .draft: nil
-        }
+        let place: String? =
+            switch clip.source {
+            case .story(_, let title, _): title
+            case .draft: nil
+            }
         return [who, place].compactMap { $0 }.joined(separator: " · ")
     }
 

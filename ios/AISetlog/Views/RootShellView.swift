@@ -59,10 +59,11 @@ struct RootShellView: View {
                 onDetailOpenChange: { plansDetailOpen = $0 },
                 onSelectingChange: { plansSelecting = $0 },
                 onOpenCamera: { openCamera() },
-                onCompose: { openCompose(together: false) })
-                .opacity(surface == .plans ? 1 : 0)
-                .allowsHitTesting(surface == .plans)
-                .accessibilityHidden(surface != .plans)
+                onCompose: { openCompose(together: false) }
+            )
+            .opacity(surface == .plans ? 1 : 0)
+            .allowsHitTesting(surface == .plans)
+            .accessibilityHidden(surface != .plans)
 
             PlansHomeView(
                 pendingJoinCode: $pendingJoinCode,
@@ -73,10 +74,11 @@ struct RootShellView: View {
                 onActivate: { activate(.friends) },
                 onOpenPersonal: { surface = .plans },
                 onDetailOpenChange: { friendsDetailOpen = $0 },
-                onCompose: { openCompose(together: true) })
-                .opacity(surface == .friends ? 1 : 0)
-                .allowsHitTesting(surface == .friends)
-                .accessibilityHidden(surface != .friends)
+                onCompose: { openCompose(together: true) }
+            )
+            .opacity(surface == .friends ? 1 : 0)
+            .allowsHitTesting(surface == .friends)
+            .accessibilityHidden(surface != .friends)
 
             if surface == .compose {
                 StoryComposerView(
@@ -120,10 +122,11 @@ struct RootShellView: View {
                             activeIcon: "person.2.fill",
                             identifier: "tab-rooms"),
                     ],
-                    selection: tabSelection)
-                    .disabled(unfiledGuard.isRecording)
-                    .padding(.bottom, 6)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    selection: tabSelection
+                )
+                .disabled(unfiledGuard.isRecording)
+                .padding(.bottom, 6)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
 
             draftsBanner
@@ -223,7 +226,9 @@ struct RootShellView: View {
     @ViewBuilder
     private var draftsBanner: some View {
         if justKeptADraft, !drafts.isEmpty, surface != .camera {
-            Button { showDrafts = true } label: {
+            Button {
+                showDrafts = true
+            } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 12, weight: .bold))
@@ -296,8 +301,9 @@ struct RootShellView: View {
 
     private var canJumpToCamera: Bool {
         guard surface == .plans || surface == .friends, scenePhase == .active,
-              !unfiledGuard.isRecording, !showDrafts,
-              !(surface == .plans ? plansDetailOpen : friendsDetailOpen) else { return false }
+            !unfiledGuard.isRecording, !showDrafts,
+            !(surface == .plans ? plansDetailOpen : friendsDetailOpen)
+        else { return false }
         let root = UIApplication.shared.connectedScenes
             .compactMap { ($0 as? UIWindowScene)?.keyWindow?.rootViewController }
             .first
@@ -315,10 +321,12 @@ struct RootShellView: View {
     private func offerCheckInIfNeeded() {
         let today = Self.dayKey(.now)
         guard checkInShownDay != today, surface == .plans || surface == .friends,
-              !showDrafts, !hasFilmedToday else { return }
+            !showDrafts, !hasFilmedToday
+        else { return }
         checkInShownDay = today
         checkInOffersFilm = true
-        checkInPrompt = daysSinceLastFilmed.map { $0 >= 2 ? Strings.moodPromptAfterGap(days: $0) : Strings.moodPrompt }
+        checkInPrompt =
+            daysSinceLastFilmed.map { $0 >= 2 ? Strings.moodPromptAfterGap(days: $0) : Strings.moodPrompt }
             ?? Strings.moodPrompt
         showsCheckIn = true
     }

@@ -18,8 +18,10 @@ final class BackgroundFilmExportTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: film.deletingLastPathComponent()) }
         let tracks = try await AVURLAsset(url: film).loadTracks(withMediaType: .video)
         XCTAssertFalse(tracks.isEmpty)
-        XCTAssertFalse(FileManager.default.fileExists(atPath:
-            film.deletingLastPathComponent().appendingPathComponent("inputs").path))
+        XCTAssertFalse(
+            FileManager.default.fileExists(
+                atPath:
+                    film.deletingLastPathComponent().appendingPathComponent("inputs").path))
         let afterRelaunch = BackgroundFilmExport()
         let recovered = try await afterRelaunch.render(clips: clips, options: options)
         XCTAssertEqual(recovered, film)
@@ -29,8 +31,9 @@ final class BackgroundFilmExportTests: XCTestCase {
         let generated = await ClipFixtureFactory.makeClip(index: 2)
         let source = try XCTUnwrap(generated)
         defer { try? FileManager.default.removeItem(at: source) }
-        let session = try XCTUnwrap(AVAssetExportSession(
-            asset: AVURLAsset(url: source), presetName: AVAssetExportPresetHighestQuality))
+        let session = try XCTUnwrap(
+            AVAssetExportSession(
+                asset: AVURLAsset(url: source), presetName: AVAssetExportPresetHighestQuality))
         let output = source.deletingLastPathComponent().appendingPathComponent("cancelled-\(UUID()).mov")
         defer { try? FileManager.default.removeItem(at: output) }
         session.outputURL = output

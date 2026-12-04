@@ -1,6 +1,5 @@
 import SwiftUI
 
-
 struct OneDayCanvas: View {
     var seed: Int = 0
     @Environment(\.colorScheme) private var colorScheme
@@ -9,14 +8,18 @@ struct OneDayCanvas: View {
         OneDay.canvas
             .overlay {
                 ZStack {
-                    bloom(.oneDayMist, dark: .oneDayBrand,
-                          size: 320, x: -140, y: -280, opacity: 0.9, darkOpacity: 0.16)
-                    bloom(.oneDaySky, dark: .oneDayCyan,
-                          size: 260, x: 170, y: -180, opacity: 0.28, darkOpacity: 0.10)
-                    bloom(.oneDayLavender, dark: .oneDayLavender,
-                          size: 300, x: 160, y: 380, opacity: 0.16, darkOpacity: 0.10)
-                    bloom(.oneDayMint, dark: .oneDayMint,
-                          size: 200, x: -160, y: 460, opacity: 0.14, darkOpacity: 0.09)
+                    bloom(
+                        .oneDayMist, dark: .oneDayBrand,
+                        size: 320, x: -140, y: -280, opacity: 0.9, darkOpacity: 0.16)
+                    bloom(
+                        .oneDaySky, dark: .oneDayCyan,
+                        size: 260, x: 170, y: -180, opacity: 0.28, darkOpacity: 0.10)
+                    bloom(
+                        .oneDayLavender, dark: .oneDayLavender,
+                        size: 300, x: 160, y: 380, opacity: 0.16, darkOpacity: 0.10)
+                    bloom(
+                        .oneDayMint, dark: .oneDayMint,
+                        size: 200, x: -160, y: 460, opacity: 0.14, darkOpacity: 0.09)
                 }
                 .allowsHitTesting(false)
             }
@@ -77,7 +80,6 @@ extension View {
     }
 }
 
-
 struct OverVideoGlass<S: InsettableShape>: ViewModifier {
     let shape: S
 
@@ -100,7 +102,6 @@ extension View {
         modifier(OverVideoGlass(shape: Capsule()))
     }
 }
-
 
 struct OneDayBrandLogo: View {
     var width: CGFloat = 96
@@ -149,7 +150,9 @@ struct EmptyFrame<Content: View>: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity)
-            .background(OneDay.surfaceSoft.opacity(0.45), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .background(
+                OneDay.surfaceSoft.opacity(0.45), in: RoundedRectangle(cornerRadius: radius, style: .continuous)
+            )
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .strokeBorder(

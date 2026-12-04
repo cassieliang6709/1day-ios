@@ -6,14 +6,14 @@ final class StoryAgendaTests: XCTestCase {
     private let friendID = "friend"
 
     private func clip(day: Int, authorID: String) -> DayClip {
-        DayClip(day: day, url: URL(fileURLWithPath: "/tmp/\(authorID)-\(day).mov"),
-                authorName: authorID, authorID: authorID)
+        DayClip(
+            day: day, url: URL(fileURLWithPath: "/tmp/\(authorID)-\(day).mov"),
+            authorName: authorID, authorID: authorID)
     }
 
     private func agenda(_ clips: [DayClip], moments: Int = 5) -> StoryAgenda {
         StoryAgenda(momentCount: moments, clips: clips, myID: myID)
     }
-
 
     func testAnUntouchedStoryOffersEveryMoment() {
         let a = agenda([])
@@ -51,7 +51,6 @@ final class StoryAgendaTests: XCTestCase {
         }
         XCTAssertEqual(a.openToMe.count, 4)
     }
-
 
     func testTheSuggestionIsTheEarliestMomentNobodyHasFilmed() {
         let a = agenda([clip(day: 1, authorID: myID), clip(day: 2, authorID: friendID)])
@@ -102,7 +101,6 @@ final class StoryAgendaTests: XCTestCase {
         XCTAssertFalse(a.isComplete)
     }
 
-
     func testARoomFilledByFriendsIsCompleteAndStillOpenToMe() {
         let a = agenda((1...5).map { clip(day: $0, authorID: friendID) })
         XCTAssertTrue(a.isComplete)
@@ -140,7 +138,6 @@ final class StoryAgendaTests: XCTestCase {
         XCTAssertEqual(a.openToMe, [2, 3])
         XCTAssertFalse(a.isAwaitingMine(slot: 1))
     }
-
 
     func testClipsOutsideTheStoryAreIgnored() {
         let a = agenda([clip(day: 9, authorID: myID), clip(day: 0, authorID: myID)])
