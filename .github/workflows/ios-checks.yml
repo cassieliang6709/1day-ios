@@ -3,9 +3,9 @@ name: iOS checks
 on:
   push:
     branches: [main]
-    paths: ['ios/**', '.github/workflows/ios-checks.yml']
+    paths: ['ios/**', '.github/workflows/ios-checks.yml', '.github/actions/**', 'scripts/check-*.sh', '.swift-format']
   pull_request:
-    paths: ['ios/**', '.github/workflows/ios-checks.yml']
+    paths: ['ios/**', '.github/workflows/ios-checks.yml', '.github/actions/**', 'scripts/check-*.sh', '.swift-format']
 
 jobs:
   layers:
@@ -20,3 +20,21 @@ jobs:
             exit 1
           fi
 
+  unit:
+    name: Build and unit tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-ios
+        id: setup
+        with:
+          lane: unit
+      - name: Run unit tests
+        working-directory: ios
+        run: |
+          xcodebuild test \
+            -scheme AISetlog \
+            -destination "id=${{ steps.setup.outputs.simulator-id }}" \
+            -derivedDataPath build/DerivedData \
+            -only-testing:AISetlogTests \
+            CODE_SIGNING_ALLOWED=NO
