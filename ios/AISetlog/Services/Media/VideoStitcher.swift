@@ -141,26 +141,15 @@ enum VideoStitcher {
 
         var loaded: [LoadedClip] = []
         for clip in source {
-            let asset = AVURLAsset(url: clip.url)
-            guard let video = try await asset.loadTracks(withMediaType: .video).first else { continue }
-            let videoRange = try await video.load(.timeRange)
-            let naturalSize = try await video.load(.naturalSize)
-            let transform = try await video.load(.preferredTransform)
-            let audio = try await asset.loadTracks(withMediaType: .audio).first
-            let audioRange = try await audio?.load(.timeRange) ?? .zero
-            let frameDuration = (try? await video.load(.minFrameDuration)) ?? .invalid
-            loaded.append(
-                LoadedClip(
-                    id: clip.id,
-                    day: clip.day, label: clip.label, authorName: clip.authorName,
-                    captions: clip.captions,
-                    recordedAt: clip.recordedAt,
-                    emoji: clip.emoji, comments: clip.comments,
-                    asset: asset, videoRange: videoRange, videoTrack: video,
-                    audioTrack: audio, audioRange: audioRange,
-                    naturalSize: naturalSize, preferredTransform: transform,
-                    frameDuration: frameDuration,
-                    hasCameraStamp: cameraStamped.contains(clip.id)))
+            // A missing or unreadable clip is dropped like one without video, so one bad day cannot fail the film.
+            do {
+                guard let one = try await load(clip, hasCameraStamp: cameraStamped.contains(clip.id)) else { continue }
+                loaded.append(one)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                continue
+            }
         }
         guard !loaded.isEmpty else { throw StitchError.noClips }
 
@@ -736,6 +725,24 @@ enum VideoStitcher {
                 translationX: rect.minX + (rect.width - scaled.width) / 2,
                 y: rect.minY + (rect.height - scaled.height) / 2))
         return transform
+    }
+
+    private static func load(_ clip: DayClip, hasCameraStamp: Bool) async throws -> LoadedClip? {
+        let asset = AVURLAsset(url: clip.url)
+        guard let video = try await asset.loadTracks(withMediaType: .video).first else { return nil }
+        let audio = try await asset.loadTracks(withMediaType: .audio).first
+        return LoadedClip(
+            id: clip.id,
+            day: clip.day, label: clip.label, authorName: clip.authorName,
+            captions: clip.captions,
+            recordedAt: clip.recordedAt,
+            emoji: clip.emoji, comments: clip.comments,
+            asset: asset, videoRange: try await video.load(.timeRange), videoTrack: video,
+            audioTrack: audio, audioRange: try await audio?.load(.timeRange) ?? .zero,
+            naturalSize: try await video.load(.naturalSize),
+            preferredTransform: try await video.load(.preferredTransform),
+            frameDuration: (try? await video.load(.minFrameDuration)) ?? .invalid,
+            hasCameraStamp: hasCameraStamp)
     }
 
     static func grid(for count: Int, sourceAspect: CGFloat) -> (rows: Int, columns: Int) {

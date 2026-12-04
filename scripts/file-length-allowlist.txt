@@ -1,4 +1,4 @@
-1457 ios/AISetlog/Services/Media/VideoStitcher.swift
+1464 ios/AISetlog/Services/Media/VideoStitcher.swift
 1305 ios/AISetlog/Services/Media/ClipRecorder.swift
 1217 ios/AISetlog/Resources/Localization/Localization.swift
 1129 ios/AISetlog/Services/ChallengeStore.swift
