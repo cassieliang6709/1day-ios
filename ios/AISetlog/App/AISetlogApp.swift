@@ -16,6 +16,7 @@ struct AISetlogApp: App {
     @AppStorage(AppSkin.storageKey) private var appSkin: AppSkin = .cream
 
     init() {
+        Perf.markLaunchStarted()
         let account = AccountStore()
         let store = ChallengeStore()
         store.account = account
@@ -47,6 +48,7 @@ struct AISetlogApp: App {
                 .tint(OneDay.brandText)
                 .preferredColorScheme(appAppearance.colorScheme)
                 .task(id: appSkin) { AppSkin.syncAppIcon(to: appSkin) }
+                .onAppear { Perf.markFirstScreen() }
                 .onChange(of: scenePhase) { _, phase in
                     guard phase == .active else { return }
                     Log.app.info("scene active, \(store.challenges.count) stories")

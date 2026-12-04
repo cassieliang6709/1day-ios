@@ -1,4 +1,4 @@
-1468 ios/AISetlog/Services/Media/VideoStitcher.swift
+1470 ios/AISetlog/Services/Media/VideoStitcher.swift
 1309 ios/AISetlog/Services/Media/ClipRecorder.swift
 1217 ios/AISetlog/Resources/Localization/Localization.swift
 1089 ios/AISetlog/Services/ChallengeStore.swift
@@ -11,7 +11,7 @@
 573 ios/AISetlogTests/RoomUploadRetryTests.swift
 559 ios/AISetlog/Views/Timeline/RoomChatView.swift
 551 ios/AISetlog/Views/Settings/SettingsView.swift
-484 ios/AISetlog/Services/Cloud/RoomSyncService.swift
+486 ios/AISetlog/Services/Cloud/RoomSyncService.swift
 437 ios/AISetlog/Views/Film/FilmView.swift
 433 ios/AISetlog/Views/RootShellView.swift
 426 ios/AISetlog/Views/Film/FilmFilterSheet.swift

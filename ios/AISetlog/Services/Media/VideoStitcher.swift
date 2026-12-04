@@ -122,6 +122,8 @@ enum VideoStitcher {
         clips allClips: [DayClip], options: Options = .default,
         progress: (@Sendable (Double) -> Void)? = nil
     ) async throws -> URL {
+        let interval = Perf.begin("stitch")
+        defer { interval.end() }
         try Task.checkCancellation()
         let clips = kept(allClips, ids: options.keptClipIDs)
         guard !clips.isEmpty else { throw StitchError.noClips }

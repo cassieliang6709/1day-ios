@@ -73,6 +73,8 @@ final class RoomSyncService {
 
     @MainActor
     func syncClips(code: String) async -> [CloudKitService.RemoteClip]? {
+        let interval = Perf.begin("room-sync")
+        defer { interval.end() }
         restoreCachedContent(code: code)
         let generation = roomGenerations[code]
         while let running = clipPulls[code] {
