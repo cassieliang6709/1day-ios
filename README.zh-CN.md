@@ -178,7 +178,7 @@ npm run preview
 
 ## 测试与限制
 
-- 仓库内目前没有自动化测试套件（已于 2026 年 11 月 21 日移除），改动通过真机编译与实测验证。
+- `ios/AISetlogTests` 放纯逻辑单元测试（同步、离线缓存、上传重试、删号、邀请码、心情、导入、成片导出），CI 在 `macos-latest` 上和 swift-format lint 一起跑；界面仍在真机上看。
 - 内测流程和保护隐私的结果模板留在 [docs/BETA_TESTING.md](docs/BETA_TESTING.md)；仓库不声称未经测量的留存或使用量数据。
 
 ## 项目状态

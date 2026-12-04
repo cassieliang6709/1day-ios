@@ -53,7 +53,7 @@ python3 .claude/skills/1day-design-system/scripts/design_lint.py
 8. 旧组件没有任何调用方以后，再删掉它。用 `grep` 确认没人用了。
 9. 更新 `DESIGN.md` 第 6 节取舍记录（如涉及方案定稿）。
 10. 跑 `design_lint.py --baseline …`，确认没有变差，再用 `--write-baseline` 存新基线。
-11. 编译通过（项目没有自动化测试）。
+11. 编译通过；改到逻辑时跑受影响的单元测试（见 AGENTS.md「测试」）。
 
 ## 规则
 

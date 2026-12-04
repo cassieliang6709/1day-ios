@@ -117,7 +117,7 @@ npm run build        # production bundle + prerendered bilingual routes
 
 ## Testing & limits
 
-- There is no automated test suite (removed on 2026-11-21); changes are verified by building and running on a physical iPhone.
+- `ios/AISetlogTests` holds pure-logic unit tests (sync, offline cache, upload retry, account deletion, invites, mood, import, film export). CI runs them on `macos-latest` together with swift-format lint; UI is still checked on a physical iPhone.
 - The beta testing protocol lives in [docs/BETA_TESTING.md](docs/BETA_TESTING.md); this repository makes no unmeasured adoption or retention claims.
 
 ## License

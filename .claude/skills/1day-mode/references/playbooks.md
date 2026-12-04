@@ -16,17 +16,17 @@
 2. 动到界面时，先读 `DESIGN.md`：用第 6 节已有的组件，只写 `OneDay.*` token。
 3. 写最少的代码让它成立。能复用、能删的先复用、先删。
 4. 新增或删除了 Swift 文件时，重新生成工程：`xcodegen generate --spec ios/project.yml --project ios`。参数顺序不能换。
-5. 编译通过。项目没有自动化测试（2026-11-21 全部删除），不要新写测试，也不要跑 `xcodebuild test`。
+5. 编译通过，并跑 swift-format lint。改了纯逻辑就补或更新 `ios/AISetlogTests` 里对应的单元测试（规则见 AGENTS.md「测试」），本机至少 `build-for-testing`，运行看 CI。
 6. 动到界面时跑 `python3 .claude/skills/1day-design-system/scripts/design_lint.py --baseline docs/design/design-lint-baseline.json`，不能比基线更差。
 7. 按 run-1day 装到 iPhone，用 1day-verify 验证受影响的功能编号。
 8. 交付：改了什么、截图、哪些没验证。
 
 ## P2 修 bug
 
-1. 先复现：在 iPhone 上按用户说的步骤走一遍并截图。复现不了就停下，问用户一个具体问题（哪一步、哪个房间、什么时候）。
+1. 先复现：在 iPhone 上按用户说的步骤走一遍并截图；逻辑 bug 能便宜地写出失败的单元测试就先写一个。复现不了就停下，问用户一个具体问题（哪一步、哪个房间、什么时候）。
 2. 找根因。顺着数据走：界面显示的值从哪来、哪一步变错了。不靠猜改代码。
 3. 修根因，不在显示层盖住错误的值。
-4. 证明修好了：在 iPhone 上按同样的复现步骤走一遍，现在是对的。
+4. 证明修好了：在 iPhone 上按同样的复现步骤走一遍，现在是对的；第 1 步写的测试变绿。
 5. 按 P1 第 5～8 步收尾。
 
 ## P3 Worker 后端改动
