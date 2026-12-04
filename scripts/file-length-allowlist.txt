@@ -1,4 +1,3 @@
-1470 ios/AISetlog/Services/Media/VideoStitcher.swift
 1312 ios/AISetlog/Services/Media/ClipRecorder.swift
 1217 ios/AISetlog/Resources/Localization/Localization.swift
 950 ios/AISetlog/Views/Record/ClipPreviewView.swift
