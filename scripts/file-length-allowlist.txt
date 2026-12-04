@@ -1,5 +1,2 @@
-1217 ios/AISetlog/Resources/Localization/Localization.swift
-950 ios/AISetlog/Views/Record/ClipPreviewView.swift
-942 ios/AISetlog/Views/Record/RecordClipView.swift
 582 ios/AISetlogTests/MemberProfileSyncTests.swift
 573 ios/AISetlogTests/RoomUploadRetryTests.swift
