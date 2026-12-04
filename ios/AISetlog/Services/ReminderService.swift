@@ -29,9 +29,13 @@ enum ReminderService {
     }
 
     static func snooze(_ original: UNNotificationContent) {
-        Task {
-            await scheduler.snooze(original)
-        }
+        guard let content = original.mutableCopy() as? UNMutableNotificationContent else { return }
+        content.categoryIdentifier = NotificationConstants.eveningCategory
+        let request = UNNotificationRequest(
+            identifier: "\(prefix)snooze.\(UUID().uuidString)",
+            content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false))
+        UNUserNotificationCenter.current().add(request) { _ in }
     }
 
     static func plannedReminders(
@@ -192,21 +196,6 @@ enum ReminderService {
                         repeats: false))
                 try? await center.add(request)
             }
-        }
-
-        func snooze(_ original: UNNotificationContent) async {
-            guard
-                let content = original.mutableCopy()
-                    as? UNMutableNotificationContent
-            else { return }
-            content.categoryIdentifier = NotificationConstants.eveningCategory
-            let request = UNNotificationRequest(
-                identifier: "\(prefix)snooze.\(UUID().uuidString)",
-                content: content,
-                trigger: UNTimeIntervalNotificationTrigger(
-                    timeInterval: 60 * 60,
-                    repeats: false))
-            try? await center.add(request)
         }
 
         private func removeScheduledReminders() async {

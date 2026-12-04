@@ -129,9 +129,7 @@ enum SharedActivityNotificationService {
             day: max(day, 1))
     }
 
-    static func handleRemoteNotification(
-        _ userInfo: [AnyHashable: Any]
-    ) async -> UIBackgroundFetchResult {
+    static func handleRemoteNotification(_ userInfo: [AnyHashable: Any]) -> UIBackgroundFetchResult {
         guard let context = context(forRemote: userInfo) else { return .noData }
         postActivityArrived(roomCode: context.roomCode)
         return .newData

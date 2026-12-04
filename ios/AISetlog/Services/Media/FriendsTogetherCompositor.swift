@@ -25,7 +25,8 @@ final class FriendsTogetherInstruction: NSObject, AVVideoCompositionInstructionP
     let timeRange: CMTimeRange
     let enablePostProcessing = false
     let containsTweening = false
-    let requiredSourceTrackIDs: [NSValue]?
+    // init 后不再改，NSValue 本身不可变。
+    nonisolated(unsafe) let requiredSourceTrackIDs: [NSValue]?
     let passthroughTrackID = kCMPersistentTrackID_Invalid
     let placements: [FriendsTogetherPlacement]
 
@@ -59,9 +60,11 @@ final class FriendsTogetherCompositor: NSObject, AVVideoCompositing {
 
     private let context = CIContext(options: [.cacheIntermediates: false])
     private let queue = DispatchQueue(label: "1day.friends-together-compositor")
-    private var renderSize: CGSize = .zero
+    // 只在 queue 上读写。
+    nonisolated(unsafe) private var renderSize: CGSize = .zero
     private let cancellationLock = NSLock()
-    private var generation = 0
+    // 只在 cancellationLock 里读写。
+    nonisolated(unsafe) private var generation = 0
 
     private func currentGeneration() -> Int {
         cancellationLock.lock()

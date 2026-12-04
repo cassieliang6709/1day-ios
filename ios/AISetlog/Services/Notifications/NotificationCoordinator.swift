@@ -176,7 +176,8 @@ final class NotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         return true
     }
 
-    func userNotificationCenter(
+    // 系统可能在后台线程回调；方法体只用到不绑定主线程的代码。
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
@@ -189,7 +190,7 @@ final class NotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         completionHandler([.banner, .list, .sound])
     }
 
-    func userNotificationCenter(
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
@@ -226,10 +227,7 @@ final class NotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         didReceiveRemoteNotification userInfo: [AnyHashable: Any],
         fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
     ) {
-        Task {
-            completionHandler(
-                await SharedActivityNotificationService.handleRemoteNotification(userInfo))
-        }
+        completionHandler(SharedActivityNotificationService.handleRemoteNotification(userInfo))
     }
 
     private static func registerCategories(on center: UNUserNotificationCenter) {
