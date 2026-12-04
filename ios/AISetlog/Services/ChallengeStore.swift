@@ -183,7 +183,7 @@ final class ChallengeStore {
             }
             challenges.removeAll(where: \.isShared)
             forgetAvatar()
-            print("[room] another account signed in; this phone's copy of the old rooms is gone")
+            Log.sync.info("room: another account signed in; this phone's copy of the old rooms is gone")
         }
         defaults.set(me.id, forKey: Self.roomsAccountKey)
         await restoreMyRooms()
@@ -224,7 +224,7 @@ final class ChallengeStore {
         where !challenges.contains(where: { $0.roomCode == room.code }) {
             challenges.append(challenge(mirroring: room))
         }
-        print("[room] restored \(rooms.count) room(s) from the cloud")
+        Log.sync.info("room: restored \(String(describing: rooms.count)) room(s) from the cloud")
     }
 
     private func challenge(mirroring room: CloudKitService.RemoteRoom) -> Challenge {

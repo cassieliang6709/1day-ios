@@ -165,7 +165,7 @@ struct LibraryVlogSheet: View {
             renderedKey = orderKey
         } catch {
             guard !Task.isCancelled else { return }
-            print("[library] vlog failed: \(error)")
+            Log.media.error("library: vlog failed: \(String(describing: error))")
             phase = .failed
         }
     }

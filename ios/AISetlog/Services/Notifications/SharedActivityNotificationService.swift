@@ -195,7 +195,7 @@ enum SharedActivityNotificationService {
                 try await OneDayAPI.shared.send("PUT", ["push", "device"], json: registration)
                 lastSent = registration
             } catch {
-                print("[notifications] device registration failed: \(error)")
+                Log.sync.error("notifications: device registration failed: \(String(describing: error))")
             }
         }
     }

@@ -81,7 +81,7 @@ enum AvatarHeadExtractor {
         onCPUInSimulator(request)
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do { try handler.perform([request]) } catch {
-            print("[avatar] face detection failed: \(error)")
+            Log.media.error("avatar: face detection failed: \(String(describing: error))")
             return nil
         }
         guard
@@ -142,7 +142,7 @@ enum AvatarHeadExtractor {
                 return CIImage(cvPixelBuffer: buffer).cropped(to: extent)
             }
         } catch {
-            print("[avatar] foreground mask failed, trying person segmentation: \(error)")
+            Log.media.error("avatar: foreground mask failed, trying person segmentation: \(String(describing: error))")
         }
         let person = VNGeneratePersonSegmentationRequest()
         person.qualityLevel = .accurate
@@ -156,7 +156,7 @@ enum AvatarHeadExtractor {
                 return raw.transformed(by: CGAffineTransform(scaleX: sx, y: sy)).cropped(to: extent)
             }
         } catch {
-            print("[avatar] person segmentation failed, using the oval alone: \(error)")
+            Log.media.error("avatar: person segmentation failed, using the oval alone: \(String(describing: error))")
         }
         return nil
     }

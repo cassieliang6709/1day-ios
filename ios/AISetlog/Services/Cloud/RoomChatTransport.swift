@@ -20,13 +20,15 @@ struct CloudRoomChatTransport: RoomChatTransport {
     static func decodeMatches(_ rows: [CloudKitService.CommentBody?], roomCode: String) -> [RoomChatMessage] {
         rows.compactMap { row in
             guard let row else {
-                print("[chat] skipped an unreadable row in \(roomCode)")
+                Log.sync.info("chat: skipped an unreadable row in \(String(describing: roomCode))")
                 return nil
             }
             do {
                 return try RoomChatRecordCodec.decode(row, roomCode: roomCode)
             } catch {
-                print("[chat] skipped record \(row.id) in \(roomCode): \(error)")
+                Log.sync.info(
+                    "chat: skipped record \(String(describing: row.id)) in \(String(describing: roomCode)): \(String(describing: error))"
+                )
                 return nil
             }
         }

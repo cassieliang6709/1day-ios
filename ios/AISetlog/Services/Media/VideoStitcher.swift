@@ -274,12 +274,15 @@ enum VideoStitcher {
         export.videoComposition = videoComposition
         export.audioMix = audioMix
 
-        print("[stitch] exporting clips=\(loaded.count) renderSize=\(renderSize)")
+        Log.media.info(
+            "stitch: exporting clips=\(String(describing: loaded.count)) renderSize=\(String(describing: renderSize))")
         try await VideoExportSession.run(export) { fraction in
             progress?(0.2 + fraction * 0.8)
         }
         guard export.status == .completed else {
-            print("[stitch] export status=\(export.status.rawValue) error=\(String(describing: export.error))")
+            Log.media.info(
+                "stitch: export status=\(String(describing: export.status.rawValue)) error=\(String(describing: String(describing: export.error)))"
+            )
             throw StitchError.exportFailed(export.error?.localizedDescription ?? "unknown")
         }
         return outURL
@@ -461,7 +464,8 @@ enum VideoStitcher {
                 discard(scratch)
                 throw CancellationError()
             } catch {
-                print("[stitch] reframe failed for day \(clip.day): \(error)")
+                Log.media.error(
+                    "stitch: reframe failed for day \(String(describing: clip.day)): \(String(describing: error))")
                 out.append(clip)
             }
         }

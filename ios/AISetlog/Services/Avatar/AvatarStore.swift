@@ -34,7 +34,7 @@ final class AvatarStore {
                     at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try pngData.write(to: fileURL, options: .atomic)
             } catch {
-                print("[avatar] save failed: \(error)")
+                Log.media.error("avatar: save failed: \(String(describing: error))")
             }
         }
         self.image = image

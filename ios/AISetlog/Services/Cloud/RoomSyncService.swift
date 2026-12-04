@@ -119,7 +119,7 @@ final class RoomSyncService {
             guard roomGenerations[code] == generation, cacheAccountID() == accountID,
                 !Task.isCancelled
             else { return nil }
-            print("[room] sync failed: \(error)")
+            Log.sync.error("room: sync failed: \(String(describing: error))")
             lastError[code] = error.localizedDescription
             #if DEBUG
             let fakes = await DebugFakeFriends.clips(for: code)
@@ -178,7 +178,7 @@ final class RoomSyncService {
             return true
         } catch {
             guard roomGenerations[code] == generation, !Task.isCancelled else { return false }
-            print("[room] upload failed: \(error)")
+            Log.sync.error("room: upload failed: \(String(describing: error))")
             lastError[code] = error.localizedDescription
             return false
         }
@@ -200,7 +200,7 @@ final class RoomSyncService {
         do {
             try await transport.updateClipCaption(code, day, authorID, captions, takeID)
         } catch {
-            print("[room] caption update failed: \(error)")
+            Log.sync.error("room: caption update failed: \(String(describing: error))")
         }
     }
 
@@ -276,7 +276,7 @@ final class RoomSyncService {
         do {
             return try await transport.findMyRooms(userID)
         } catch {
-            print("[room] finding my rooms failed: \(error)")
+            Log.sync.error("room: finding my rooms failed: \(String(describing: error))")
             return nil
         }
     }
@@ -286,7 +286,7 @@ final class RoomSyncService {
         do {
             try await transport.saveMember(code, authorID, displayName, joinedAt)
         } catch {
-            print("[room] member record failed: \(error)")
+            Log.sync.error("room: member record failed: \(String(describing: error))")
         }
     }
 
@@ -317,7 +317,7 @@ final class RoomSyncService {
             saveCachedMembers(members, code: code)
         } catch {
             guard roomGenerations[code] == generation, !Task.isCancelled else { return }
-            print("[room] member fetch failed: \(error)")
+            Log.sync.error("room: member fetch failed: \(String(describing: error))")
         }
         #if DEBUG
         DebugMemberMoods.add(to: &remoteMembers, code: code, authors: (remoteClips[code] ?? []).map(\.authorID))
@@ -400,7 +400,7 @@ final class RoomSyncService {
             UserDefaults.standard.set(publishedProfiles, forKey: Self.publishedProfilesKey)
             return true
         } catch {
-            print("[room] member profile failed: \(error)")
+            Log.sync.error("room: member profile failed: \(String(describing: error))")
             return false
         }
     }
@@ -420,10 +420,12 @@ final class RoomSyncService {
         do {
             let names = try await transport.myRecordNames(code, authorID)
             let gone = try await transport.deleteRecords(names)
-            print("[room] left code=\(code) deleted=\(gone.count)/\(names.count)")
+            Log.sync.info(
+                "room: left code=\(String(describing: code)) deleted=\(String(describing: gone.count))/\(String(describing: names.count))"
+            )
             return gone.count == names.count
         } catch {
-            print("[room] leave failed: \(error)")
+            Log.sync.error("room: leave failed: \(String(describing: error))")
             return false
         }
     }
@@ -450,7 +452,7 @@ final class RoomSyncService {
             guard roomGenerations[code] == generation, !Task.isCancelled else { return }
             if pendingRoomTitles[code] == pending { setPendingRoomTitle(nil, code: code) }
         } catch {
-            print("[room] room title failed: \(error)")
+            Log.sync.error("room: room title failed: \(String(describing: error))")
         }
     }
 
@@ -474,7 +476,7 @@ final class RoomSyncService {
             try await transport.sendPoke(code, authorID, authorName, targetAuthorID)
             return true
         } catch {
-            print("[room] poke failed: \(error)")
+            Log.sync.error("room: poke failed: \(String(describing: error))")
             return false
         }
     }

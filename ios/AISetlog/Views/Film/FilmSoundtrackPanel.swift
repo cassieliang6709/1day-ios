@@ -221,7 +221,7 @@ private struct VoiceoverRecorder: View {
             player.play()
             isRecording = true
         } catch {
-            print("[voiceover] start failed: \(error)")
+            Log.media.error("voiceover: start failed: \(String(describing: error))")
             teardown()
         }
     }

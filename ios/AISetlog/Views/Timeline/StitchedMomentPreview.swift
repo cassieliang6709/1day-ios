@@ -113,7 +113,7 @@ struct StitchedMomentPreview: View {
             stitched = url
         } catch {
             guard !Task.isCancelled else { return }
-            print("[moment] stitch failed: \(error)")
+            Log.media.error("moment: stitch failed: \(String(describing: error))")
             stitchFailed = true
         }
     }

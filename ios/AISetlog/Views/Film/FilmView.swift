@@ -255,7 +255,7 @@ struct FilmView: View {
                     scopeClosed: previewMedia?.isClosed == true),
                 url: url)
         } catch {
-            print("[stitch] failed: \(error)")
+            Log.media.error("stitch: failed: \(String(describing: error))")
             apply(
                 FilmRenderOutcome.of(
                     stitchFailed: true,
@@ -336,7 +336,7 @@ struct FilmView: View {
             isSaved = true
             saveMessage = Strings.savedToPhotos
         } catch {
-            print("[film] save to Photos failed: \(error)")
+            Log.media.error("film: save to Photos failed: \(String(describing: error))")
             saveMessage = Strings.saveFailed
         }
     }

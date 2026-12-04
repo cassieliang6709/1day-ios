@@ -66,7 +66,7 @@ struct OneDayAPI {
         do {
             return try JSONDecoder().decode(type, from: data)
         } catch {
-            print("[api] undecodable \(T.self): \(error)")
+            Log.api.info("api: undecodable \(String(describing: T.self)): \(String(describing: error))")
             throw Failure.unavailable
         }
     }

@@ -117,7 +117,7 @@ enum FilmSoundtrack {
             export.exportAsynchronously { cont.resume() }
         }
         guard export.status == .completed else {
-            print("[soundtrack] export failed: \(String(describing: export.error))")
+            Log.media.error("soundtrack: export failed: \(String(describing: String(describing: export.error)))")
             throw RenderError.exportFailed
         }
         return outURL

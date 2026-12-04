@@ -112,12 +112,12 @@ enum CloudKitService {
             do {
                 let data = try await api.send("POST", ["rooms"], json: body)
                 let room = try api.decode(RoomBody.self, from: data).room
-                print("[room] created room code=\(room.code)")
+                Log.sync.info("room: created room code=\(String(describing: room.code))")
                 return room
             } catch OneDayAPI.Failure.conflict {
                 continue
             } catch {
-                print("[room] create room failed: \(error)")
+                Log.sync.error("room: create room failed: \(String(describing: error))")
                 throw serviceError(from: error, fallback: .roomCreateFailed)
             }
         }
@@ -157,7 +157,7 @@ enum CloudKitService {
             code: code,
             MemberWrite(
                 displayName: displayName.isEmpty ? nil : displayName, joinedAt: joinedAt.apiMillis))
-        print("[room] saved member code=\(code)")
+        Log.sync.info("room: saved member code=\(String(describing: code))")
     }
 
     struct MemberProfileWrite: Equatable {
@@ -191,7 +191,7 @@ enum CloudKitService {
             body.moodDay = day.apiMillis
         }
         try await writeMember(code: write.code, body)
-        print("[room] saved member profile code=\(write.code)")
+        Log.sync.info("room: saved member profile code=\(String(describing: write.code))")
     }
 
     static func saveRoomTitle(
@@ -202,7 +202,7 @@ enum CloudKitService {
             MemberWrite(
                 displayName: displayName.isEmpty ? nil : displayName,
                 roomTitle: title, roomTitleAt: at.apiMillis))
-        print("[room] saved room title code=\(code)")
+        Log.sync.info("room: saved room title code=\(String(describing: code))")
     }
 
     struct MyRooms {
@@ -372,7 +372,9 @@ enum CloudKitService {
                     recordedAt: recordedAt.apiMillis, videoKey: key,
                     overlayText: captions.firstText, captionsJSON: Caption.cloudJSON(captions)))
         }
-        print("[room] uploaded clip code=\(code) day=\(day) recordedAt=\(recordedAt) take=\(takeID?.uuidString ?? "1")")
+        Log.sync.info(
+            "room: uploaded clip code=\(String(describing: code)) day=\(String(describing: day)) recordedAt=\(String(describing: recordedAt)) take=\(String(describing: takeID?.uuidString ?? "1"))"
+        )
     }
 
     private struct ClipBody: Decodable {

@@ -387,7 +387,7 @@ struct AvatarSetupFlow: View {
             } catch is CancellationError {
                 return
             } catch {
-                print("[avatar] failed: \(error)")
+                Log.media.error("avatar: failed: \(String(describing: error))")
                 self.error = Strings.avatarFailed
                 step = .upload
             }

@@ -49,7 +49,7 @@ final class SpeechDictation {
             try begin(with: recognizer)
             status = .listening
         } catch {
-            print("[dictation] start failed: \(error)")
+            Log.media.error("dictation: start failed: \(String(describing: error))")
             stop()
             status = .unavailable
         }

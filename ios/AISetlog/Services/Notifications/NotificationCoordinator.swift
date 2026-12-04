@@ -218,7 +218,7 @@ final class NotificationAppDelegate: NSObject, UIApplicationDelegate, UNUserNoti
         _ application: UIApplication,
         didFailToRegisterForRemoteNotificationsWithError error: Error
     ) {
-        print("[notifications] APNs registration failed: \(error)")
+        Log.sync.error("notifications: APNs registration failed: \(String(describing: error))")
     }
 
     func application(

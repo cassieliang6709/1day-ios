@@ -167,14 +167,14 @@ final class MoodStore {
                 }
                 save()
             } catch {
-                print("[mood] push failed: \(error)")
+                Log.sync.error("mood: push failed: \(String(describing: error))")
             }
         }
 
         do {
             merge(try await sync.fetchChanges())
         } catch {
-            print("[mood] fetch failed: \(error)")
+            Log.sync.error("mood: fetch failed: \(String(describing: error))")
         }
     }
 
@@ -225,7 +225,7 @@ final class MoodStore {
                 at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(snapshot).write(to: fileURL, options: .atomic)
         } catch {
-            print("[mood] save failed: \(error)")
+            Log.sync.error("mood: save failed: \(String(describing: error))")
         }
     }
 
