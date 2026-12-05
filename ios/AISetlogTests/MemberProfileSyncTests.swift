@@ -352,11 +352,12 @@ final class MemberProfileSyncTests: XCTestCase {
         XCTAssertEqual(store.memberProfiles(for: store.challenges[0].id)["a"]?.avatarURL, avatar)
     }
 
-    func testARoomAsksWhoIsInItBeforeDownloadingClips() async {
+    func testARoomAsksWhoIsInItAlongsideDownloadingClips() async {
         fetched = [person("quiet")]
         let store = store(rooms: ["AAAAAA"], profile: nil)
         await store.syncRoom(store.challenges[0].id)
-        XCTAssertEqual(calls.first, "members")
+        // Members and clips are fetched side by side, so either request may go first.
+        XCTAssertTrue(calls.contains("members"))
         XCTAssertTrue(calls.contains("clips"))
     }
 

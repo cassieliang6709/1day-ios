@@ -147,7 +147,7 @@ final class NotificationTests: XCTestCase {
         XCTAssertEqual(
             registration.alerts["comment"],
             .init(format: "%1$@: %2$@", args: ["authorName", "text"]))
-        XCTAssertEqual(Set(registration.alerts.keys), ["clip", "comment", "reaction", "poke"])
+        XCTAssertEqual(Set(registration.alerts.keys), ["clip", "comment", "reaction", "poke", "everyone"])
     }
 
     func testHiddenNamesLeaveTheAuthorOutOfTheAlert() {

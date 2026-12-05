@@ -114,7 +114,9 @@ final class RoomSyncLifecycleTests: XCTestCase {
         store.signOut()
         response.resume([])
         await sync.value
-        XCTAssertEqual(clipRequests, 0)
+        // Clips are fetched alongside members, so that one request may already be out before
+        // sign-out; no refetch may follow it.
+        XCTAssertLessThanOrEqual(clipRequests, 1)
         XCTAssertEqual(interactionRequests, 0)
         XCTAssertNil(store.roomSync.remoteClips["AAAAAA"])
     }
