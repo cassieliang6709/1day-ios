@@ -7,6 +7,8 @@ enum InviteCode {
     private static let allowed = Set(alphabet)
 
     static func make() -> String {
+        // alphabet 是非空常量，randomElement 不会是 nil。
+        // swift-format-ignore: NeverForceUnwrap
         String((0..<length).map { _ in alphabet.randomElement()! })
     }
 
@@ -29,9 +31,10 @@ enum InviteCode {
         let upper = text.uppercased()
 
         if let marker = upper.range(of: "CODE=") {
-            let candidate = String(upper[marker.upperBound...].prefix {
-                $0.isASCII && ($0.isLetter || $0.isNumber)
-            })
+            let candidate = String(
+                upper[marker.upperBound...].prefix {
+                    $0.isASCII && ($0.isLetter || $0.isNumber)
+                })
             if isValid(candidate) { return candidate }
         }
 
@@ -49,11 +52,11 @@ enum InviteCode {
 
     static func fromDeepLink(_ url: URL) -> String? {
         guard url.scheme?.lowercased() == "oneday",
-              url.host?.lowercased() == "join",
-              let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                  .queryItems?
-                  .first(where: { $0.name == "code" })?
-                  .value
+            url.host?.lowercased() == "join",
+            let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?
+                .first(where: { $0.name == "code" })?
+                .value
         else { return nil }
         let code = raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         return isValid(code) ? code : nil

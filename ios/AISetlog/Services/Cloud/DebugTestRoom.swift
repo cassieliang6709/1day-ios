@@ -17,7 +17,7 @@ enum DebugTestRoom {
         guard store.account?.isSignedIn == true else { throw ChallengeStore.RoomError.notSignedIn }
         let challenge = try await store.createSharedRoom(title: Strings.debugTestRoomTitle)
         await store.syncRoom(challenge.id)
-        print("[debug-room] created test room code=\(challenge.roomCode ?? "-")")
+        Log.debug.info("debug-room: created test room code=\(String(describing: challenge.roomCode ?? "-"))")
         return challenge
     }
 }

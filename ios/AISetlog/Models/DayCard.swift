@@ -78,7 +78,6 @@ struct CaptionSticker: Codable, Equatable {
         var isDark: Bool { self == .black || self == .ink }
     }
 
-
     static func legibleTint(picking style: Style, keeping tint: Tint) -> Tint {
         guard let plate = style.plate else { return tint }
         if plate.isWhite, tint == .white { return .black }
@@ -93,7 +92,6 @@ struct CaptionSticker: Codable, Equatable {
         return style
     }
 
-
     var cloudValue: String {
         "\(x),\(y),\(style.rawValue),\(scale),\(angle),\(tint.rawValue)"
     }
@@ -101,8 +99,8 @@ struct CaptionSticker: Codable, Equatable {
     init?(cloudValue: String) {
         let parts = cloudValue.split(separator: ",")
         guard parts.count == 3 || parts.count == 6,
-              let x = Double(parts[0]), let y = Double(parts[1]),
-              let style = Style(rawValue: String(parts[2]))
+            let x = Double(parts[0]), let y = Double(parts[1]),
+            let style = Style(rawValue: String(parts[2]))
         else { return nil }
         guard parts.count == 6 else {
             self.init(x: x, y: y, style: style)

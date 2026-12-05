@@ -8,8 +8,10 @@ struct FriendsTogetherPlacement {
     let orientation: CGImagePropertyOrientation
 
     static func orientation(for transform: CGAffineTransform) -> CGImagePropertyOrientation {
-        let a = transform.a.rounded(), b = transform.b.rounded()
-        let c = transform.c.rounded(), d = transform.d.rounded()
+        let a = transform.a.rounded()
+        let b = transform.b.rounded()
+        let c = transform.c.rounded()
+        let d = transform.d.rounded()
         switch (a, b, c, d) {
         case (0, 1, -1, 0): return .right
         case (0, -1, 1, 0): return .left
@@ -23,7 +25,8 @@ final class FriendsTogetherInstruction: NSObject, AVVideoCompositionInstructionP
     let timeRange: CMTimeRange
     let enablePostProcessing = false
     let containsTweening = false
-    let requiredSourceTrackIDs: [NSValue]?
+    // init 后不再改，NSValue 本身不可变。
+    nonisolated(unsafe) let requiredSourceTrackIDs: [NSValue]?
     let passthroughTrackID = kCMPersistentTrackID_Invalid
     let placements: [FriendsTogetherPlacement]
 
@@ -57,9 +60,11 @@ final class FriendsTogetherCompositor: NSObject, AVVideoCompositing {
 
     private let context = CIContext(options: [.cacheIntermediates: false])
     private let queue = DispatchQueue(label: "1day.friends-together-compositor")
-    private var renderSize: CGSize = .zero
+    // 只在 queue 上读写。
+    nonisolated(unsafe) private var renderSize: CGSize = .zero
     private let cancellationLock = NSLock()
-    private var generation = 0
+    // 只在 cancellationLock 里读写。
+    nonisolated(unsafe) private var generation = 0
 
     private func currentGeneration() -> Int {
         cancellationLock.lock()
@@ -68,11 +73,11 @@ final class FriendsTogetherCompositor: NSObject, AVVideoCompositing {
     }
 
     let sourcePixelBufferAttributes: [String: any Sendable]? = [
-        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
     ]
 
     let requiredPixelBufferAttributesForRenderContext: [String: any Sendable] = [
-        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA,
+        kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
     ]
 
     func renderContextChanged(_ newRenderContext: AVVideoCompositionRenderContext) {
@@ -81,35 +86,37 @@ final class FriendsTogetherCompositor: NSObject, AVVideoCompositing {
 
     func startRequest(_ request: AVAsynchronousVideoCompositionRequest) {
         let requestedGeneration = currentGeneration()
-        queue.async { [weak self] in autoreleasepool {
-            guard let self else {
-                request.finish(with: CompositorError.cancelled)
-                return
-            }
-            guard requestedGeneration == self.currentGeneration() else {
-                request.finishCancelledRequest()
-                return
-            }
-            guard let buffer = request.renderContext.newPixelBuffer() else {
-                request.finish(with: CompositorError.noBuffer)
-                return
-            }
-            let size = self.renderSize == .zero ? request.renderContext.size : self.renderSize
-            let frame = CGRect(origin: .zero, size: size)
+        queue.async { [weak self] in
+            autoreleasepool {
+                guard let self else {
+                    request.finish(with: CompositorError.cancelled)
+                    return
+                }
+                guard requestedGeneration == self.currentGeneration() else {
+                    request.finishCancelledRequest()
+                    return
+                }
+                guard let buffer = request.renderContext.newPixelBuffer() else {
+                    request.finish(with: CompositorError.noBuffer)
+                    return
+                }
+                let size = self.renderSize == .zero ? request.renderContext.size : self.renderSize
+                let frame = CGRect(origin: .zero, size: size)
 
-            let instruction = request.videoCompositionInstruction as? FriendsTogetherInstruction
-            var image = CIImage(color: .black).cropped(to: frame)
+                let instruction = request.videoCompositionInstruction as? FriendsTogetherInstruction
+                var image = CIImage(color: .black).cropped(to: frame)
 
-            for placement in instruction?.placements ?? [] {
-                guard let source = request.sourceFrame(byTrackID: placement.trackID),
-                      let cell = self.cell(source, placement: placement, in: size)
-                else { continue }
-                image = cell.composited(over: image)
+                for placement in instruction?.placements ?? [] {
+                    guard let source = request.sourceFrame(byTrackID: placement.trackID),
+                        let cell = self.cell(source, placement: placement, in: size)
+                    else { continue }
+                    image = cell.composited(over: image)
+                }
+
+                self.context.render(image, to: buffer)
+                request.finish(withComposedVideoFrame: buffer)
             }
-
-            self.context.render(image, to: buffer)
-            request.finish(withComposedVideoFrame: buffer)
-        } }
+        }
     }
 
     private func cell(
@@ -118,7 +125,7 @@ final class FriendsTogetherCompositor: NSObject, AVVideoCompositing {
         var image = CIImage(cvPixelBuffer: source).oriented(placement.orientation)
         let extent = image.extent
         guard extent.width.isFinite, extent.height.isFinite,
-              extent.width > 0, extent.height > 0
+            extent.width > 0, extent.height > 0
         else { return nil }
         image = image.transformed(
             by: CGAffineTransform(translationX: -extent.minX, y: -extent.minY))
@@ -142,7 +149,8 @@ final class FriendsTogetherCompositor: NSObject, AVVideoCompositing {
             .clampedToExtent()
             .applyingGaussianBlur(sigma: min(cell.width, cell.height) * Self.blurFraction)
             .applyingFilter(
-                "CIColorControls", parameters: [kCIInputBrightnessKey: Self.backgroundDim])
+                "CIColorControls", parameters: [kCIInputBrightnessKey: Self.backgroundDim]
+            )
             .cropped(to: cell)
 
         let subject = scaled(image, by: fit, from: oriented, into: cell).cropped(to: cell)
@@ -155,8 +163,9 @@ final class FriendsTogetherCompositor: NSObject, AVVideoCompositing {
         let placed = Self.frame(of: oriented, scaledBy: scale, centredIn: cell)
         return image.transformed(
             by: CGAffineTransform(scaleX: scale, y: scale)
-                .concatenating(CGAffineTransform(
-                    translationX: placed.minX, y: placed.minY)))
+                .concatenating(
+                    CGAffineTransform(
+                        translationX: placed.minX, y: placed.minY)))
     }
 
     func cancelAllPendingVideoCompositionRequests() {

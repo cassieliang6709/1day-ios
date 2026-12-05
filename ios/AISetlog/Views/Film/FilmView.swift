@@ -53,8 +53,9 @@ struct FilmView: View {
     init(challenge: Challenge, clips: [DayClip]) {
         self.challenge = challenge
         self.clips = clips
-        _selection = State(initialValue: challenge.isShared
-            ? FilmSelectionStore.load(for: challenge.id) : FilmSelection())
+        _selection = State(
+            initialValue: challenge.isShared
+                ? FilmSelectionStore.load(for: challenge.id) : FilmSelection())
     }
 
     private var people: [FilmPerson] {
@@ -77,13 +78,14 @@ struct FilmView: View {
                     isSaving: isSaving,
                     isSaved: isSaved,
                     saveMessage: saveMessage,
-                    onOpenSettings: photosDenied ? openSystemSettings : nil,
+                    onOpenSettings: photosDenied ? { openSystemSettings() } : nil,
                     onSave: { url in Task { await saveToPhotos(url) } },
                     onAdjust: { showAdjust = true },
                     people: people,
                     selection: selection,
-                    onFilter: { filterTarget = $0 })
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    onFilter: { filterTarget = $0 }
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
             } else if let errorMessage {
                 failure(errorMessage)
             } else {
@@ -92,8 +94,9 @@ struct FilmView: View {
                     clips: filmClips,
                     stage: stage,
                     progress: previewMedia == nil ? renderProgress : nil,
-                    canContinueInBackground: previewMedia == nil ? canRenderInBackground : nil)
-                    .transition(.opacity)
+                    canContinueInBackground: previewMedia == nil ? canRenderInBackground : nil
+                )
+                .transition(.opacity)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -123,7 +126,6 @@ struct FilmView: View {
         }
     }
 
-
     private func failure(_ message: String) -> some View {
         VStack(spacing: 16) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -147,7 +149,6 @@ struct FilmView: View {
         .padding(.horizontal, 28)
     }
 
-
     private var renderRevision: [RenderRevision] {
         let held = challenge.isShared ? selection.freezeFrames(for: clips) : [:]
         let holds = held.sorted { $0.key < $1.key }
@@ -166,7 +167,7 @@ struct FilmView: View {
         return "\(card)|\(challenge.isShared)|\(challenge.isTimeOnly)|\(account.account?.id ?? "")"
     }
 
-    fileprivate struct RenderRevision: Equatable {
+    struct RenderRevision: Equatable {
         var id = ""
         var url: URL?
         var authorName: String?
@@ -205,8 +206,9 @@ struct FilmView: View {
         saveMessage = nil
 
         if previewMedia == nil,
-           let cached = FilmRenderCache.film(
-               for: challenge.id, revision: requested, context: context) {
+            let cached = FilmRenderCache.film(
+                for: challenge.id, revision: requested, context: context)
+        {
             exportURL = cached
             return
         }
@@ -230,7 +232,8 @@ struct FilmView: View {
             }
             let url: URL
             if previewMedia == nil {
-                url = try await BackgroundFilmExport.shared.render(clips: clips, options: options) { fraction, background in
+                url = try await BackgroundFilmExport.shared.render(clips: clips, options: options) {
+                    fraction, background in
                     guard requested == renderRevision else { return }
                     renderProgress = fraction
                     canRenderInBackground = background
@@ -252,7 +255,7 @@ struct FilmView: View {
                     scopeClosed: previewMedia?.isClosed == true),
                 url: url)
         } catch {
-            print("[stitch] failed: \(error)")
+            Log.media.error("stitch: failed: \(String(describing: error))")
             apply(
                 FilmRenderOutcome.of(
                     stitchFailed: true,
@@ -268,7 +271,10 @@ struct FilmView: View {
         case .superseded:
             if let url { try? FileManager.default.removeItem(at: url) }
         case .film:
-            guard let url else { errorMessage = Strings.filmFailedTryAgain; return }
+            guard let url else {
+                errorMessage = Strings.filmFailedTryAgain
+                return
+            }
             withAnimation(OneDay.Motion.soft) { exportURL = url }
         case .sessionEnded:
             errorMessage = Strings.filmSessionEnded
@@ -287,8 +293,9 @@ struct FilmView: View {
 
     private var titleCard: VideoStitcher.TitleCard {
         let start = challenge.startDate
-        let end = Calendar.current.date(
-            byAdding: .day, value: max(challenge.cards.count - 1, 0), to: start) ?? start
+        let end =
+            Calendar.current.date(
+                byAdding: .day, value: max(challenge.cards.count - 1, 0), to: start) ?? start
         let fmt = Date.FormatStyle()
             .month(.abbreviated).day().locale(appLanguage.resolved.locale)
         if challenge.isOneDay {
@@ -302,7 +309,6 @@ struct FilmView: View {
             title: presenter.displayTitle,
             subtitle: "\(start.formatted(fmt)) – \(end.formatted(fmt))")
     }
-
 
     private func openSystemSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
@@ -330,102 +336,8 @@ struct FilmView: View {
             isSaved = true
             saveMessage = Strings.savedToPhotos
         } catch {
-            print("[film] save to Photos failed: \(error)")
+            Log.media.error("film: save to Photos failed: \(String(describing: error))")
             saveMessage = Strings.saveFailed
         }
-    }
-}
-
-
-struct FilmAdjustments: Equatable {
-    var includeTitleCard = true
-    var includeCaptions = true
-    var fadeSeconds = 0.35
-}
-
-private struct AdjustFilmSheet: View {
-    let onApply: (FilmAdjustments) -> Void
-
-    @State private var draft: FilmAdjustments
-
-    @Environment(\.dismiss) private var dismiss
-    @AppStorage(AppLanguage.storageKey) private var appLanguage: AppLanguage = .system
-
-    init(initial: FilmAdjustments, onApply: @escaping (FilmAdjustments) -> Void) {
-        self.onApply = onApply
-        _draft = State(initialValue: initial)
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section(Strings.overlays) {
-                    Toggle(Strings.openingTitleCard, isOn: $draft.includeTitleCard)
-                    Toggle(Strings.dayCaptions, isOn: $draft.includeCaptions)
-                }
-                Section {
-                    HStack {
-                        Text(Strings.transition)
-                        Slider(value: $draft.fadeSeconds, in: 0...0.6, step: 0.05)
-                        Text(draft.fadeSeconds == 0
-                            ? Strings.cut : String(format: "%.2fs", draft.fadeSeconds))
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .frame(width: 44, alignment: .trailing)
-                    }
-                } header: {
-                    Text(Strings.sequence)
-                } footer: {
-                    Text(Strings.hardCutsFooter)
-                }
-            }
-            .tint(Color.oneDayBrand)
-            .navigationTitle(Strings.adjust)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(Strings.cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(Strings.apply) {
-                        onApply(draft)
-                        dismiss()
-                    }
-                    .bold()
-                }
-            }
-        }
-    }
-}
-
-
-@MainActor
-private enum FilmRenderCache {
-    private struct Entry {
-        let revision: [FilmView.RenderRevision]
-        let context: String
-        let url: URL
-    }
-
-    private static var entries: [UUID: Entry] = [:]
-
-    static func film(
-        for story: UUID, revision: [FilmView.RenderRevision], context: String
-    ) -> URL? {
-        guard let entry = entries[story],
-              entry.revision == revision,
-              entry.context == context,
-              FileManager.default.fileExists(atPath: entry.url.path)
-        else { return nil }
-        return entry.url
-    }
-
-    static func store(
-        _ url: URL, for story: UUID, revision: [FilmView.RenderRevision], context: String
-    ) {
-        if let old = entries[story]?.url, old != url {
-            try? FileManager.default.removeItem(at: old)
-        }
-        entries[story] = Entry(revision: revision, context: context, url: url)
     }
 }

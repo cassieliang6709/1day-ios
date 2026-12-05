@@ -1,0 +1,2 @@
+582 ios/AISetlogTests/MemberProfileSyncTests.swift
+573 ios/AISetlogTests/RoomUploadRetryTests.swift

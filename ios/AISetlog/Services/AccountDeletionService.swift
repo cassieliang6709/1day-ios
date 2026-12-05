@@ -14,19 +14,27 @@ final class AccountDeletionService {
     private let store: ChallengeStore
     private let journalURL: URL
     private let deleteRecords: (Set<String>) async throws -> Set<String>
+    private let cleanRemote: ([String]) async throws -> Void
 
     init(
         store: ChallengeStore,
         journalURL: URL? = nil,
+        cleanRemote: @escaping ([String]) async throws -> Void = { roomCodes in
+            try await RoomAPIClient.deletePrivateData()
+            for code in roomCodes { try await RoomAPIClient.anonymizeOwnedRoom(code: code) }
+        },
         deleteRecords: @escaping (Set<String>) async throws -> Set<String> = {
-            try await CloudKitService.deleteRecordsConfirmingEachOne($0)
+            try await RoomAPIClient.deleteRecordsConfirmingEachOne($0)
         }
     ) {
         self.store = store
-        self.journalURL = journalURL ?? FileManager.default
+        self.journalURL =
+            journalURL
+            ?? FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("account-deletion.json")
         self.deleteRecords = deleteRecords
+        self.cleanRemote = cleanRemote
     }
 
     @discardableResult
@@ -60,7 +68,12 @@ final class AccountDeletionService {
                     save: { try journal.save($0) },
                     discover: { _, cursor in Self.page(of: inventory, after: cursor) },
                     delete: { [deleteRecords] _, batch in try await deleteRecords(batch) },
-                    cleanLocal: { [store] _ in await store.wipeLocalAccountData() }))
+                    cleanLocal: { [store, cleanRemote] _ in
+                        // Moods, push devices and the owner name on rooms live outside the record inventory;
+                        // if removing them fails the device keeps everything so the deletion can be retried.
+                        try await cleanRemote(store.challenges.compactMap(\.roomCode))
+                        await store.wipeLocalAccountData()
+                    }))
         } catch {
             state = .failed("journal")
             return false
@@ -107,10 +120,11 @@ final class AccountDeletionService {
         var names: Set<String> = []
         for challenge in store.challenges {
             guard let code = challenge.roomCode else { continue }
-            names.insert(CloudKitService.memberRecordName(code: code, authorID: authorID))
+            names.insert(RoomAPIClient.memberRecordName(code: code, authorID: authorID))
             for card in challenge.cards {
-                names.insert(CloudKitService.clipRecordName(
-                    code: code, authorID: authorID, day: card.day))
+                names.insert(
+                    RoomAPIClient.clipRecordName(
+                        code: code, authorID: authorID, day: card.day))
                 for comment in card.comments where comment.authorID == authorID {
                     names.insert(comment.id.uuidString)
                 }
@@ -121,9 +135,10 @@ final class AccountDeletionService {
             }
             for reaction in store.roomSync.remoteReactions[code] ?? []
             where reaction.authorID == authorID {
-                names.insert(CloudKitService.reactionRecordName(
-                    code: code, targetAuthorID: reaction.targetAuthorID,
-                    authorID: authorID, day: reaction.day, emoji: reaction.emoji))
+                names.insert(
+                    RoomAPIClient.reactionRecordName(
+                        code: code, targetAuthorID: reaction.targetAuthorID,
+                        authorID: authorID, day: reaction.day, emoji: reaction.emoji))
             }
             for comment in store.roomSync.remoteComments[code] ?? []
             where comment.authorID == authorID {

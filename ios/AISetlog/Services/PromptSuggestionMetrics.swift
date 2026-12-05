@@ -28,7 +28,8 @@ final class PromptSuggestionMetrics {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        snapshot = defaults.data(forKey: Self.storageKey)
+        snapshot =
+            defaults.data(forKey: Self.storageKey)
             .flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
             ?? Snapshot()
     }

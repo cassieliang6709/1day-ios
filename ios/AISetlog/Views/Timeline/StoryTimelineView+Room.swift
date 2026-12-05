@@ -117,7 +117,9 @@ extension StoryTimelineView {
     }
 
     func seeAllLink(_ id: String) -> some View {
-        Button { personPage = id } label: {
+        Button {
+            personPage = id
+        } label: {
             HStack(spacing: OneDay.Space.xs) {
                 Text(Strings.roomPersonSeeAll)
                 Image(systemName: "chevron.right")
@@ -141,8 +143,9 @@ extension StoryTimelineView {
                 onRename: { name in
                     Task { await store.renameRoom(challengeID, to: name) }
                 },
-                fontSize: 24)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                fontSize: 24
+            )
+            .frame(maxWidth: .infinity, alignment: .leading)
             if showsBackToToday {
                 Button(Strings.todayLabel) { backToToday() }
                     .font(OneDay.Font.caption)
@@ -226,14 +229,15 @@ extension StoryTimelineView {
 
     func inviteCell(_ challenge: Challenge) -> AnyView? {
         if let code = challenge.roomCode, previewMedia == nil {
-            return AnyView(RoomInviteShareLink(
-                content: RoomInviteCardContent(challenge: challenge, inviter: account.account?.displayName),
-                message: shareText(code: code, challenge: challenge)
-            ) {
-                RoomPeopleRow.addCell(Strings.inviteLabel)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("room-invite"))
+            return AnyView(
+                RoomInviteShareLink(
+                    content: RoomInviteCardContent(challenge: challenge, inviter: account.account?.displayName),
+                    message: shareText(code: code, challenge: challenge)
+                ) {
+                    RoomPeopleRow.addCell(Strings.inviteLabel)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("room-invite"))
         }
         return nil
     }
@@ -303,9 +307,10 @@ extension StoryTimelineView {
     }
 
     static func everyoneFilmedToday(_ columns: [RoomFeed.Column]) -> Bool {
-        columns.count > 1 && columns.allSatisfy { column in
-            column.clips.contains { $0.recordedAt.map(Calendar.current.isDateInToday) ?? false }
-        }
+        columns.count > 1
+            && columns.allSatisfy { column in
+                column.clips.contains { $0.recordedAt.map(Calendar.current.isDateInToday) ?? false }
+            }
     }
 
     static func isClip(_ clip: DayClip, on day: Date) -> Bool {

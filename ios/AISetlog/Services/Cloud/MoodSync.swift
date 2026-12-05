@@ -11,7 +11,6 @@ struct MoodSync: MoodSyncing {
         self.api = api
     }
 
-
     struct Row: Codable, Equatable {
         let day: String
         let mood: String
@@ -28,7 +27,6 @@ struct MoodSync: MoodSyncing {
         return MoodEntry(day: row.day, mood: mood, note: row.note, updatedAt: Date(apiMillis: row.updatedAt))
     }
 
-
     func isAvailable() async -> Bool {
         api.isSignedIn
     }
@@ -41,13 +39,17 @@ struct MoodSync: MoodSyncing {
             do {
                 try await api.send("PUT", ["moods"], json: Body(entries: chunk))
             } catch {
-                throw CloudKitService.serviceError(from: error, fallback: .networkUnavailable)
+                throw RoomAPIClient.serviceError(from: error, fallback: .networkUnavailable)
             }
         }
     }
 
     func fetchChanges() async throws -> [MoodEntry] {
-        struct Page: Decodable { let entries: [Lossy<Row>]; let cursor: Int; let more: Bool }
+        struct Page: Decodable {
+            let entries: [Lossy<Row>]
+            let cursor: Int
+            let more: Bool
+        }
         let key = cursorDefaultsKey
         var cursor = defaults.integer(forKey: key)
         var result: [MoodEntry] = []
@@ -60,7 +62,7 @@ struct MoodSync: MoodSyncing {
                 guard page.more else { break }
             }
         } catch {
-            throw CloudKitService.serviceError(from: error, fallback: .networkUnavailable)
+            throw RoomAPIClient.serviceError(from: error, fallback: .networkUnavailable)
         }
         defaults.set(cursor, forKey: key)
         return result
@@ -72,6 +74,14 @@ struct MoodSync: MoodSyncing {
 
     func didFullUpload() {
         defaults.set(true, forKey: fullUploadDefaultsKey)
+    }
+
+    func accountID() -> String? {
+        api.keychain.load()?.userId
+    }
+
+    func restartChangeFeed() {
+        defaults.removeObject(forKey: cursorDefaultsKey)
     }
 
     private var fullUploadDefaultsKey: String {

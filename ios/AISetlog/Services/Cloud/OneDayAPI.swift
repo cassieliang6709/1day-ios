@@ -10,7 +10,8 @@ struct OneDayAPI {
         case badResponse(Int)
     }
 
-    static var shared = OneDayAPI()
+    // 生产代码只读；只有测试在用例开始前替换它，再在结束时换回去。
+    nonisolated(unsafe) static var shared = OneDayAPI()
 
     var baseURL: URL = AuthService.defaultBaseURL
     var session: URLSession = .shared
@@ -30,13 +31,15 @@ struct OneDayAPI {
         userId.hasPrefix("apple:") ? String(userId.dropFirst("apple:".count)) : userId
     }
 
-
     func url(_ components: [String], query: [URLQueryItem] = []) -> URL {
         var allowed = CharacterSet.urlPathAllowed
         allowed.remove(charactersIn: "/?#")
-        let path = components
+        let path =
+            components
             .map { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? $0 }
             .joined(separator: "/")
+        // 路径段都已做过百分号编码，拼出来的地址一定合法。
+        // swift-format-ignore: NeverForceUnwrap
         var url = URL(string: baseURL.absoluteString.trimmingSuffix("/") + "/" + path)!
         if !query.isEmpty { url.append(queryItems: query) }
         return url
@@ -64,7 +67,7 @@ struct OneDayAPI {
         do {
             return try JSONDecoder().decode(type, from: data)
         } catch {
-            print("[api] undecodable \(T.self): \(error)")
+            Log.api.info("api: undecodable \(String(describing: T.self)): \(String(describing: error))")
             throw Failure.unavailable
         }
     }
@@ -98,7 +101,7 @@ struct OneDayAPI {
         }
         Self.logResponse(request, response, started: started, bytes: nil)
         defer { try? FileManager.default.removeItem(at: temp) }
-        try check(response)
+        try check(response, sentWith: request)
         try Task.checkCancellation()
         try FileManager.default.createDirectory(
             at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -126,7 +129,7 @@ struct OneDayAPI {
             throw Failure.unavailable
         }
         Self.logResponse(request, response, started: started, bytes: data.count)
-        try check(response)
+        try check(response, sentWith: request)
         return data
     }
 
@@ -139,9 +142,11 @@ struct OneDayAPI {
         let path = request.url?.path ?? "?"
         let size = bytes.map { " \($0)B" } ?? ""
         if (200..<300).contains(status) {
-            Log.api.info("\(method, privacy: .public) \(path, privacy: .public) \(status) \(ms)ms\(size, privacy: .public)")
+            Log.api.info(
+                "\(method, privacy: .public) \(path, privacy: .public) \(status) \(ms)ms\(size, privacy: .public)")
         } else {
-            Log.api.error("\(method, privacy: .public) \(path, privacy: .public) \(status) \(ms)ms\(size, privacy: .public)")
+            Log.api.error(
+                "\(method, privacy: .public) \(path, privacy: .public) \(status) \(ms)ms\(size, privacy: .public)")
         }
     }
 
@@ -149,15 +154,21 @@ struct OneDayAPI {
         let ms = Int(Date().timeIntervalSince(started) * 1000)
         let method = request.httpMethod ?? "GET"
         let path = request.url?.path ?? "?"
-        Log.api.error("\(method, privacy: .public) \(path, privacy: .public) failed \(ms)ms: \(error.localizedDescription, privacy: .public)")
+        Log.api.error(
+            "\(method, privacy: .public) \(path, privacy: .public) failed \(ms)ms: \(error.localizedDescription, privacy: .public)"
+        )
     }
 
-    private func check(_ response: URLResponse) throws {
+    private func check(_ response: URLResponse, sentWith request: URLRequest) throws {
         guard let status = (response as? HTTPURLResponse)?.statusCode else { throw Failure.unavailable }
         switch status {
         case 200..<300: return
         case 401:
-            if fixedSession == nil, keychain.service == SessionKeychain.standard.service {
+            // A slow request can come back 401 after the person has already signed in again;
+            // only the session that request carried may be thrown away.
+            let sentToken = request.value(forHTTPHeaderField: "authorization")
+            let currentToken = keychain.load().map { "Bearer \($0.token)" }
+            if fixedSession == nil, keychain.service == SessionKeychain.standard.service, sentToken == currentToken {
                 keychain.delete()
                 DispatchQueue.main.async {
                     NotificationCenter.default.post(name: .oneDaySessionEnded, object: nil)
@@ -172,7 +183,6 @@ struct OneDayAPI {
         }
     }
 
-
     func token() async throws -> String {
         if let fixedSession { return fixedSession.token }
         guard let saved = keychain.load(), saved.expiresAt > .now else { throw Failure.notSignedIn }
@@ -185,11 +195,15 @@ struct OneDayAPI {
         request.httpMethod = "POST"
         request.setValue("Bearer \(saved.token)", forHTTPHeaderField: "authorization")
         guard let (data, response) = try? await session.data(for: request),
-              (response as? HTTPURLResponse)?.statusCode == 200
+            (response as? HTTPURLResponse)?.statusCode == 200
         else { return nil }
-        struct Body: Decodable { let token: String; let userId: String; let expiresAt: TimeInterval }
+        struct Body: Decodable {
+            let token: String
+            let userId: String
+            let expiresAt: TimeInterval
+        }
         guard let body = try? JSONDecoder().decode(Body.self, from: data),
-              body.userId == saved.userId
+            body.userId == saved.userId
         else { return nil }
         let fresh = AuthService.Session(
             token: body.token, userId: body.userId,
@@ -229,8 +243,8 @@ private struct AnyEncodable: Encodable {
     func encode(to encoder: Encoder) throws { try value.encode(to: encoder) }
 }
 
-private extension String {
-    func trimmingSuffix(_ suffix: String) -> String {
+extension String {
+    fileprivate func trimmingSuffix(_ suffix: String) -> String {
         hasSuffix(suffix) ? String(dropLast(suffix.count)) : self
     }
 }

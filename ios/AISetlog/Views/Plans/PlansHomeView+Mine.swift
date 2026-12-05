@@ -34,10 +34,12 @@ extension PlansHomeView {
                     Button {
                         showRoomDemo = true
                     } label: {
-                        Label(appLanguage.resolved == .chinese ? "房间演示" : "Room demo",
-                              systemImage: "person.3.sequence")
-                            .font(.subheadline.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 44)
+                        Label(
+                            appLanguage.resolved == .chinese ? "房间演示" : "Room demo",
+                            systemImage: "person.3.sequence"
+                        )
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .accessibilityIdentifier("home-room-demo")
                 }
@@ -53,8 +55,9 @@ extension PlansHomeView {
                     day: $libraryDay,
                     isSelecting: $isSelectingClips,
                     picked: $pickedClips,
-                    onFilmToday: onOpenCamera)
-                    .id(Self.libraryAnchor)
+                    onFilmToday: onOpenCamera
+                )
+                .id(Self.libraryAnchor)
             }
             .padding(.top, 8)
             .padding(.bottom, OneDay.tabBarClearance + 20)
@@ -64,10 +67,10 @@ extension PlansHomeView {
         .safeAreaInset(edge: .top, spacing: .zero) {
             if isSelectingClips {
                 header
-                .padding(.top, OneDay.Space.s)
-                .padding(.bottom, OneDay.Space.m)
-                .background { OneDayCanvas().ignoresSafeArea(edges: .top) }
-                .transition(.move(edge: .top).combined(with: .opacity))
+                    .padding(.top, OneDay.Space.s)
+                    .padding(.bottom, OneDay.Space.m)
+                    .background { OneDayCanvas().ignoresSafeArea(edges: .top) }
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
         .overlay { joiningOverlay }
@@ -75,7 +78,9 @@ extension PlansHomeView {
 
     @ViewBuilder
     var browsingHeaderButtons: some View {
-        Button { showSettings = true } label: {
+        Button {
+            showSettings = true
+        } label: {
             AvatarDot(name: account.account?.displayName, size: 48, image: AvatarStore.shared.image)
         }
         .buttonStyle(.plain)
@@ -163,20 +168,24 @@ extension PlansHomeView {
 
     var greetingRow: some View {
         HStack(spacing: 11) {
-            Button { showSettings = true } label: {
+            Button {
+                showSettings = true
+            } label: {
                 AvatarDot(name: account.account?.displayName, size: 42, image: AvatarStore.shared.image)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Strings.settings)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(Strings.greeting(
-                    name: account.account?.displayName,
-                    hour: Calendar.current.component(.hour, from: .now)))
-                    .font(.system(size: 16.5, weight: .heavy, design: .rounded))
-                    .foregroundStyle(OneDay.ink)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                Text(
+                    Strings.greeting(
+                        name: account.account?.displayName,
+                        hour: Calendar.current.component(.hour, from: .now))
+                )
+                .font(.system(size: 16.5, weight: .heavy, design: .rounded))
+                .foregroundStyle(OneDay.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
                 dateline
             }
@@ -215,9 +224,10 @@ extension PlansHomeView {
                         showsDayPicker = false
                     }),
                 hasSomething: { day in !clips(on: day).isEmpty },
-                mood: { day in day > .now ? nil : moods?.mood(on: day)?.mood })
-                .presentationDetents([.medium])
-                .presentationBackground(OneDay.surface)
+                mood: { day in day > .now ? nil : moods?.mood(on: day)?.mood }
+            )
+            .presentationDetents([.medium])
+            .presentationBackground(OneDay.surface)
         }
     }
 
@@ -229,7 +239,9 @@ extension PlansHomeView {
     }
 
     var composeButton: some View {
-        Button { onCompose() } label: {
+        Button {
+            onCompose()
+        } label: {
             HStack(spacing: 5) {
                 Image(systemName: "plus")
                     .font(.system(size: 13, weight: .heavy))
@@ -264,7 +276,9 @@ extension PlansHomeView {
     @ViewBuilder
     var draftsRow: some View {
         if !drafts.isEmpty {
-            Button { showDrafts = true } label: {
+            Button {
+                showDrafts = true
+            } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "tray.full.fill")
                         .font(.system(size: 15, weight: .semibold))
@@ -285,7 +299,8 @@ extension PlansHomeView {
                 .padding(.vertical, 10)
                 .background(
                     OneDay.surface,
-                    in: RoundedRectangle(cornerRadius: OneDay.Radius.chip, style: .continuous))
+                    in: RoundedRectangle(cornerRadius: OneDay.Radius.chip, style: .continuous)
+                )
                 .overlay(
                     RoundedRectangle(cornerRadius: OneDay.Radius.chip, style: .continuous)
                         .strokeBorder(
@@ -324,16 +339,18 @@ extension PlansHomeView {
         for clip in sent {
             let tags = await ClipTags.tags(for: clip.url)
             let parts = Calendar.current.dateComponents([.month, .day, .hour, .minute], from: clip.recordedAt)
-            inputs.append(ClipPickInput(
-                id: clip.id,
-                day: String(format: "%02d-%02d", parts.month ?? 0, parts.day ?? 0),
-                time: String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0),
-                seconds: Int(await ClipDurations.seconds(of: clip.url).rounded()),
-                faces: tags.faces,
-                labels: tags.labels))
+            inputs.append(
+                ClipPickInput(
+                    id: clip.id,
+                    day: String(format: "%02d-%02d", parts.month ?? 0, parts.day ?? 0),
+                    time: String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0),
+                    seconds: Int(await ClipDurations.seconds(of: clip.url).rounded()),
+                    faces: tags.faces,
+                    labels: tags.labels))
         }
-        guard let result = try? await RemoteClipPicker().pick(
-            inputs, targetSeconds: Int(Self.randomPickSeconds), language: AppLanguage.effective)
+        guard
+            let result = try? await RemoteClipPicker().pick(
+                inputs, targetSeconds: Int(Self.randomPickSeconds), language: AppLanguage.effective)
         else { return nil }
         let byID = Dictionary(sent.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let picked = result.ids.compactMap { byID[$0] }

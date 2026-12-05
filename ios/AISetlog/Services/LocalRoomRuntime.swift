@@ -53,13 +53,15 @@ struct DemoRoomStaging {
 
     func clipURLs() -> [URL] {
         guard let clipFolder,
-              let documents = FileManager.default
+            let documents = FileManager.default
                 .urls(for: .documentDirectory, in: .userDomainMask).first
         else { return [] }
         let directory = documents.appendingPathComponent(clipFolder, isDirectory: true)
-        let contents = (try? FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: nil)) ?? []
-        return contents
+        let contents =
+            (try? FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: nil)) ?? []
+        return
+            contents
             .filter { ["mp4", "mov", "m4v"].contains($0.pathExtension.lowercased()) }
             .sorted {
                 $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent)
@@ -83,8 +85,10 @@ final class LocalRoomRuntime {
     private var derivedMedia: Set<URL> = []
     private var importing = false
 
-    private init(storage: LocalRoomDemoStorage, source: LocalRoomSyncSource,
-                 chat: RoomChatDemoTransport, challenge: Challenge) throws {
+    private init(
+        storage: LocalRoomDemoStorage, source: LocalRoomSyncSource,
+        chat: RoomChatDemoTransport, challenge: Challenge
+    ) throws {
         let name = "1day.local-room.preferences.\(UUID())"
         guard let preferences = UserDefaults(suiteName: name) else { throw Failure.storage }
         self.preferencesName = name
@@ -93,10 +97,12 @@ final class LocalRoomRuntime {
         self.source = source
         self.chat = chat
         self.challengeID = challenge.id
-        account = AccountStore(localIdentity: .init(id: chat.scope.accountID, displayName: challenge.ownerName ?? "Sample"))
+        account = AccountStore(
+            localIdentity: .init(id: chat.scope.accountID, displayName: challenge.ownerName ?? "Sample"))
         let sync = RoomSyncService(fileStore: storage, transport: source.transport)
-        store = ChallengeStore(repository: storage, fileStore: storage,
-                               roomSync: sync, effects: .isolated)
+        store = ChallengeStore(
+            repository: storage, fileStore: storage,
+            roomSync: sync, effects: .isolated)
         store.account = account
         store.challenges = [challenge]
         let draftStorage = LocalRoomDraftStorage(files: storage)
@@ -105,8 +111,9 @@ final class LocalRoomRuntime {
 
     enum Failure: Error { case invalidMemberCount, media, storage }
 
-    static func make(memberCount: Int, chinese: Bool,
-                     clipSeconds: Double = DemoClipFactory.standInSeconds
+    static func make(
+        memberCount: Int, chinese: Bool,
+        clipSeconds: Double = DemoClipFactory.standInSeconds
     ) async throws -> LocalRoomRuntime {
         guard (2...3).contains(memberCount) else { throw Failure.invalidMemberCount }
         let naming = DemoRoomNaming.fromLaunchArguments()
@@ -114,11 +121,12 @@ final class LocalRoomRuntime {
         let chat = RoomChatDemoTransport(chinese: chinese)
         do {
             let id = UUID()
-            let moments = naming.moments.isEmpty
+            let moments =
+                naming.moments.isEmpty
                 ? [chinese ? "一起出发" : "Heading out together"]
                 : naming.moments
             let staged = DemoRoomStaging.fromLaunchArguments().clipURLs()
-            var remote: [CloudKitService.RemoteClip] = []
+            var remote: [RoomAPIClient.RemoteClip] = []
             var cards: [DayCard] = []
             for (slot, _) in moments.enumerated() {
                 let day = slot + 1
@@ -127,7 +135,10 @@ final class LocalRoomRuntime {
                 for index in 0..<memberCount {
                     try Task.checkCancellation()
                     let daysBack = moments.count - 1 - slot
-                    let filmed = naming.spreadsDays
+                    // 公历按天加减不会返回 nil。
+                    // swift-format-ignore: NeverForceUnwrap
+                    let filmed =
+                        naming.spreadsDays
                         ? Calendar.current.date(byAdding: .day, value: -daysBack, to: Date())!
                             .addingTimeInterval(-Double(index * 7) * 60)
                         : Date().addingTimeInterval(-Double(daysBack * 95 + index * 7) * 60)
@@ -135,7 +146,8 @@ final class LocalRoomRuntime {
                         continue
                     }
                     let authorID = index == 0 ? chat.scope.accountID : "demo-friend-\(index)"
-                    let name = naming.member(index)
+                    let name =
+                        naming.member(index)
                         ?? (chinese ? "示例成员 \(index + 1)" : "Sample member \(index + 1)")
                     let position = slot * memberCount + index
                     var generated: URL?
@@ -144,9 +156,12 @@ final class LocalRoomRuntime {
                     if staged.indices.contains(position) {
                         source = staged[position]
                     } else {
-                        guard let made = await DemoClipFactory.makeClip(moment: day,
-                            label: chinese ? "本地动态示例" : "Local motion sample", author: name,
-                            seconds: clipSeconds, orientation: naming.orientation) else { throw Failure.media }
+                        guard
+                            let made = await DemoClipFactory.makeClip(
+                                moment: day,
+                                label: chinese ? "本地动态示例" : "Local motion sample", author: name,
+                                seconds: clipSeconds, orientation: naming.orientation)
+                        else { throw Failure.media }
                         generated = made
                         source = made
                     }
@@ -155,13 +170,16 @@ final class LocalRoomRuntime {
                     else { throw Failure.storage }
                     if index == 0 { ownFile = file }
                     if index == 0 { ownFilmed = filmed }
-                    remote.append(.init(id: "\(id)-\(authorID)-day\(day)", day: day, authorID: authorID,
-                                        authorName: name, recordedAt: filmed,
-                                        localURL: storage.clipURL(fileName: file, challengeID: id), overlayText: nil))
+                    remote.append(
+                        .init(
+                            id: "\(id)-\(authorID)-day\(day)", day: day, authorID: authorID,
+                            authorName: name, recordedAt: filmed,
+                            localURL: storage.clipURL(fileName: file, challengeID: id), overlayText: nil))
                 }
                 cards.append(DayCard(day: day, clipFileName: ownFile, recordedAt: ownFilmed))
             }
-            let challenge = Challenge(id: id,
+            let challenge = Challenge(
+                id: id,
                 title: naming.title ?? (chinese ? "本地房间示例" : "Local room sample"),
                 startDate: Date(), cards: cards,
                 mode: .oneDay, clipLength: .tiny, orientation: naming.orientation,
@@ -170,7 +188,10 @@ final class LocalRoomRuntime {
             let source = LocalRoomSyncSource(code: chat.scope.roomCode, clips: remote)
             let runtime = try LocalRoomRuntime(storage: storage, source: source, chat: chat, challenge: challenge)
             await runtime.store.syncRoom(id)
-            if Task.isCancelled { runtime.close(); throw CancellationError() }
+            if Task.isCancelled {
+                runtime.close()
+                throw CancellationError()
+            }
             return runtime
         } catch {
             chat.close()
@@ -179,12 +200,15 @@ final class LocalRoomRuntime {
         }
     }
 
-    func replaceClip(authorID: String, day: Int? = nil, from input: URL,
-                     prepare: (URL) async throws -> URL = LocalRoomClipImporter.trim) async throws {
+    func replaceClip(
+        authorID: String, day: Int? = nil, from input: URL,
+        prepare: (URL) async throws -> URL = LocalRoomClipImporter.trim
+    ) async throws {
         guard !isClosed, !importing,
-              let old = store.recordedClips(for: challengeID).first(where: {
-                  $0.authorID == authorID && (day == nil || $0.day == day)
-              }) else {
+            let old = store.recordedClips(for: challengeID).first(where: {
+                $0.authorID == authorID && (day == nil || $0.day == day)
+            })
+        else {
             throw Failure.storage
         }
         importing = true
@@ -193,8 +217,9 @@ final class LocalRoomRuntime {
         defer { if prepared != input { try? FileManager.default.removeItem(at: prepared) } }
         try Task.checkCancellation()
         guard !isClosed,
-              let ci = store.challenges.firstIndex(where: { $0.id == challengeID }),
-              let cardIndex = store.challenges[ci].cards.firstIndex(where: { $0.day == old.day }) else {
+            let ci = store.challenges.firstIndex(where: { $0.id == challengeID }),
+            let cardIndex = store.challenges[ci].cards.firstIndex(where: { $0.day == old.day })
+        else {
             throw Failure.storage
         }
         guard let file = storage.storeClip(from: prepared, day: old.day, challengeID: challengeID) else {
@@ -209,8 +234,7 @@ final class LocalRoomRuntime {
     }
 
     func ownDerivedMedia(_ url: URL) {
-        if isClosed { try? FileManager.default.removeItem(at: url) }
-        else { derivedMedia.insert(url) }
+        if isClosed { try? FileManager.default.removeItem(at: url) } else { derivedMedia.insert(url) }
     }
 
     func close() {

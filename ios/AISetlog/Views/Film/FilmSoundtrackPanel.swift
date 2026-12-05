@@ -52,8 +52,9 @@ struct FilmSoundtrackPanel: View {
                     Button {
                         self.track = FilmSoundtrack.pick(for: mood, excluding: track)
                     } label: {
-                        Label("\(Strings.soundTrackName(track.id)) · \(Strings.soundNextTrack)",
-                              systemImage: "shuffle")
+                        Label(
+                            "\(Strings.soundTrackName(track.id)) · \(Strings.soundNextTrack)",
+                            systemImage: "shuffle")
                     }
                     .accessibilityIdentifier("film-sound-next")
                 }
@@ -64,8 +65,9 @@ struct FilmSoundtrackPanel: View {
                         Button(Strings.voiceoverRemove, role: .destructive) { voiceover = nil }
                     }
                 } label: {
-                    Label(voiceover == nil ? Strings.voiceoverAdd : Strings.voiceoverRedo,
-                          systemImage: voiceover == nil ? "mic" : "mic.fill")
+                    Label(
+                        voiceover == nil ? Strings.voiceoverAdd : Strings.voiceoverRedo,
+                        systemImage: voiceover == nil ? "mic" : "mic.fill")
                 } primaryAction: {
                     recording = true
                 }
@@ -97,7 +99,10 @@ struct FilmSoundtrackPanel: View {
         do {
             let url = try await FilmSoundtrack.render(
                 film: baseURL, mode: mode, track: track, voiceover: voiceover)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else {
+                if url != baseURL { try? FileManager.default.removeItem(at: url) }
+                return
+            }
             let old = mixedURL
             mixedURL = url == baseURL ? nil : url
             if let old, old != url { try? FileManager.default.removeItem(at: old) }
@@ -164,7 +169,9 @@ private struct VoiceoverRecorder: View {
                     .buttonStyle(.primaryAction)
             } else if let take {
                 HStack(spacing: OneDay.Space.m) {
-                    Button { Task { await start() } } label: {
+                    Button {
+                        Task { await start() }
+                    } label: {
                         Label(Strings.voiceoverRetake, systemImage: "arrow.counterclockwise")
                     }
                     .buttonStyle(.tool)
@@ -197,11 +204,13 @@ private struct VoiceoverRecorder: View {
             try session.setActive(true)
             let url = FileManager.default.temporaryDirectory
                 .appendingPathComponent("voiceover_\(UUID().uuidString).m4a")
-            let recorder = try AVAudioRecorder(url: url, settings: [
-                AVFormatIDKey: kAudioFormatMPEG4AAC,
-                AVSampleRateKey: 44_100,
-                AVNumberOfChannelsKey: 1,
-            ])
+            let recorder = try AVAudioRecorder(
+                url: url,
+                settings: [
+                    AVFormatIDKey: kAudioFormatMPEG4AAC,
+                    AVSampleRateKey: 44_100,
+                    AVNumberOfChannelsKey: 1,
+                ])
             take = nil
             self.recorder = recorder
             await player.seek(to: .zero)
@@ -215,7 +224,7 @@ private struct VoiceoverRecorder: View {
             player.play()
             isRecording = true
         } catch {
-            print("[voiceover] start failed: \(error)")
+            Log.media.error("voiceover: start failed: \(String(describing: error))")
             teardown()
         }
     }

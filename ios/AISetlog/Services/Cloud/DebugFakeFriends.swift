@@ -19,9 +19,11 @@ enum DebugFakeFriends {
 
     private static var rendered: [String: URL] = [:]
 
-    static func clips(for code: String, orientation: Challenge.Orientation = .portrait) async -> [CloudKitService.RemoteClip] {
+    static func clips(for code: String, orientation: Challenge.Orientation = .portrait) async -> [RoomAPIClient
+        .RemoteClip]
+    {
         guard isOn else { return [] }
-        var out: [CloudKitService.RemoteClip] = []
+        var out: [RoomAPIClient.RemoteClip] = []
         for friend in friends {
             for (index, daysAgo) in friend.daysAgo.enumerated() {
                 let day = index + 1
@@ -32,13 +34,16 @@ enum DebugFakeFriends {
                         seconds: 3, orientation: orientation)
                 }
                 guard let url = rendered[key] else { continue }
+                // 公历按天加减不会返回 nil。
+                // swift-format-ignore: NeverForceUnwrap
                 let at = Calendar.current.date(byAdding: .day, value: -daysAgo, to: .now)!
                     .addingTimeInterval(-Double(15 * 60 * (index + 1)))
-                out.append(.init(
-                    id: CloudKitService.clipRecordName(code: code, authorID: friend.id, day: day),
-                    day: day, authorID: friend.id, authorName: friend.name,
-                    recordedAt: at, localURL: url,
-                    overlayText: daysAgo == 0 ? "今天的假视频" : nil))
+                out.append(
+                    .init(
+                        id: RoomAPIClient.clipRecordName(code: code, authorID: friend.id, day: day),
+                        day: day, authorID: friend.id, authorName: friend.name,
+                        recordedAt: at, localURL: url,
+                        overlayText: daysAgo == 0 ? "今天的假视频" : nil))
             }
         }
         return out

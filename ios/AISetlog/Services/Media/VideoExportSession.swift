@@ -36,13 +36,13 @@ enum VideoExportSession {
                 try? FileManager.default.removeItem(at: url)
             }
         }
+        let operation = Operation(session)
         let monitor = Task {
             while !Task.isCancelled {
-                progress?(Double(session.progress))
+                progress?(Double(operation.session.progress))
                 try? await Task.sleep(for: .milliseconds(250))
             }
         }
-        let operation = Operation(session)
         defer { monitor.cancel() }
         await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in

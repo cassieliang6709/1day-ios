@@ -29,9 +29,13 @@ enum ReminderService {
     }
 
     static func snooze(_ original: UNNotificationContent) {
-        Task {
-            await scheduler.snooze(original)
-        }
+        guard let content = original.mutableCopy() as? UNMutableNotificationContent else { return }
+        content.categoryIdentifier = NotificationConstants.eveningCategory
+        let request = UNNotificationRequest(
+            identifier: "\(prefix)snooze.\(UUID().uuidString)",
+            content: content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 60 * 60, repeats: false))
+        UNUserNotificationCenter.current().add(request) { _ in }
     }
 
     static func plannedReminders(
@@ -47,21 +51,23 @@ enum ReminderService {
             let unrecorded = challenge.cards.filter { $0.clipFileName == nil }
             guard !unrecorded.isEmpty else { continue }
             let finalOffset = max(challenge.cards.count - 1, 0)
-            let endDate = calendar.date(
-                byAdding: .day,
-                value: finalOffset,
-                to: calendar.startOfDay(for: challenge.startDate)) ?? challenge.startDate
-            let progress = Double(challenge.recordedCount)
+            let endDate =
+                calendar.date(
+                    byAdding: .day,
+                    value: finalOffset,
+                    to: calendar.startOfDay(for: challenge.startDate)) ?? challenge.startDate
+            let progress =
+                Double(challenge.recordedCount)
                 / Double(max(challenge.cards.count, 1))
 
             if challenge.isOneDay {
                 guard let card = unrecorded.first,
-                      let fireDate = fireDate(
+                    let fireDate = fireDate(
                         on: challenge.startDate,
                         hour: hour,
                         minute: minute,
                         calendar: calendar),
-                      fireDate > now
+                    fireDate > now
                 else { continue }
                 let candidate = Candidate(
                     plan: PlannedReminder(
@@ -80,19 +86,21 @@ enum ReminderService {
             }
 
             for card in unrecorded {
-                guard let date = calendar.date(
-                    byAdding: .day,
-                    value: card.day - 1,
-                    to: calendar.startOfDay(for: challenge.startDate)),
-                      let fireDate = fireDate(
+                guard
+                    let date = calendar.date(
+                        byAdding: .day,
+                        value: card.day - 1,
+                        to: calendar.startOfDay(for: challenge.startDate)),
+                    let fireDate = fireDate(
                         on: date,
                         hour: hour,
                         minute: minute,
                         calendar: calendar),
-                      fireDate > now
+                    fireDate > now
                 else { continue }
                 let prompt = challenge.momentValue(forSlot: card.day)
-                let body = challenge.isShared
+                let body =
+                    challenge.isShared
                     ? Strings.roomReminderBody(prompt: prompt.map { MomentCatalog.localize($0) })
                     : prompt.map {
                         Strings.reminderBodyWithPrompt(card.day, $0)
@@ -160,7 +168,8 @@ enum ReminderService {
             guard ReminderService.schedulesEveningReminders else { return }
             guard NotificationPreferences.eveningEnabled else { return }
             let settings = await center.notificationSettings()
-            guard settings.authorizationStatus == .authorized
+            guard
+                settings.authorizationStatus == .authorized
                     || settings.authorizationStatus == .provisional
                     || settings.authorizationStatus == .ephemeral
             else { return }
@@ -187,20 +196,6 @@ enum ReminderService {
                         repeats: false))
                 try? await center.add(request)
             }
-        }
-
-        func snooze(_ original: UNNotificationContent) async {
-            guard let content = original.mutableCopy()
-                    as? UNMutableNotificationContent
-            else { return }
-            content.categoryIdentifier = NotificationConstants.eveningCategory
-            let request = UNNotificationRequest(
-                identifier: "\(prefix)snooze.\(UUID().uuidString)",
-                content: content,
-                trigger: UNTimeIntervalNotificationTrigger(
-                    timeInterval: 60 * 60,
-                    repeats: false))
-            try? await center.add(request)
         }
 
         private func removeScheduledReminders() async {

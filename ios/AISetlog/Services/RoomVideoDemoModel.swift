@@ -14,8 +14,10 @@ final class RoomVideoDemoModel: ObservableObject {
     private var revision = 0
     private var ownedURLs: Set<URL> = []
 
-    func prepare(count: Int, landscape: Bool? = nil, chinese: Bool,
-                 clipSeconds: Double = DemoClipFactory.standInSeconds) async {
+    func prepare(
+        count: Int, landscape: Bool? = nil, chinese: Bool,
+        clipSeconds: Double = DemoClipFactory.standInSeconds
+    ) async {
         guard !closed, (2...3).contains(count) else { return }
         revision += 1
         let token = revision
@@ -28,9 +30,12 @@ final class RoomVideoDemoModel: ObservableObject {
                 var generated: [DayClip] = []
                 for index in 1...3 {
                     let name = chinese ? "示例成员 \(index)" : "Sample member \(index)"
-                    guard let url = await DemoClipFactory.makeClip(moment: 1,
-                        label: chinese ? "本地动态示例" : "Local motion sample", author: name,
-                        seconds: clipSeconds, orientation: .portrait) else { throw CancellationError() }
+                    guard
+                        let url = await DemoClipFactory.makeClip(
+                            moment: 1,
+                            label: chinese ? "本地动态示例" : "Local motion sample", author: name,
+                            seconds: clipSeconds, orientation: .portrait)
+                    else { throw CancellationError() }
                     guard !closed, token == revision, !Task.isCancelled else {
                         try? FileManager.default.removeItem(at: url)
                         throw CancellationError()
@@ -76,12 +81,14 @@ final class RoomVideoDemoModel: ObservableObject {
             let asset = AVURLAsset(url: source)
             let duration = try await asset.load(.duration).seconds
             guard duration.isFinite, duration > 0,
-                  let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPreset960x540) else {
+                let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPreset960x540)
+            else {
                 throw VideoStitcher.StitchError.compositionFailed
             }
             exporter.outputURL = output
             exporter.outputFileType = .mov
-            exporter.timeRange = CMTimeRange(start: .zero, duration: CMTime(seconds: min(duration, 3), preferredTimescale: 600))
+            exporter.timeRange = CMTimeRange(
+                start: .zero, duration: CMTime(seconds: min(duration, 3), preferredTimescale: 600))
             await exporter.export()
             guard exporter.status == .completed, !closed else {
                 throw VideoStitcher.StitchError.compositionFailed
@@ -93,7 +100,10 @@ final class RoomVideoDemoModel: ObservableObject {
             await prepare(count: count, landscape: landscape, chinese: chinese)
         } catch {
             try? FileManager.default.removeItem(at: output)
-            if !closed { failed = true; busy = false }
+            if !closed {
+                failed = true
+                busy = false
+            }
         }
     }
 

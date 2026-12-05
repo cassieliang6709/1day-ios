@@ -74,12 +74,14 @@ struct StoryTimelineView: View {
                 .presentationDetents([.medium])
         }
         .sheet(isPresented: $showRoomChat) {
-            RoomChatView(challengeID: challengeID, onOpenMoment: { day in
-                showRoomChat = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    sheet = .clip(day: day, authorID: nil, takeID: nil)
-                }
-            }, draft: chatHandoff)
+            RoomChatView(
+                challengeID: challengeID,
+                onOpenMoment: { day in
+                    showRoomChat = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        sheet = .clip(day: day, authorID: nil, takeID: nil)
+                    }
+                }, draft: chatHandoff)
         }
         .sheet(isPresented: $showEditPlan) {
             if let challenge {
@@ -146,7 +148,6 @@ struct StoryTimelineView: View {
         }
     }
 
-
     func timeline(_ challenge: Challenge) -> some View {
         let clips = store.recordedClips(for: challengeID)
         let members = store.members(for: challengeID)
@@ -161,14 +162,16 @@ struct StoryTimelineView: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            navBar(challenge, agenda: agenda,
-                   clipCount: challenge.isShared ? filmClips.count : clips.count)
+            navBar(
+                challenge, agenda: agenda,
+                clipCount: challenge.isShared ? filmClips.count : clips.count)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: .zero) {
                 if challenge.isShared, account.isSignedIn {
-                    roomChatBar(target: Self.replyTarget(
-                        clips: clips.filter { Self.isClip($0, on: roomDay) }, myID: myID), myID: myID)
+                    roomChatBar(
+                        target: Self.replyTarget(
+                            clips: clips.filter { Self.isClip($0, on: roomDay) }, myID: myID), myID: myID)
                 }
                 Color.clear.frame(height: reservesTabBarClearance ? OneDay.tabBarClearance : 0)
             }
@@ -187,15 +190,17 @@ struct StoryTimelineView: View {
         }
         .navigationDestination(item: $personPage) { id in
             if let column = RoomFeed.columns(clips: unlockedClips, members: members, myID: myID)
-                .first(where: { $0.id == id }) {
+                .first(where: { $0.id == id })
+            {
                 RoomPersonPage(
                     column: column,
                     slotTitle: { slotTitle(for: $0) },
                     onPlay: { clip in sheet = .open(clip) },
                     canPoke: Self.canPoke(column, signedIn: account.isSignedIn),
                     hasPoked: store.hasPokedToday(challengeID: challengeID, targetAuthorID: column.id),
-                    onPoke: { _ = store.poke(challengeID: challengeID, targetAuthorID: column.id) })
-                    .environment(\.memberProfiles, store.memberProfiles(for: challengeID))
+                    onPoke: { _ = store.poke(challengeID: challengeID, targetAuthorID: column.id) }
+                )
+                .environment(\.memberProfiles, store.memberProfiles(for: challengeID))
             }
         }
         .confirmationDialog(
@@ -206,8 +211,9 @@ struct StoryTimelineView: View {
             titleVisibility: .visible
         ) {
             if let code = nudgeShareCode {
-                let card = RoomInviteCardImage(content: RoomInviteCardContent(
-                    challenge: challenge, inviter: account.account?.displayName))
+                let card = RoomInviteCardImage(
+                    content: RoomInviteCardContent(
+                        challenge: challenge, inviter: account.account?.displayName))
                 ShareLink(
                     item: card,
                     subject: Text(card.content.headline),
@@ -245,7 +251,8 @@ struct StoryTimelineView: View {
                         myID: myID,
                         agenda: agenda,
                         onPlay: { day in
-                            sheet = challenge.isShared
+                            sheet =
+                                challenge.isShared
                                 ? .clip(day: day, authorID: nil, takeID: nil)
                                 : .preview(day: day, authorID: nil)
                         },
@@ -258,7 +265,8 @@ struct StoryTimelineView: View {
                         myID: myID,
                         agenda: agenda,
                         onPlay: { day in
-                            sheet = challenge.isShared
+                            sheet =
+                                challenge.isShared
                                 ? .clip(day: day, authorID: nil, takeID: nil)
                                 : .preview(day: day, authorID: nil)
                         },
@@ -275,14 +283,13 @@ struct StoryTimelineView: View {
 
     func offerShareIfRoomIsStillEmpty() {
         guard let challenge, challenge.isShared, previewMedia == nil,
-              let code = challenge.roomCode,
-              store.members(for: challengeID).count <= 1,
-              RoomShareNudge.shouldOffer(code: code, isEmptyRoom: true)
+            let code = challenge.roomCode,
+            store.members(for: challengeID).count <= 1,
+            RoomShareNudge.shouldOffer(code: code, isEmptyRoom: true)
         else { return }
         RoomShareNudge.markOffered(code: code)
         nudgeShareCode = code
     }
-
 
     func navBar(
         _ challenge: Challenge, agenda: StoryAgenda, clipCount: Int
@@ -290,82 +297,82 @@ struct StoryTimelineView: View {
         let syncError = store.syncError(for: challengeID)
 
         return VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 8) {
-            IconBubble(systemName: "chevron.left") { dismiss() }
-                .accessibilityLabel(Text(Strings.back))
-                .accessibilityIdentifier("room-back")
+            HStack(spacing: 8) {
+                IconBubble(systemName: "chevron.left") { dismiss() }
+                    .accessibilityLabel(Text(Strings.back))
+                    .accessibilityIdentifier("room-back")
 
-            Spacer(minLength: 4)
+                Spacer(minLength: 4)
 
+                if challenge.isShared {
+                    Button(Strings.dayMakeVlog, systemImage: "film.stack.fill") { showFilm = true }
+                        .font(OneDay.Font.callout)
+                        .foregroundStyle(OneDay.onBrand)
+                        .padding(.horizontal, OneDay.Space.m)
+                        .frame(height: 38)
+                        .background(Color.oneDayBrand, in: Capsule())
+                        .frame(minHeight: 44)
+                        .buttonStyle(.plain)
+                        .opacity(clipCount == 0 ? 0.45 : 1)
+                        .disabled(clipCount == 0)
+                        .accessibilityIdentifier("room-make-vlog")
+                }
+
+                Menu {
+                    if !challenge.isShared, clipCount > 0, !agenda.isComplete {
+                        Button(Strings.previewTheFilm(clipCount), systemImage: "film.stack") {
+                            showFilm = true
+                        }
+                    }
+
+                    if !challenge.isTimeOnly {
+                        Button(challenge.isShared ? Strings.editRoom : Strings.editPlan, systemImage: "pencil") {
+                            showEditPlan = true
+                        }
+                    }
+
+                    Button(
+                        challenge.isShared ? Strings.leaveRoom : Strings.deleteChallenge,
+                        systemImage: challenge.isShared ? "rectangle.portrait.and.arrow.right" : "trash",
+                        role: .destructive
+                    ) {
+                        askBeforeDeleting = true
+                    }
+
+                    if let syncError {
+                        Section {
+                            Button(Strings.retrySync, systemImage: "arrow.clockwise") {
+                                Task { await store.syncRoom(challengeID) }
+                            }
+                        } header: {
+                            Text(syncError)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(OneDay.ink)
+                        .frame(width: 38, height: 38)
+                        .background(.regularMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                        .overlay(alignment: .topTrailing) {
+                            if syncError != nil {
+                                Circle()
+                                    .fill(Color.oneDayButter)
+                                    .frame(width: 9, height: 9)
+                                    .overlay(Circle().strokeBorder(OneDay.canvas, lineWidth: 1.5))
+                            }
+                        }
+                        .oneDaySoftShadow(strength: 0.5)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text(syncError ?? Strings.moreLabel))
+                .accessibilityIdentifier("room-more")
+            }
             if challenge.isShared {
-                Button(Strings.dayMakeVlog, systemImage: "film.stack.fill") { showFilm = true }
-                    .font(OneDay.Font.callout)
-                    .foregroundStyle(OneDay.onBrand)
-                    .padding(.horizontal, OneDay.Space.m)
-                    .frame(height: 38)
-                    .background(Color.oneDayBrand, in: Capsule())
-                    .frame(minHeight: 44)
-                    .buttonStyle(.plain)
-                    .opacity(clipCount == 0 ? 0.45 : 1)
-                    .disabled(clipCount == 0)
-                    .accessibilityIdentifier("room-make-vlog")
+                roomTitleRow(challenge)
             }
-
-            Menu {
-                if !challenge.isShared, clipCount > 0, !agenda.isComplete {
-                    Button(Strings.previewTheFilm(clipCount), systemImage: "film.stack") {
-                        showFilm = true
-                    }
-                }
-
-                if !challenge.isTimeOnly {
-                    Button(challenge.isShared ? Strings.editRoom : Strings.editPlan, systemImage: "pencil") {
-                        showEditPlan = true
-                    }
-                }
-
-                Button(
-                    challenge.isShared ? Strings.leaveRoom : Strings.deleteChallenge,
-                    systemImage: challenge.isShared ? "rectangle.portrait.and.arrow.right" : "trash",
-                    role: .destructive
-                ) {
-                    askBeforeDeleting = true
-                }
-
-                if let syncError {
-                    Section {
-                        Button(Strings.retrySync, systemImage: "arrow.clockwise") {
-                            Task { await store.syncRoom(challengeID) }
-                        }
-                    } header: {
-                        Text(syncError)
-                    }
-                }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(OneDay.ink)
-                    .frame(width: 38, height: 38)
-                    .background(.regularMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1))
-                    .overlay(alignment: .topTrailing) {
-                        if syncError != nil {
-                            Circle()
-                                .fill(Color.oneDayButter)
-                                .frame(width: 9, height: 9)
-                                .overlay(Circle().strokeBorder(OneDay.canvas, lineWidth: 1.5))
-                        }
-                    }
-                    .oneDaySoftShadow(strength: 0.5)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .accessibilityLabel(Text(syncError ?? Strings.moreLabel))
-            .accessibilityIdentifier("room-more")
-        }
-        if challenge.isShared {
-            roomTitleRow(challenge)
-        }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
@@ -383,15 +390,4 @@ struct StoryTimelineView: View {
         .transition(.opacity)
     }
 
-}
-
-private struct ReservesTabBarClearanceKey: EnvironmentKey {
-    static let defaultValue = true
-}
-
-extension EnvironmentValues {
-    var reservesTabBarClearance: Bool {
-        get { self[ReservesTabBarClearanceKey.self] }
-        set { self[ReservesTabBarClearanceKey.self] = newValue }
-    }
 }

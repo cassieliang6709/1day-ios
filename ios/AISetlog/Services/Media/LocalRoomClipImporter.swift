@@ -11,12 +11,14 @@ enum LocalRoomClipImporter {
             let duration = try await asset.load(.duration).seconds
             let tracks = try await asset.loadTracks(withMediaType: .video)
             guard duration.isFinite, duration > 0, !tracks.isEmpty,
-                  let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPreset960x540) else {
+                let exporter = AVAssetExportSession(asset: asset, presetName: AVAssetExportPreset960x540)
+            else {
                 throw LocalRoomRuntime.Failure.media
             }
             exporter.outputURL = output
             exporter.outputFileType = .mov
-            exporter.timeRange = CMTimeRange(start: .zero,
+            exporter.timeRange = CMTimeRange(
+                start: .zero,
                 duration: CMTime(seconds: min(duration, 3), preferredTimescale: 600))
             await exporter.export()
             try Task.checkCancellation()

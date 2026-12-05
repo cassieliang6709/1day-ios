@@ -34,8 +34,10 @@ struct MemberProfile: Equatable {
     var avatarURL: URL?
     var mood: Mood?
 
-    static func todaysMood(kind: String?, day: Date?, now: Date = .now,
-                           calendar: Calendar = .current) -> Mood? {
+    static func todaysMood(
+        kind: String?, day: Date?, now: Date = .now,
+        calendar: Calendar = .current
+    ) -> Mood? {
         guard let kind, let day, calendar.isDate(day, inSameDayAs: now) else { return nil }
         return Mood(rawValue: kind)
     }
@@ -52,11 +54,11 @@ extension ChallengeStore {
     @MainActor
     func publishMyProfile(toRoom code: String) async {
         guard effects.allowsCloudRoomManagement, let me = account?.account,
-              let profile = myRoomProfile()
+            let profile = myRoomProfile()
         else { return }
         guard profile.avatarURL != nil || profile.mood != nil else { return }
         let sameAvatar = profile.hasSameAvatar(asSignature: roomSync.publishedProfileSignature(code: code))
-        let write = CloudKitService.MemberProfileWrite(
+        let write = RoomAPIClient.MemberProfileWrite(
             code: code, authorID: me.id, displayName: me.displayName,
             avatarURL: sameAvatar ? nil : profile.avatarURL,
             moodKind: profile.mood?.rawValue, moodDay: profile.moodAt)
@@ -80,7 +82,8 @@ extension ChallengeStore {
         let myID = account?.account?.id
         var out: [String: UIImage] = [:]
         for member in members(for: challengeID) {
-            let image = member.id == myID
+            let image =
+                member.id == myID
                 ? AvatarStore.shared.image
                 : AvatarImageCache.image(at: profiles[member.id]?.avatarURL)
             if let image { out[member.id] = image }

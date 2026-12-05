@@ -58,7 +58,6 @@ enum CameraStyle: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-
     func overlay(size: CGSize, date: Date) -> UIImage? {
         guard self != .standard, size.width >= 2, size.height >= 2 else { return nil }
         let format = UIGraphicsImageRendererFormat()
@@ -87,7 +86,10 @@ enum CameraStyle: String, CaseIterable, Identifiable, Codable {
         cg.setStrokeColor(UIColor.white.withAlphaComponent(0.9).cgColor)
         cg.setLineWidth(line)
         cg.setLineCap(.square)
-        let l = inset, r = size.width - inset, t = inset, b = size.height - inset
+        let l = inset
+        let r = size.width - inset
+        let t = inset
+        let b = size.height - inset
         for (corner, dx, dy) in [
             (CGPoint(x: l, y: t), 1.0, 1.0), (CGPoint(x: r, y: t), -1.0, 1.0),
             (CGPoint(x: l, y: b), 1.0, -1.0), (CGPoint(x: r, y: b), -1.0, -1.0),
@@ -112,8 +114,9 @@ enum CameraStyle: String, CaseIterable, Identifiable, Codable {
         let recSize = ("REC" as NSString).size(withAttributes: attributes)
         let recX = size.width - pad - recSize.width
         cg.setFillColor(UIColor(red: 1, green: 0.2, blue: 0.2, alpha: 1).cgColor)
-        cg.fillEllipse(in: CGRect(
-            x: recX - dot * 1.6, y: pad + (font.lineHeight - dot) / 2, width: dot, height: dot))
+        cg.fillEllipse(
+            in: CGRect(
+                x: recX - dot * 1.6, y: pad + (font.lineHeight - dot) / 2, width: dot, height: dot))
         ("REC" as NSString).draw(at: CGPoint(x: recX, y: pad), withAttributes: attributes)
 
         let day = Self.formatted(date, "MMM d yyyy").uppercased()
@@ -139,7 +142,8 @@ enum CameraStyle: String, CaseIterable, Identifiable, Codable {
         let glow = NSShadow()
         glow.shadowColor = orange.withAlphaComponent(0.85)
         glow.shadowBlurRadius = minEdge * 0.012
-        let font = UIFont(name: "Menlo-Bold", size: minEdge * 0.055)
+        let font =
+            UIFont(name: "Menlo-Bold", size: minEdge * 0.055)
             ?? .monospacedDigitSystemFont(ofSize: minEdge * 0.055, weight: .bold)
         let text = Self.formatted(date, "''yy  M  d") as NSString
         let attributes: [NSAttributedString.Key: Any] = [
@@ -170,7 +174,8 @@ enum CameraStyle: String, CaseIterable, Identifiable, Codable {
         cg.setLineWidth(max(minEdge * 0.002, 1))
         cg.stroke(window)
 
-        let font = UIFont(name: "Noteworthy-Bold", size: minEdge * 0.06)
+        let font =
+            UIFont(name: "Noteworthy-Bold", size: minEdge * 0.06)
             ?? .systemFont(ofSize: minEdge * 0.06, weight: .semibold)
         let text = Self.formatted(date, "yyyy.M.d") as NSString
         let attributes: [NSAttributedString.Key: Any] = [
@@ -193,7 +198,6 @@ enum CameraStyle: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-
 enum CameraStyleBaker {
     static let metadataKey = "com.cassie.oneday.camera-style"
 
@@ -206,9 +210,10 @@ enum CameraStyleBaker {
         _ url: URL, style: CameraStyle, orientation: Challenge.Orientation, recordedAt: Date?
     ) async -> URL {
         guard style != .standard else { return url }
-        guard let baked = try? await render(
-            url, style: style, aspect: style.aspectRatio(for: orientation),
-            date: recordedAt ?? .now)
+        guard
+            let baked = try? await render(
+                url, style: style, aspect: style.aspectRatio(for: orientation),
+                date: recordedAt ?? .now)
         else { return url }
         try? FileManager.default.removeItem(at: url)
         return baked
@@ -223,8 +228,8 @@ enum CameraStyleBaker {
     static func cameraStyle(of url: URL) async -> CameraStyle? {
         let asset = AVURLAsset(url: url)
         guard let items = try? await asset.load(.metadata),
-              let item = items.first(where: { $0.identifier == metadataIdentifier }),
-              let raw = try? await item.load(.stringValue)
+            let item = items.first(where: { $0.identifier == metadataIdentifier }),
+            let raw = try? await item.load(.stringValue)
         else { return nil }
         return CameraStyle(rawValue: raw)
     }
@@ -241,8 +246,11 @@ enum CameraStyleBaker {
             cachedExtent = extent
             cached = make(extent.size)
                 .flatMap { $0.cgImage }
-                .map { CIImage(cgImage: $0).transformed(by: CGAffineTransform(
-                    translationX: extent.minX, y: extent.minY)) }
+                .map {
+                    CIImage(cgImage: $0).transformed(
+                        by: CGAffineTransform(
+                            translationX: extent.minX, y: extent.minY))
+                }
             return cached
         }
     }
@@ -255,7 +263,7 @@ enum CameraStyleBaker {
         width = (width / 2).rounded(.down) * 2
         height = (height / 2).rounded(.down) * 2
         guard width >= 2, height >= 2,
-              abs(width - size.width) >= 2 || abs(height - size.height) >= 2
+            abs(width - size.width) >= 2 || abs(height - size.height) >= 2
         else { return nil }
         return CGRect(
             x: ((size.width - width) / 2).rounded(.down),
@@ -289,8 +297,9 @@ enum CameraStyleBaker {
             composition.renderSize = cut.size
         }
 
-        guard let export = AVAssetExportSession(
-            asset: asset, presetName: AVAssetExportPresetHighestQuality)
+        guard
+            let export = AVAssetExportSession(
+                asset: asset, presetName: AVAssetExportPresetHighestQuality)
         else { throw PersonalEffectFilter.ExportError.sessionUnavailable }
 
         let tag = AVMutableMetadataItem()
@@ -315,7 +324,6 @@ enum CameraStyleBaker {
         return output
     }
 }
-
 
 struct CameraStyleOverlay: View {
     let style: CameraStyle

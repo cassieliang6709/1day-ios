@@ -38,8 +38,9 @@ struct StitchedMomentPreview: View {
             } else if let stitched {
                 preview(url: stitched, authorName: authorLine, captions: [])
             } else if stitchFailed, let fallback = mine ?? clips.first {
-                preview(url: fallback.url, authorName: fallback.authorName,
-                        captions: fallback.captions)
+                preview(
+                    url: fallback.url, authorName: fallback.authorName,
+                    captions: fallback.captions)
             } else {
                 loading
             }
@@ -86,7 +87,8 @@ struct StitchedMomentPreview: View {
             cached = Self.cache[cacheKey]
         }
         if let cached,
-           FileManager.default.fileExists(atPath: cached.path) {
+            FileManager.default.fileExists(atPath: cached.path)
+        {
             stitched = cached
             return
         }
@@ -111,7 +113,7 @@ struct StitchedMomentPreview: View {
             stitched = url
         } catch {
             guard !Task.isCancelled else { return }
-            print("[moment] stitch failed: \(error)")
+            Log.media.error("moment: stitch failed: \(String(describing: error))")
             stitchFailed = true
         }
     }

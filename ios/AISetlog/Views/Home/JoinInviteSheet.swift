@@ -84,7 +84,8 @@ struct JoinInviteSheet: View {
             Spacer()
             Button(Strings.paste) {
                 if let pasted = UIPasteboard.general.string,
-                   let found = InviteCode.extract(from: pasted) {
+                    let found = InviteCode.extract(from: pasted)
+                {
                     code = found
                     pasteFailed = false
                 } else {

@@ -44,17 +44,22 @@ enum MoodDay {
     }
 }
 
+@MainActor
 protocol MoodSyncing {
     func push(_ entries: [MoodEntry]) async throws
     func fetchChanges() async throws -> [MoodEntry]
     func isAvailable() async -> Bool
     func wantsFullUpload() -> Bool
     func didFullUpload()
+    func accountID() -> String?
+    func restartChangeFeed()
 }
 
 extension MoodSyncing {
     func wantsFullUpload() -> Bool { false }
     func didFullUpload() {}
+    func accountID() -> String? { nil }
+    func restartChangeFeed() {}
 }
 
 @MainActor
@@ -62,6 +67,7 @@ extension MoodSyncing {
 final class MoodStore {
     private(set) var entries: [String: MoodEntry] = [:]
     private var pending: Set<String> = []
+    private var ownerID: String?
 
     private let fileURL: URL?
     private let sync: MoodSyncing?
@@ -73,11 +79,14 @@ final class MoodStore {
     private struct Snapshot: Codable {
         var entries: [MoodEntry]
         var pending: [String]
+        var ownerID: String?
     }
 
-    init(fileURL: URL? = MoodStore.defaultFileURL,
-         sync: MoodSyncing? = MoodStore.defaultSync,
-         now: @escaping () -> Date = { .now }) {
+    init(
+        fileURL: URL? = MoodStore.defaultFileURL,
+        sync: MoodSyncing? = MoodStore.defaultSync,
+        now: @escaping () -> Date = { .now }
+    ) {
         self.fileURL = fileURL
         self.sync = sync
         self.now = now
@@ -92,13 +101,11 @@ final class MoodStore {
         }
     }
 
-
     func mood(on date: Date) -> MoodEntry? {
         entries[MoodDay.key(for: date)]
     }
 
     var today: MoodEntry? { mood(on: now()) }
-
 
     func setMood(_ mood: Mood, on date: Date? = nil) {
         let key = MoodDay.key(for: date ?? now())
@@ -123,10 +130,12 @@ final class MoodStore {
         Task { await syncNow() }
     }
 
-
     func syncNow() async {
         guard let sync else { return }
-        guard !isSyncing else { needsAnotherPass = true; return }
+        guard !isSyncing else {
+            needsAnotherPass = true
+            return
+        }
         isSyncing = true
         defer { isSyncing = false }
         repeat {
@@ -135,8 +144,17 @@ final class MoodStore {
         } while needsAnotherPass
     }
 
+    func forgetAccount() {
+        guard ownerID != nil else { return }
+        entries = [:]
+        pending = []
+        ownerID = nil
+        save()
+    }
+
     private func syncPass(_ sync: MoodSyncing) async {
         guard await sync.isAvailable() else { return }
+        adopt(sync.accountID(), feed: sync)
 
         let full = sync.wantsFullUpload()
         let outgoing = full ? Array(entries.values) : pending.compactMap { entries[$0] }
@@ -150,15 +168,27 @@ final class MoodStore {
                 }
                 save()
             } catch {
-                print("[mood] push failed: \(error)")
+                Log.sync.error("mood: push failed: \(String(describing: error))")
             }
         }
 
         do {
             merge(try await sync.fetchChanges())
         } catch {
-            print("[mood] fetch failed: \(error)")
+            Log.sync.error("mood: fetch failed: \(String(describing: error))")
         }
+    }
+
+    // Moods written while signed out go to whoever signs in first; another account's diary never does.
+    private func adopt(_ account: String?, feed: MoodSyncing) {
+        guard let account, account != ownerID else { return }
+        if ownerID != nil {
+            entries = [:]
+            pending = []
+            feed.restartChangeFeed()
+        }
+        ownerID = account
+        save()
     }
 
     func merge(_ remote: [MoodEntry]) {
@@ -172,39 +202,43 @@ final class MoodStore {
         if changed { save() }
     }
 
-
     private func load() {
         guard let fileURL, let data = try? Data(contentsOf: fileURL),
-              let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data)
+            let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data)
         else { return }
-        entries = Dictionary(snapshot.entries.map { ($0.day, $0) }, uniquingKeysWith: { a, b in
-            a.updatedAt >= b.updatedAt ? a : b
-        })
+        entries = Dictionary(
+            snapshot.entries.map { ($0.day, $0) },
+            uniquingKeysWith: { a, b in
+                a.updatedAt >= b.updatedAt ? a : b
+            })
         pending = Set(snapshot.pending)
+        ownerID = snapshot.ownerID
     }
 
     private func save() {
         guard let fileURL else { return }
         let snapshot = Snapshot(
             entries: entries.values.sorted { $0.day < $1.day },
-            pending: pending.sorted())
+            pending: pending.sorted(),
+            ownerID: ownerID)
         do {
             try FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             try JSONEncoder().encode(snapshot).write(to: fileURL, options: .atomic)
         } catch {
-            print("[mood] save failed: \(error)")
+            Log.sync.error("mood: save failed: \(String(describing: error))")
         }
     }
 
     private func removeLegacyMascotChat() {
-        guard let url = fileURL?.deletingLastPathComponent()
-            .appendingPathComponent("mascot-chat.json") else { return }
+        guard
+            let url = fileURL?.deletingLastPathComponent()
+                .appendingPathComponent("mascot-chat.json")
+        else { return }
         try? FileManager.default.removeItem(at: url)
         UserDefaults.standard.removeObject(forKey: "mascotName")
         UserDefaults.standard.removeObject(forKey: "mascotNameAsked")
     }
-
 
     nonisolated static var defaultFileURL: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
@@ -212,7 +246,7 @@ final class MoodStore {
             .appendingPathComponent("moods.json")
     }
 
-    nonisolated static var defaultSync: MoodSyncing? {
+    static var defaultSync: MoodSyncing? {
         let env = ProcessInfo.processInfo.environment
         if env["XCTestConfigurationFilePath"] != nil { return nil }
         if env["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return nil }

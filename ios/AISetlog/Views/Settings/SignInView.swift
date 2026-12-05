@@ -41,12 +41,16 @@ struct SignInView: View {
             AppleSignInButton(height: 50) {
                 onSignedIn()
                 dismiss()
-            } onError: { errorMessage = $0 }
+            } onError: {
+                errorMessage = $0
+            }
 
             GoogleAccountButton(height: 50) {
                 onSignedIn()
                 dismiss()
-            } onError: { errorMessage = $0 }
+            } onError: {
+                errorMessage = $0
+            }
 
             #if DEBUG
             Button("Use a test identity (debug)") {

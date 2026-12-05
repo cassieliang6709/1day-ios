@@ -12,7 +12,7 @@ enum LibraryDebugSeed {
         let defaults = UserDefaults.standard
         seedStagedClipsIfAsked(drafts: drafts, moods: moods)
         guard defaults.bool(forKey: "debugSeedLibrary"), !defaults.bool(forKey: doneKey),
-              let sample = Bundle.main.url(forResource: "sample-film", withExtension: "mp4")
+            let sample = Bundle.main.url(forResource: "sample-film", withExtension: "mp4")
         else { return }
         defaults.set(true, forKey: doneKey)
 
@@ -36,7 +36,7 @@ enum LibraryDebugSeed {
         let defaults = UserDefaults.standard
         let key = "debugSeedLibraryClips"
         guard let folder = defaults.string(forKey: key), !folder.isEmpty,
-              defaults.string(forKey: key + ".done") != folder
+            defaults.string(forKey: key + ".done") != folder
         else { return }
         let clips = DemoRoomStaging(clipFolder: folder, showsChrome: false).clipURLs()
         guard !clips.isEmpty else { return }
@@ -67,7 +67,8 @@ enum LibraryDebugSeed {
     #if targetEnvironment(simulator)
     private static func seedRoomPreviewsIfAsked(store: ChallengeStore) {
         guard UserDefaults.standard.bool(forKey: "debugSeedRoomPreviews"),
-              let sample = Bundle.main.url(forResource: "sample-film", withExtension: "mp4") else { return }
+            let sample = Bundle.main.url(forResource: "sample-film", withExtension: "mp4")
+        else { return }
         let names = ["Cassie", "尼尼", "Ana", "Bo", "Cy", "Di"]
         let titles = ["周末放映室", "今天的碎片", "家里的日常", "出门走走", "小小片场"]
         let captions = ["下班路上的晚霞", "今天也拍了一点点", "晚饭后一起散步", "天气好，去河边走走", "把日常拍成小片"]
@@ -75,12 +76,14 @@ enum LibraryDebugSeed {
             let code = "UI000\(count)"
             guard store.roomSync.remoteClips[code] == nil else { continue }
             if !store.challenges.contains(where: { $0.roomCode == code }) {
-                store.challenges.append(Challenge(
-                    id: UUID(), title: titles[count - 2], startDate: .now,
-                    cards: [DayCard(day: 1)], roomCode: code, ownerName: names[0], ownerID: "preview-0"))
+                store.challenges.append(
+                    Challenge(
+                        id: UUID(), title: titles[count - 2], startDate: .now,
+                        cards: [DayCard(day: 1)], roomCode: code, ownerName: names[0], ownerID: "preview-0"))
             }
             let members = names.prefix(count).enumerated().map { index, name in
-                CloudKitService.RemoteMember(userID: "preview-\(index)", displayName: name,
+                RoomAPIClient.RemoteMember(
+                    userID: "preview-\(index)", displayName: name,
                     avatarURL: nil, moodKind: nil, moodDay: nil)
             }
             store.roomSync.remoteMembers[code] = Dictionary(uniqueKeysWithValues: members.map { ($0.userID, $0) })
@@ -100,9 +103,11 @@ enum LibraryDebugSeed {
                     overlayText: captions[count % captions.count]),
             ]
             if count > 2 {
-                store.roomSync.remoteReactions[code] = [.init(
-                    day: 1, emoji: "😂", authorID: "preview-2", authorName: names[2],
-                    targetAuthorID: "preview-1", createdAt: .now)]
+                store.roomSync.remoteReactions[code] = [
+                    .init(
+                        day: 1, emoji: "😂", authorID: "preview-2", authorName: names[2],
+                        targetAuthorID: "preview-1", createdAt: .now)
+                ]
             }
         }
     }

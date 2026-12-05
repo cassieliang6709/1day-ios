@@ -20,18 +20,24 @@ enum ClipPickError: Error, Equatable {
 }
 
 struct RemoteClipPicker: Sendable {
+    // 字面量地址，格式固定，解析不会失败。
+    // swift-format-ignore: NeverForceUnwrap
     static let defaultEndpoint = URL(string: "https://oneday-api.liangyue.site/api/pick-clips")!
     static let timeout: TimeInterval = 8
 
     var session: URLSession = .shared
     var endpoint: URL = RemoteClipPicker.defaultEndpoint
     var deviceID: String = DeviceIdentity.installID
+    var sessionToken: @Sendable () async -> String? = { try? await OneDayAPI.shared.token() }
 
     func pick(_ clips: [ClipPickInput], targetSeconds: Int, language: AppLanguage) async throws -> ClipPick {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = Self.timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let token = await sessionToken() {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        }
         request.httpBody = try? JSONEncoder().encode(
             Request(
                 clips: clips,

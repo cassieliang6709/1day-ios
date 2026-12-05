@@ -38,9 +38,12 @@ struct PersonFrame: View {
         .overlay(alignment: .bottom) { pageDots }
         .contextMenu {
             if let clip = onScreenClip, !column.isMine, !isLocked(clip) {
-                Picker(Strings.reactLabel, selection: Binding(
-                    get: { myReaction(clip) ?? "" },
-                    set: { if !$0.isEmpty { onReact(clip, $0) } })) {
+                Picker(
+                    Strings.reactLabel,
+                    selection: Binding(
+                        get: { myReaction(clip) ?? "" },
+                        set: { if !$0.isEmpty { onReact(clip, $0) } })
+                ) {
                     ForEach(ClipReaction.palette, id: \.self) { Text($0).tag($0) }
                 }
                 .pickerStyle(.palette)
@@ -59,8 +62,9 @@ struct PersonFrame: View {
                 onPoke(column.id)
                 pokedNow = true
             } label: {
-                Label(sent ? Strings.roomTilePoked : Strings.roomTilePoke,
-                      systemImage: sent ? "checkmark" : "hand.tap.fill")
+                Label(
+                    sent ? Strings.roomTilePoked : Strings.roomTilePoke,
+                    systemImage: sent ? "checkmark" : "hand.tap.fill")
             }
             .disabled(sent)
             .accessibilityIdentifier("room-tile-poke")
@@ -135,10 +139,13 @@ struct PersonFrame: View {
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(
-                [title, column.name,
-                 clip.recordedAt?.formatted(date: .abbreviated, time: .shortened),
-                 clip.overlayText]
-                    .compactMap { $0 }.joined(separator: ", "))
+                [
+                    title, column.name,
+                    clip.recordedAt?.formatted(date: .abbreviated, time: .shortened),
+                    clip.overlayText,
+                ]
+                .compactMap { $0 }.joined(separator: ", ")
+            )
             .accessibilityIdentifier("room-clip-tile")
         if column.isMine {
             face
@@ -154,21 +161,21 @@ struct PersonFrame: View {
     }
 
     private func clipFace(_ clip: DayClip, title: String?) -> some View {
-            Color.clear
-                .overlay {
-                    ClipThumbnail(url: clip.url, refreshToken: clip.recordedAt, bedsInsteadOfCrops: true)
-                    if isOnScreen(clip) {
-                        LoopingClipPlayer(url: clip.url, refreshToken: clip.recordedAt, muted: true, fits: true)
-                    }
+        Color.clear
+            .overlay {
+                ClipThumbnail(url: clip.url, refreshToken: clip.recordedAt, bedsInsteadOfCrops: true)
+                if isOnScreen(clip) {
+                    LoopingClipPlayer(url: clip.url, refreshToken: clip.recordedAt, muted: true, fits: true)
                 }
-                .clipped()
-                .overlay {
-                    LinearGradient(
-                        colors: [.black.opacity(0.35), .clear, .clear, .black.opacity(0.5)],
-                        startPoint: .top, endPoint: .bottom)
-                }
-                .overlay(alignment: .bottomLeading) {
-                    VStack(alignment: .leading, spacing: OneDay.Space.xs) {
+            }
+            .clipped()
+            .overlay {
+                LinearGradient(
+                    colors: [.black.opacity(0.35), .clear, .clear, .black.opacity(0.5)],
+                    startPoint: .top, endPoint: .bottom)
+            }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: OneDay.Space.xs) {
                     if let comment = latestComment(clip) {
                         HStack(spacing: 6) {
                             MemberFace(id: comment.authorID, name: comment.authorName, size: 22, showsMood: false)
@@ -182,16 +189,16 @@ struct PersonFrame: View {
                         }
                         .frame(maxWidth: 260, alignment: .leading)
                     }
-                        Text(Self.metaLine(clip, name: column.name, title: title))
-                            .font(OneDay.Font.caption)
-                            .lineLimit(1)
-                    }
-                    .padding(OneDay.Space.m)
+                    Text(Self.metaLine(clip, name: column.name, title: title))
+                        .font(OneDay.Font.caption)
+                        .lineLimit(1)
                 }
-                .overlay(alignment: .topTrailing) { reactionBadges(clip) }
-                .foregroundStyle(.white)
-                .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
-                .contentShape(Rectangle())
+                .padding(OneDay.Space.m)
+            }
+            .overlay(alignment: .topTrailing) { reactionBadges(clip) }
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+            .contentShape(Rectangle())
     }
 
     static func shownReactions(_ reactions: [ClipReaction]) -> [ClipReaction] {
@@ -209,19 +216,23 @@ struct PersonFrame: View {
                         .frame(width: 32, height: 32)
                         .background(.black.opacity(0.28), in: Circle())
                         .overlay(alignment: .bottomTrailing) {
-                            MemberFace(id: reaction.authorID, name: isMe ? nil : reaction.authorName,
-                                       size: 16, isYou: isMe, showsMood: false)
-                                .overlay(Circle().strokeBorder(.white, lineWidth: 1))
-                                .offset(x: OneDay.Space.xs, y: OneDay.Space.xs)
+                            MemberFace(
+                                id: reaction.authorID, name: isMe ? nil : reaction.authorName,
+                                size: 16, isYou: isMe, showsMood: false
+                            )
+                            .overlay(Circle().strokeBorder(.white, lineWidth: 1))
+                            .offset(x: OneDay.Space.xs, y: OneDay.Space.xs)
                         }
                 }
             }
             .padding(OneDay.Space.m)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(shown.map { reaction in
-                let who = reaction.authorID == myID ? Strings.youLabel : reaction.authorName
-                return "\(who) \(reaction.emoji)"
-            }.joined(separator: ", "))
+            .accessibilityLabel(
+                shown.map { reaction in
+                    let who = reaction.authorID == myID ? Strings.youLabel : reaction.authorName
+                    return "\(who) \(reaction.emoji)"
+                }.joined(separator: ", ")
+            )
             .accessibilityIdentifier("room-clip-reactions")
         }
     }
@@ -229,10 +240,11 @@ struct PersonFrame: View {
     static func metaLine(_ clip: DayClip, name: String, title: String?) -> String {
         var parts: [String] = [name]
         if let at = clip.recordedAt {
-            parts.append(Calendar.current.isDateInToday(at)
-                ? at.formatted(.roomClock)
-                : at.formatted(.dateTime.month().day().locale(AppLanguage.effective.locale))
-                    + " " + at.formatted(.roomClock))
+            parts.append(
+                Calendar.current.isDateInToday(at)
+                    ? at.formatted(.roomClock)
+                    : at.formatted(.dateTime.month().day().locale(AppLanguage.effective.locale))
+                        + " " + at.formatted(.roomClock))
         }
         if let caption = clip.overlayText ?? title, !caption.isEmpty { parts.append(caption) }
         return parts.joined(separator: " · ")
@@ -256,7 +268,9 @@ struct PersonFrame: View {
     @ViewBuilder
     private var empty: some View {
         if column.isMine, let nextToFilm {
-            Button { onFilm(nextToFilm) } label: {
+            Button {
+                onFilm(nextToFilm)
+            } label: {
                 Image(systemName: "camera.fill")
                     .font(.system(size: 26, weight: .bold))
                     .foregroundStyle(OneDay.brandText)
@@ -286,13 +300,15 @@ struct PersonFrame: View {
                 onPoke(column.id)
                 pokedNow = true
             } label: {
-                Label(sent ? Strings.roomTilePoked : Strings.roomTilePoke,
-                      systemImage: sent ? "checkmark" : "hand.tap.fill")
-                    .font(OneDay.Font.callout)
-                    .foregroundStyle(sent ? OneDay.inkSoft : OneDay.brandText)
-                    .padding(.horizontal, OneDay.Space.l)
-                    .frame(minHeight: 44)
-                    .background(Color.oneDayBrand.opacity(sent ? 0.08 : 0.18), in: Capsule())
+                Label(
+                    sent ? Strings.roomTilePoked : Strings.roomTilePoke,
+                    systemImage: sent ? "checkmark" : "hand.tap.fill"
+                )
+                .font(OneDay.Font.callout)
+                .foregroundStyle(sent ? OneDay.inkSoft : OneDay.brandText)
+                .padding(.horizontal, OneDay.Space.l)
+                .frame(minHeight: 44)
+                .background(Color.oneDayBrand.opacity(sent ? 0.08 : 0.18), in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(sent)

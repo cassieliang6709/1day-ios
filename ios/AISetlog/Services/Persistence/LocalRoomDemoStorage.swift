@@ -20,7 +20,8 @@ final class LocalRoomDemoStorage: ChallengeRepository, ClipFileStore {
         let name = "day\(day)-\(UUID().uuidString).\(tempURL.pathExtension)"
         let destination = clipURL(fileName: name, challengeID: challengeID)
         do {
-            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: tempURL, to: destination)
             return name
         } catch { return nil }

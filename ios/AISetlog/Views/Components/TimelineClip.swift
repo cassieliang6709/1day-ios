@@ -1,7 +1,5 @@
 import SwiftUI
 
-
-
 struct TimelineRail: View {
     var isFirst = false
     var isLast = false
@@ -87,7 +85,6 @@ struct TimelineStamp: View {
     }
 }
 
-
 struct TimelineClip: View {
     enum State {
         case filmed(url: URL, recordedAt: Date?)
@@ -134,7 +131,6 @@ struct TimelineClip: View {
         if case .mine = state { return .oneDayBrand }
         return nil
     }
-
 
     private var byline: some View {
         HStack(spacing: 8) {
@@ -191,7 +187,6 @@ struct TimelineClip: View {
         .padding(.vertical, 3)
         .background(OneDay.surfaceSoft, in: Capsule())
     }
-
 
     @ViewBuilder
     private var media: some View {
@@ -250,7 +245,6 @@ struct TimelineClip: View {
         }
     }
 }
-
 
 struct TimelineRow<Content: View>: View {
     let stamp: TimelineStamp

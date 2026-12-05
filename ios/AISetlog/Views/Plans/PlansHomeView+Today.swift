@@ -75,8 +75,9 @@ extension PlansHomeView {
 
     func slotToRecord(in challenge: Challenge, preferred: Int?) -> Int {
         if let preferred,
-           let card = challenge.cards.first(where: { $0.day == preferred }),
-           card.clipFileName == nil {
+            let card = challenge.cards.first(where: { $0.day == preferred }),
+            card.clipFileName == nil
+        {
             return card.day
         }
         return cardState(for: challenge).progress.slotToOffer(
@@ -103,10 +104,11 @@ extension PlansHomeView {
 
     func openPendingNotificationRoute() {
         guard let route = NotificationRouteInbox.peek(),
-              let challenge = store.challenge(route.challengeID)
+            let challenge = store.challenge(route.challengeID)
         else { return }
         guard (scope == .friends) == challenge.isShared,
-              onActivate?() != false else { return }
+            onActivate?() != false
+        else { return }
         _ = NotificationRouteInbox.consume()
         if challenge.isComplete {
             path = [challenge.id]
@@ -138,13 +140,14 @@ extension PlansHomeView {
     }
 
     static func latestClip(_ clips: [DayClip]) -> DayClip? {
-        clips.filter { $0.recordedAt != nil }.max { $0.recordedAt! < $1.recordedAt! }
+        clips.filter { $0.recordedAt != nil }.max { ($0.recordedAt ?? .distantPast) < ($1.recordedAt ?? .distantPast) }
     }
 
     func latestLine(_ clip: DayClip?) -> String? {
         guard let clip, let date = clip.recordedAt else { return nil }
         let name = isMine(clip) ? Strings.youLabel : (clip.authorName ?? "")
-        let when = Calendar.current.isDateInToday(date)
+        let when =
+            Calendar.current.isDateInToday(date)
             ? date.formatted(.roomClock)
             : date.formatted(.dateTime.month().day())
         return name.isEmpty ? when : "\(name) · \(when)"

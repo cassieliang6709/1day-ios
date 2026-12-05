@@ -56,31 +56,33 @@ struct ClipLibrary {
         var all: [LibraryClip] = []
         for (challenge, clips) in stories {
             for clip in clips {
-                all.append(LibraryClip(
-                    id: "\(challenge.id.uuidString)/\(clip.id)/\(clip.authorID ?? "")",
-                    url: clip.url,
-                    recordedAt: clip.recordedAt ?? challenge.startDate,
-                    authorName: clip.authorName,
-                    isMine: clip.authorID.map(myIDs.contains) ?? true,
-                    source: .story(
-                        id: challenge.id, title: challenge.title,
-                        isShared: challenge.isShared),
-                    orientation: challenge.resolvedOrientation,
-                    clip: clip))
+                all.append(
+                    LibraryClip(
+                        id: "\(challenge.id.uuidString)/\(clip.id)/\(clip.authorID ?? "")",
+                        url: clip.url,
+                        recordedAt: clip.recordedAt ?? challenge.startDate,
+                        authorName: clip.authorName,
+                        isMine: clip.authorID.map(myIDs.contains) ?? true,
+                        source: .story(
+                            id: challenge.id, title: challenge.title,
+                            isShared: challenge.isShared),
+                        orientation: challenge.resolvedOrientation,
+                        clip: clip))
             }
         }
         for (draft, url) in drafts {
-            all.append(LibraryClip(
-                id: "draft/\(draft.id.uuidString)",
-                url: url,
-                recordedAt: draft.recordedAt,
-                authorName: nil,
-                isMine: true,
-                source: .draft(id: draft.id),
-                orientation: draft.orientation,
-                clip: DayClip(
-                    day: 1, url: url, captions: draft.captions,
-                    recordedAt: draft.recordedAt, key: draft.id.uuidString)))
+            all.append(
+                LibraryClip(
+                    id: "draft/\(draft.id.uuidString)",
+                    url: url,
+                    recordedAt: draft.recordedAt,
+                    authorName: nil,
+                    isMine: true,
+                    source: .draft(id: draft.id),
+                    orientation: draft.orientation,
+                    clip: DayClip(
+                        day: 1, url: url, captions: draft.captions,
+                        recordedAt: draft.recordedAt, key: draft.id.uuidString)))
         }
         self.init(clips: all)
     }
@@ -90,11 +92,12 @@ struct ClipLibrary {
         on day: Date? = nil, calendar: Calendar = .current
     ) -> [LibraryClip] {
         clips.filter { clip in
-            let person: Bool = switch filter.people {
-            case .everyone: true
-            case .mine: clip.isMine
-            case .friends: !clip.isMine
-            }
+            let person: Bool =
+                switch filter.people {
+                case .everyone: true
+                case .mine: clip.isMine
+                case .friends: !clip.isMine
+                }
             guard person else { return false }
             if filter.draftsOnly, clip.storyID != nil { return false }
             if let camera = filter.camera, cameras[clip.cameraKey] != camera { return false }
@@ -106,11 +109,12 @@ struct ClipLibrary {
     func scoped(includingFriends: Bool) -> ClipLibrary {
         guard !includingFriends else { return self }
         var seen: Set<Date> = []
-        return ClipLibrary(clips: clips.filter { clip in
-            guard clip.isMine else { return false }
-            guard clip.storyID != nil, let at = clip.clip.recordedAt else { return true }
-            return seen.insert(at).inserted
-        })
+        return ClipLibrary(
+            clips: clips.filter { clip in
+                guard clip.isMine else { return false }
+                guard clip.storyID != nil, let at = clip.clip.recordedAt else { return true }
+                return seen.insert(at).inserted
+            })
     }
 
     var draftCount: Int { clips.filter { $0.storyID == nil }.count }
@@ -127,9 +131,10 @@ struct ClipLibrary {
 
     static func dominantAspect(of clips: [LibraryClip]) -> VideoStitcher.Aspect {
         let counts = Dictionary(grouping: clips, by: \.orientation).mapValues(\.count)
-        let best = counts.max { a, b in
-            a.value != b.value ? a.value < b.value : a.key != .portrait
-        }?.key ?? .portrait
+        let best =
+            counts.max { a, b in
+                a.value != b.value ? a.value < b.value : a.key != .portrait
+            }?.key ?? .portrait
         return switch best {
         case .portrait: .portrait
         case .landscape: .landscape

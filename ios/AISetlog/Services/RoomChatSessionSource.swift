@@ -25,15 +25,17 @@ enum RoomChatSessionSource {
         var identityLease: (RoomChatScope) -> () -> Bool
 
         @MainActor static var production: Self {
-            Self(directory: {
-                FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                    .appendingPathComponent("RoomChat", isDirectory: true)
-            }, transport: { CloudRoomChatTransport() }, identityLease: { scope in
-                let revision = AccountStore.identityRevision
-                return {
-                    AccountStore.identityRevision == revision && AccountStore.persistedUserID == scope.accountID
-                }
-            })
+            Self(
+                directory: {
+                    FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+                        .appendingPathComponent("RoomChat", isDirectory: true)
+                }, transport: { CloudRoomChatTransport() },
+                identityLease: { scope in
+                    let revision = AccountStore.identityRevision
+                    return {
+                        AccountStore.identityRevision == revision && AccountStore.persistedUserID == scope.accountID
+                    }
+                })
         }
     }
 
@@ -42,11 +44,13 @@ enum RoomChatSessionSource {
         switch self {
         case .live:
             let live = live ?? .production
-            return RoomChatSession(scope: scope, directory: live.directory(), transport: live.transport(),
-                                   identityIsCurrent: live.identityLease(scope))
+            return RoomChatSession(
+                scope: scope, directory: live.directory(), transport: live.transport(),
+                identityIsCurrent: live.identityLease(scope))
         case .local(let preview):
-            return RoomChatSession(scope: scope, directory: preview.directory, transport: preview,
-                                   identityIsCurrent: { !preview.isClosed && preview.scope == scope })
+            return RoomChatSession(
+                scope: scope, directory: preview.directory, transport: preview,
+                identityIsCurrent: { !preview.isClosed && preview.scope == scope })
         }
     }
 }

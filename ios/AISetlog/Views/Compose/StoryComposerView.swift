@@ -31,20 +31,19 @@ struct StoryComposerView: View {
 
     var body: some View {
         content
-        .sheet(isPresented: $showGuided) {
-            GuidedMomentsView(initialMoments: moments, onDone: applyCustomDraft)
-        }
-        .sheet(isPresented: $showSignIn) {
-            SignInView { createSharedRoom() }
-                .presentationDetents([.medium])
-        }
-        .onAppear {
-            withFriends = startsWithFriends
-            entry = startsWithFriends ? .byTime : .writeList
-            nameForTheDay()
-        }
+            .sheet(isPresented: $showGuided) {
+                GuidedMomentsView(initialMoments: moments, onDone: applyCustomDraft)
+            }
+            .sheet(isPresented: $showSignIn) {
+                SignInView { createSharedRoom() }
+                    .presentationDetents([.medium])
+            }
+            .onAppear {
+                withFriends = startsWithFriends
+                entry = startsWithFriends ? .byTime : .writeList
+                nameForTheDay()
+            }
     }
-
 
     @ViewBuilder
     private var content: some View {
@@ -60,7 +59,11 @@ struct StoryComposerView: View {
             }
             .padding(.top, OneDay.Space.xl)
             .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { compactHeight = $0 }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: {
+                compactHeight = $0
+            }
             .frame(maxHeight: .infinity, alignment: .top)
             .presentationDetents([.height(compactHeight)])
             .presentationDragIndicator(.visible)
@@ -166,7 +169,6 @@ struct StoryComposerView: View {
         !trimmedTitle.isEmpty && !creating && (isTimeOnly || resolvedMoments?.isEmpty == false)
     }
 
-
     private func openList() {
         showGuided = true
     }
@@ -179,7 +181,6 @@ struct StoryComposerView: View {
             title = name
         }
     }
-
 
     private func leave() {
         if let onClose {
@@ -230,17 +231,18 @@ struct StoryComposerView: View {
         }
     }
 
-
     private func nameForTheDay() {
         guard !titleEdited else { return }
-        title = withFriends
+        title =
+            withFriends
             ? Strings.defaultRoomName(existingTitles: store.challenges.filter(\.isShared).map(\.title))
             : Strings.byTimeTitle(.now)
     }
 
     private var resolvedMoments: [String]? {
         if isTimeOnly { return nil }
-        let cleaned = moments
+        let cleaned =
+            moments
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
         return cleaned.isEmpty ? nil : cleaned

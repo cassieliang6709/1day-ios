@@ -39,19 +39,25 @@ struct PokeLimiter {
     }
 }
 
-extension CloudKitService {
+extension RoomAPIClient {
     static func pokeRecordName(code: String, authorID: String, targetAuthorID: String, dayStamp: String) -> String {
         "\(code)_poke_\(authorID)_\(targetAuthorID)_\(dayStamp)"
     }
 
     static func sendPoke(code: String, authorID: String, authorName: String, targetAuthorID: String) async throws {
-        struct Body: Encodable { let roomCode: String; let authorName: String; let targetAuthorID: String }
+        struct Body: Encodable {
+            let roomCode: String
+            let authorName: String
+            let targetAuthorID: String
+        }
         let id = pokeRecordName(
             code: code, authorID: authorID, targetAuthorID: targetAuthorID,
             dayStamp: PokeLimiter.dayStamp(.now))
         do {
-            try await OneDayAPI.shared.send("PUT", ["pokes", id], json: Body(
-                roomCode: code, authorName: authorName, targetAuthorID: targetAuthorID))
+            try await OneDayAPI.shared.send(
+                "PUT", ["pokes", id],
+                json: Body(
+                    roomCode: code, authorName: authorName, targetAuthorID: targetAuthorID))
         } catch {
             throw serviceError(from: error, fallback: .networkUnavailable)
         }

@@ -30,14 +30,15 @@ struct MomentTimeline: View {
         }
     }
 
-
     private func railColumn(_ slot: Int, filmed: Bool, suggested: Bool) -> some View {
         let reached = slot <= filledThrough
         return ZStack(alignment: .top) {
             Rectangle()
-                .fill(reached
-                    ? AnyShapeStyle(Color.oneDayBrand)
-                    : AnyShapeStyle(OneDay.inkFaint.opacity(0.38)))
+                .fill(
+                    reached
+                        ? AnyShapeStyle(Color.oneDayBrand)
+                        : AnyShapeStyle(OneDay.inkFaint.opacity(0.38))
+                )
                 .frame(width: 2)
                 .frame(maxHeight: .infinity)
                 .padding(.top, slot == slots.first ? 11 : 0)
@@ -52,7 +53,6 @@ struct MomentTimeline: View {
 
     private static let dotColumn: CGFloat = 5
     private static let contentInset: CGFloat = 26
-
 
     @ViewBuilder
     private func node(_ slot: Int) -> some View {
@@ -109,7 +109,8 @@ struct MomentTimeline: View {
                 Spacer(minLength: 4)
 
                 if let stamp = schedule.railLabel(
-                    forSlot: slot, recordedAt: shown?.recordedAt) {
+                    forSlot: slot, recordedAt: shown?.recordedAt)
+                {
                     Text(stamp)
                         .font(.system(size: 11.5, weight: .bold, design: .rounded))
                         .foregroundStyle(OneDay.inkFaint)
@@ -139,7 +140,9 @@ struct MomentTimeline: View {
     }
 
     private func addYoursButton(_ slot: Int) -> some View {
-        Button { onFilm(slot) } label: {
+        Button {
+            onFilm(slot)
+        } label: {
             Label(Strings.addYourTake, systemImage: "plus")
                 .font(.system(size: 12, weight: .heavy, design: .rounded))
                 .foregroundStyle(OneDay.brandText)
@@ -167,7 +170,6 @@ struct MomentTimeline: View {
         }
         .glassSurface(radius: OneDay.Radius.card)
     }
-
 
     private func title(for slot: Int) -> String {
         challenge.isTimeOnly

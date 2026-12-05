@@ -9,7 +9,9 @@ struct MoodTodayBadge: View {
     var body: some View {
         let _ = dayTick
         let mood = moods.today?.mood
-        Button { isChoosing = true } label: {
+        Button {
+            isChoosing = true
+        } label: {
             Group {
                 if let mood {
                     Image(mood.imageName)

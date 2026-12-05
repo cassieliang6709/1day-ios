@@ -47,9 +47,13 @@ struct FriendsInviteSheet: View {
                     .foregroundStyle(OneDay.ink)
                     .padding(.bottom, 6)
                 ForEach(rooms) { room in
-                    Button { pick(room) } label: { roomRow(room) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("friends-invite-room-\(room.roomCode ?? "")")
+                    Button {
+                        pick(room)
+                    } label: {
+                        roomRow(room)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("friends-invite-room-\(room.roomCode ?? "")")
                 }
                 Button(action: onNewRoom) { newRoomRow }
                     .buttonStyle(.plain)
@@ -102,8 +106,9 @@ struct FriendsInviteSheet: View {
         .padding(14)
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.oneDayBrand.opacity(0.35),
-                              style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
+                .strokeBorder(
+                    Color.oneDayBrand.opacity(0.35),
+                    style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
     }
 }
 
@@ -153,8 +158,8 @@ struct RoomInviteCodeCard: View {
                     challenge: challenge, inviter: account?.account?.displayName),
                 message: shareText
             ) { Text(Strings.shareCode) }
-                .buttonStyle(.primaryAction)
-                .accessibilityIdentifier("invite-share")
+            .buttonStyle(.primaryAction)
+            .accessibilityIdentifier("invite-share")
             Button(copied ? Strings.codeCopied : Strings.copyCode) {
                 UIPasteboard.general.string = code
                 copied = true

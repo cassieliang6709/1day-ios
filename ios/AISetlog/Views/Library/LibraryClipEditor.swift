@@ -24,9 +24,12 @@ struct LibraryClipEditor: View {
                 targetAuthorID: clip.clip.authorID,
                 takeID: clip.clip.takeID,
                 onReRecord: nil,
-                extraActions: [.init(
-                    id: "library-day-open-story", symbol: "rectangle.stack",
-                    title: Strings.libraryOpenStory) { onOpenStory(id) }])
+                extraActions: [
+                    .init(
+                        id: "library-day-open-story", symbol: "rectangle.stack",
+                        title: Strings.libraryOpenStory
+                    ) { onOpenStory(id) }
+                ])
         case .draft(let id):
             ClipPreviewView(
                 day: 1,
@@ -45,10 +48,12 @@ struct LibraryClipEditor: View {
         return [
             .init(
                 id: "library-day-send", symbol: "tray.and.arrow.down",
-                title: Strings.libraryFileIntoStory) { onSend(draft) },
+                title: Strings.libraryFileIntoStory
+            ) { onSend(draft) },
             .init(
                 id: "library-day-delete", symbol: "trash",
-                title: Strings.deleteDraft, isDestructive: true) { onDelete(draft) },
+                title: Strings.deleteDraft, isDestructive: true
+            ) { onDelete(draft) },
         ]
     }
 }

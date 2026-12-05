@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-private extension UIColor {
-    static func themed(light: UIColor, dark: UIColor) -> UIColor {
+extension UIColor {
+    fileprivate static func themed(light: UIColor, dark: UIColor) -> UIColor {
         UIColor { traits in
             traits.userInterfaceStyle == .dark ? dark : light
         }
@@ -36,7 +36,7 @@ enum AppSkin: String, CaseIterable, Identifiable, Codable {
     static func syncAppIcon(to skin: AppSkin) {
         let app = UIApplication.shared
         guard app.supportsAlternateIcons,
-              app.alternateIconName != skin.alternateIconName
+            app.alternateIconName != skin.alternateIconName
         else { return }
         app.setAlternateIconName(skin.alternateIconName) { _ in }
     }
@@ -70,8 +70,9 @@ extension UIColor {
         var saturation: CGFloat = 0
         var brightness: CGFloat = 0
         var alpha: CGFloat = 0
-        guard base.getHue(
-            &hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+        guard
+            base.getHue(
+                &hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
         else { return oneDayCyan }
         return UIColor(
             hue: (hue - 0.028 + 1).truncatingRemainder(dividingBy: 1),
@@ -142,40 +143,43 @@ enum OneDay {
 
     static var ink: Color { Color.oneDayNavy }
     static var inkSoft: Color {
-        Color(uiColor: .skin(
-            cream: .themed(light: UIColor(hex: 0x7A6650), dark: UIColor(hex: 0xC9B593)),
-            blue: .themed(light: UIColor(hex: 0x5B7099), dark: UIColor(hex: 0x7E95C5))))
+        Color(
+            uiColor: .skin(
+                cream: .themed(light: UIColor(hex: 0x7A6650), dark: UIColor(hex: 0xC9B593)),
+                blue: .themed(light: UIColor(hex: 0x5B7099), dark: UIColor(hex: 0x7E95C5))))
     }
     static var inkFaint: Color {
-        Color(uiColor: .skin(
-            cream: .themed(light: UIColor(hex: 0x8F7C66), dark: UIColor(hex: 0xA08D70)),
-            blue: .themed(light: UIColor(hex: 0x6F84A8), dark: UIColor(hex: 0x657FAF))))
+        Color(
+            uiColor: .skin(
+                cream: .themed(light: UIColor(hex: 0x8F7C66), dark: UIColor(hex: 0xA08D70)),
+                blue: .themed(light: UIColor(hex: 0x6F84A8), dark: UIColor(hex: 0x657FAF))))
     }
 
     static var brandText: Color {
-        Color(uiColor: .skin(
-            cream: .themed(light: UIColor(hex: 0x8A5A00), dark: UIColor(hex: 0xFFD66B)),
-            blue: .themed(light: UIColor(hex: 0x0F62D6), dark: UIColor(hex: 0x8CB8FF))))
+        Color(
+            uiColor: .skin(
+                cream: .themed(light: UIColor(hex: 0x8A5A00), dark: UIColor(hex: 0xFFD66B)),
+                blue: .themed(light: UIColor(hex: 0x0F62D6), dark: UIColor(hex: 0x8CB8FF))))
     }
 
     static var onBrand: Color {
         Color(uiColor: .skin(cream: UIColor(hex: 0x3A2B1B), blue: .white))
     }
 
-
     static var canvas: Color { Color.oneDayCanvas }
     static var surface: Color {
-        Color(uiColor: .skin(
-            cream: .themed(light: .white, dark: UIColor(hex: 0x2A2219)),
-            blue: .themed(light: .white, dark: UIColor(hex: 0x171F33))))
+        Color(
+            uiColor: .skin(
+                cream: .themed(light: .white, dark: UIColor(hex: 0x2A2219)),
+                blue: .themed(light: .white, dark: UIColor(hex: 0x171F33))))
     }
     static var surfaceSoft: Color { Color.oneDaySurface }
     static var hairline: Color {
-        Color(uiColor: .themed(
-            light: UIColor.skin(cream: UIColor(hex: 0x3A2B1B), blue: .oneDayBlue).withAlphaComponent(0.10),
-            dark: UIColor.white.withAlphaComponent(0.16)))
+        Color(
+            uiColor: .themed(
+                light: UIColor.skin(cream: UIColor(hex: 0x3A2B1B), blue: .oneDayBlue).withAlphaComponent(0.10),
+                dark: UIColor.white.withAlphaComponent(0.16)))
     }
-
 
     enum Radius {
         static let chip: CGFloat = 14
@@ -183,7 +187,6 @@ enum OneDay {
         static let hero: CGFloat = 32
         static let tile: CGFloat = 12
     }
-
 
     enum Space {
         static let xs: CGFloat = 4
@@ -193,7 +196,6 @@ enum OneDay {
         static let xl: CGFloat = 20
         static let xxl: CGFloat = 28
     }
-
 
     enum Font {
         static let title = SwiftUI.Font.system(.title2, design: .rounded, weight: .bold)
@@ -211,9 +213,7 @@ enum OneDay {
         }
     }
 
-
     static let tabBarClearance: CGFloat = 78
-
 
     static var brand: LinearGradient {
         LinearGradient(
@@ -231,7 +231,6 @@ enum OneDay {
         colors: [.clear, .black.opacity(0.15), .black.opacity(0.72)],
         startPoint: .top, endPoint: .bottom)
 
-
     enum Motion {
         static let soft = Animation.spring(response: 0.45, dampingFraction: 0.82)
         static let pop = Animation.spring(response: 0.34, dampingFraction: 0.70)
@@ -245,14 +244,14 @@ enum OneDay {
     }
 }
 
-
 private struct OneDaySoftShadow: ViewModifier {
     let strength: Double
     @Environment(\.colorScheme) private var colorScheme
 
     func body(content: Content) -> some View {
         let isDark = colorScheme == .dark
-        let color = isDark
+        let color =
+            isDark
             ? Color.black.opacity(0.32 * strength)
             : Color(uiColor: .identityNavy).opacity(0.07 * strength)
         return content.shadow(color: color, radius: 18 * strength, y: 8 * strength)
@@ -268,7 +267,6 @@ extension View {
         shadow(color: color.opacity(0.28 * strength), radius: 18 * strength, y: 9 * strength)
     }
 }
-
 
 extension CaptionSticker.Tint {
     var uiColor: UIColor {
@@ -290,7 +288,6 @@ extension CaptionSticker.Tint {
 
     var color: Color { Color(uiColor: uiColor) }
 }
-
 
 extension CaptionSticker {
     var plateUIColor: UIColor? {

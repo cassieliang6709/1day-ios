@@ -2,7 +2,7 @@ import SwiftUI
 import AVKit
 import Observation
 
-
+@MainActor
 @Observable
 final class VlogPlayback {
     let player: AVPlayer
@@ -11,7 +11,8 @@ final class VlogPlayback {
     var duration: Double = 0
     var isScrubbing = false
 
-    private var timeObserver: Any?
+    // deinit 不在主线程上，要读它解除观察；那时已经没有别的引用。
+    @ObservationIgnored nonisolated(unsafe) private var timeObserver: Any?
 
     init(url: URL) {
         player = AVPlayer(url: url)
@@ -27,11 +28,14 @@ final class VlogPlayback {
             forInterval: CMTime(seconds: 0.05, preferredTimescale: 600),
             queue: .main
         ) { [weak self] time in
-            guard let self, !isScrubbing else { return }
-            current = time.seconds
-            if let itemDuration = player.currentItem?.duration.seconds,
-               itemDuration.isFinite, itemDuration > 0 {
-                duration = itemDuration
+            MainActor.assumeIsolated {
+                guard let self, !self.isScrubbing else { return }
+                self.current = time.seconds
+                if let itemDuration = self.player.currentItem?.duration.seconds,
+                    itemDuration.isFinite, itemDuration > 0
+                {
+                    self.duration = itemDuration
+                }
             }
         }
 
@@ -40,9 +44,11 @@ final class VlogPlayback {
             object: player.currentItem,
             queue: .main
         ) { [weak self] _ in
-            guard let self else { return }
-            isPlaying = false
-            current = duration
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.isPlaying = false
+                self.current = self.duration
+            }
         }
     }
 
@@ -124,19 +130,21 @@ struct VlogPlayer: View {
                 RoundedRectangle(cornerRadius: OneDay.Radius.card, style: .continuous)
                     .strokeBorder(.white.opacity(0.14), lineWidth: 1)
             }
-        .oneDaySoftShadow(strength: 1.2)
-        .onAppear {
-            guard autoplay else { return }
-            playback.toggle()
-        }
-        .onDisappear { playback.pause() }
-        .fullScreenCover(isPresented: $expanded) {
-            FullscreenFilm(url: url) { expanded = false }
-        }
+            .oneDaySoftShadow(strength: 1.2)
+            .onAppear {
+                guard autoplay else { return }
+                playback.toggle()
+            }
+            .onDisappear { playback.pause() }
+            .fullScreenCover(isPresented: $expanded) {
+                FullscreenFilm(url: url) { expanded = false }
+            }
     }
 
     private var bigPlayButton: some View {
-        Button { playback.toggle() } label: {
+        Button {
+            playback.toggle()
+        } label: {
             Image(systemName: "play.fill")
                 .font(.system(size: 24))
                 .foregroundStyle(OneDay.brandText)
@@ -152,7 +160,9 @@ struct VlogPlayer: View {
 
     private var controls: some View {
         HStack(spacing: 12) {
-            Button { playback.toggle() } label: {
+            Button {
+                playback.toggle()
+            } label: {
                 Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(.white)
@@ -176,7 +186,9 @@ struct VlogPlayer: View {
                 .foregroundStyle(.white.opacity(0.85))
                 .accessibilityHidden(true)
 
-            Button { expanded = true } label: {
+            Button {
+                expanded = true
+            } label: {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(OneDay.Font.rounded(.caption, weight: .bold))
                     .foregroundStyle(.white)
@@ -232,7 +244,8 @@ private struct Scrubber: View {
         .accessibilityElement()
         .accessibilityLabel(Strings.playbackPosition)
         .accessibilityValue(
-            "\(VlogPlayback.timecode(playback.current)) / \(VlogPlayback.timecode(playback.duration))")
+            "\(VlogPlayback.timecode(playback.current)) / \(VlogPlayback.timecode(playback.duration))"
+        )
         .accessibilityAdjustableAction { direction in
             guard playback.duration > 0 else { return }
             let step: Double
@@ -251,6 +264,8 @@ private struct PlayerSurface: UIViewRepresentable {
 
     final class LayerView: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
+        // layerClass 已经声明成这个类型，强转一定成功。
+        // swift-format-ignore: NeverForceUnwrap
         var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
     }
 

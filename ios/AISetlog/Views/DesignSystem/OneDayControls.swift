@@ -1,7 +1,5 @@
 import SwiftUI
 
-
-
 struct PrimaryActionStyle: ButtonStyle {
     var tint: LinearGradient = OneDay.brandHorizontal
     var glow: Color = .oneDayBrand
@@ -143,7 +141,6 @@ struct IconBubble: View {
     }
 }
 
-
 struct OneDayChip: View {
     var icon: String?
     let text: String
@@ -172,7 +169,6 @@ struct OneDayChip: View {
         }
     }
 }
-
 
 struct PillSelector<Value: Hashable>: View {
     struct Option: Identifiable {

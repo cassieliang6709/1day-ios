@@ -54,8 +54,9 @@ enum FilmSoundtrack {
         let whole = CMTimeRange(start: .zero, duration: duration)
 
         let composition = AVMutableComposition()
-        guard let videoOut = composition.addMutableTrack(
-            withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+        guard
+            let videoOut = composition.addMutableTrack(
+                withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
         else { throw RenderError.exportFailed }
         try videoOut.insertTimeRange(whole, of: video, at: .zero)
         videoOut.preferredTransform = try await video.load(.preferredTransform)
@@ -64,8 +65,9 @@ enum FilmSoundtrack {
         let voiceDucking: Float = voiceover == nil ? 1 : underVoiceover
 
         if mode != .music, let audio = try await source.loadTracks(withMediaType: .audio).first,
-           let out = composition.addMutableTrack(
-               withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            let out = composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+        {
             try out.insertTimeRange(whole, of: audio, at: .zero)
             let p = AVMutableAudioMixInputParameters(track: out)
             p.setVolume((mode == .mix ? originalUnderMusic : 1) * voiceDucking, at: .zero)
@@ -73,8 +75,9 @@ enum FilmSoundtrack {
         }
 
         if mode != .original, let url = track?.url,
-           let out = composition.addMutableTrack(
-               withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            let out = composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+        {
             try await loop(url, into: out, filling: duration)
             let p = AVMutableAudioMixInputParameters(track: out)
             let level = voiceDucking
@@ -88,9 +91,10 @@ enum FilmSoundtrack {
 
         let voiceAsset = voiceover.map { AVURLAsset(url: $0) }
         if let voiceAsset,
-           let audio = try await voiceAsset.loadTracks(withMediaType: .audio).first,
-           let out = composition.addMutableTrack(
-               withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) {
+            let audio = try await voiceAsset.loadTracks(withMediaType: .audio).first,
+            let out = composition.addMutableTrack(
+                withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
+        {
             let length = try await audio.load(.timeRange).duration
             try out.insertTimeRange(
                 CMTimeRange(start: .zero, duration: CMTimeMinimum(length, duration)), of: audio, at: .zero)
@@ -102,17 +106,19 @@ enum FilmSoundtrack {
 
         let outURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("film_sound_\(UUID().uuidString).mp4")
-        guard let export = AVAssetExportSession(
-            asset: composition, presetName: AVAssetExportPresetHighestQuality)
+        guard
+            let export = AVAssetExportSession(
+                asset: composition, presetName: AVAssetExportPresetHighestQuality)
         else { throw RenderError.exportFailed }
         export.outputURL = outURL
         export.outputFileType = .mp4
         export.audioMix = mix
-        await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
-            export.exportAsynchronously { cont.resume() }
-        }
-        guard export.status == .completed else {
-            print("[soundtrack] export failed: \(String(describing: export.error))")
+        do {
+            try await VideoExportSession.run(export)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            Log.media.error("soundtrack: export failed: \(String(describing: error))")
             throw RenderError.exportFailed
         }
         return outURL

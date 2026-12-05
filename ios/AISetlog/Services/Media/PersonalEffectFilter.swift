@@ -3,7 +3,6 @@ import CoreImage
 
 enum PersonalEffectFilter {
 
-
     static func apply(_ parameters: PersonalEffectParameters, to image: CIImage) -> CIImage {
         guard !parameters.isIdentity else { return image }
         let frame = image.extent
@@ -32,7 +31,6 @@ enum PersonalEffectFilter {
 
         return output.cropped(to: frame)
     }
-
 
     enum ExportError: LocalizedError {
         case sessionUnavailable

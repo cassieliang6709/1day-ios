@@ -6,6 +6,11 @@ struct FinalFilmTimeline: View {
     let filmURL: URL
     let isSaving: Bool
     var isSaved = false
+
+    private var saveLabel: String {
+        if isSaved { return Strings.savedLabel }
+        return isSaving ? Strings.saving : Strings.saveAction
+    }
     let saveMessage: String?
     var onOpenSettings: (() -> Void)?
     let onSave: (URL) -> Void
@@ -77,8 +82,8 @@ struct FinalFilmTimeline: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("film-heading")
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("film-heading")
     }
 
     private var adjustToggle: some View {
@@ -151,10 +156,11 @@ struct FinalFilmTimeline: View {
     private var player: some View {
         VlogPlayer(
             url: shownURL,
-            aspectRatio: challenge.resolvedOrientation == .landscape ? 16 / 9 : 9 / 16)
-            .id(shownURL)
-            .frame(maxHeight: 520)
-            .frame(maxWidth: .infinity)
+            aspectRatio: challenge.resolvedOrientation == .landscape ? 16 / 9 : 9 / 16
+        )
+        .id(shownURL)
+        .frame(maxHeight: 520)
+        .frame(maxWidth: .infinity)
     }
 
     private var actions: some View {
@@ -176,7 +182,7 @@ struct FinalFilmTimeline: View {
                         } else {
                             Image(systemName: isSaved ? "checkmark.circle.fill" : "square.and.arrow.down")
                         }
-                        Text(isSaved ? Strings.savedLabel : (isSaving ? Strings.saving : Strings.saveAction))
+                        Text(saveLabel)
                             .lineLimit(1)
                     }
                 }
@@ -242,12 +248,11 @@ struct FinalFilmTimeline: View {
                             mediaHeight: challenge.resolvedOrientation == .landscape ? 130 : 180,
                             showsMomentTitle: !challenge.isTimeOnly
                                 && (!challenge.isShared
-                                    || presenter.momentName(forSlot: clip.day) != nil))
+                                    || presenter.momentName(forSlot: clip.day) != nil)
+                        )
                     }
                 }
             }
         }
     }
 }
-
-

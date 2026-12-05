@@ -28,7 +28,8 @@ struct StoryTimeline: Equatable {
             grouping: challenges.filter { $0.id != heroID },
             by: { calendar.startOfDay(for: Self.day(of: $0, calendar: calendar)) })
 
-        days = grouped
+        days =
+            grouped
             .map { start, stories in
                 Day(
                     id: start,
@@ -50,7 +51,8 @@ struct StoryTimeline: Equatable {
     private static func label(for date: Date, now: Date, calendar: Calendar) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return Strings.todayLabel }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(date, inSameDayAs: yesterday) {
+            calendar.isDate(date, inSameDayAs: yesterday)
+        {
             return Strings.yesterdayLabel
         }
         return date.formatted(

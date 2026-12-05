@@ -1,4 +1,5 @@
 import AVFoundation
+import ExtensionKit
 import LockedCameraCapture
 import SwiftUI
 import UniformTypeIdentifiers
@@ -27,8 +28,9 @@ private struct LockedCaptureView: View {
                     Button(CaptureText.localized("Continue in 1Day", "在 1Day 中继续")) {
                         Task {
                             do {
-                                try await session.openApplication(for: NSUserActivity(
-                                    activityType: NSUserActivityTypeLockedCameraCapture))
+                                try await session.openApplication(
+                                    for: NSUserActivity(
+                                        activityType: NSUserActivityTypeLockedCameraCapture))
                             } catch { failed = true }
                         }
                     }
@@ -88,10 +90,12 @@ private struct LockedCaptureView: View {
             if failed {
                 VStack {
                     Spacer()
-                    Text(CaptureText.localized(
-                        "Couldn't finish. Your saved moments are kept. Try again.",
-                        "未能完成，已保存的片段仍在。请重试。"))
-                        .padding().background(.black.opacity(0.8)).foregroundStyle(.white)
+                    Text(
+                        CaptureText.localized(
+                            "Couldn't finish. Your saved moments are kept. Try again.",
+                            "未能完成，已保存的片段仍在。请重试。")
+                    )
+                    .padding().background(.black.opacity(0.8)).foregroundStyle(.white)
                 }
             }
         }

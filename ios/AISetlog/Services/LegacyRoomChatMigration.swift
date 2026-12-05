@@ -13,9 +13,10 @@ enum LegacyRoomChatMigration {
         let evidence: Evidence
 
         init(comment: ClipComment, roomCode: String, moment: Int?, evidence: Evidence) {
-            message = RoomChatMessage(id: comment.id, roomCode: roomCode,
-                                      authorID: comment.authorID, authorName: comment.authorName,
-                                      text: comment.text, createdAt: comment.createdAt, moment: moment)
+            message = RoomChatMessage(
+                id: comment.id, roomCode: roomCode,
+                authorID: comment.authorID, authorName: comment.authorName,
+                text: comment.text, createdAt: comment.createdAt, moment: moment)
             self.evidence = evidence
         }
     }
@@ -31,8 +32,7 @@ enum LegacyRoomChatMigration {
         var result = Plan()
         let existing = Dictionary(archive.entries.map { ($0.id, $0.message) }, uniquingKeysWith: { first, _ in first })
         let grouped = Dictionary(grouping: candidates, by: { $0.message.id })
-        for id in grouped.keys.sorted(by: { $0.uuidString < $1.uuidString }) {
-            let group = grouped[id]!
+        for (id, group) in grouped.sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
             guard group.allSatisfy({ $0.message.roomCode == archive.scope.roomCode }) else {
                 result.unresolved.insert(id)
                 continue
@@ -54,8 +54,9 @@ enum LegacyRoomChatMigration {
             case .confirmedNeverUploaded:
                 let message = candidate.message
                 guard message.authorID == archive.scope.accountID,
-                      !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                      message.text.count <= RoomChatState.maximumMessageLength else {
+                    !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    message.text.count <= RoomChatState.maximumMessageLength
+                else {
                     result.unresolved.insert(id)
                     continue
                 }

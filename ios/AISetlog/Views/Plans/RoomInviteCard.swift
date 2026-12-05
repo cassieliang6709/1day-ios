@@ -3,8 +3,6 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
-
-
 struct RoomInviteCardContent: Equatable, Sendable {
     let title: String
     let code: String
@@ -19,8 +17,10 @@ struct RoomInviteCardContent: Equatable, Sendable {
         self.inviterAvatarURL = inviterAvatarURL
     }
 
-    init(challenge: Challenge, inviter: String?,
-         inviterAvatarURL: URL? = AvatarStore.savedFileOnDisk) {
+    init(
+        challenge: Challenge, inviter: String?,
+        inviterAvatarURL: URL? = AvatarStore.savedFileOnDisk
+    ) {
         self.init(
             title: ChallengePresenter(challenge: challenge).displayTitle,
             code: challenge.roomCode ?? "",
@@ -34,7 +34,6 @@ struct RoomInviteCardContent: Equatable, Sendable {
         Strings.inviteCardAccessibility(title: title, code: code, inviter: inviter)
     }
 }
-
 
 struct RoomInviteCardView: View {
     let content: RoomInviteCardContent
@@ -54,7 +53,8 @@ struct RoomInviteCardView: View {
         .background(
             LinearGradient(
                 colors: [Color.oneDayBrand, Color.oneDayBrandLight],
-                startPoint: .topLeading, endPoint: .bottomTrailing))
+                startPoint: .topLeading, endPoint: .bottomTrailing)
+        )
         .environment(\.colorScheme, .light)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(content.accessibilityLabel))
@@ -137,7 +137,6 @@ struct RoomInviteCardView: View {
         }
     }
 }
-
 
 enum RoomInviteCardRenderer {
     static let scale: CGFloat = 3

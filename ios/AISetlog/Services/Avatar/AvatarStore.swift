@@ -34,7 +34,7 @@ final class AvatarStore {
                     at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try pngData.write(to: fileURL, options: .atomic)
             } catch {
-                print("[avatar] save failed: \(error)")
+                Log.media.error("avatar: save failed: \(String(describing: error))")
             }
         }
         self.image = image
@@ -65,7 +65,7 @@ final class AvatarStore {
     private func keepInHistory(replacing newData: Data) {
         let fm = FileManager.default
         guard let fileURL, let historyDir, let current = try? Data(contentsOf: fileURL),
-              current != newData
+            current != newData
         else { return }
         if !history.contains(where: { (try? Data(contentsOf: $0)) == current }) {
             try? fm.createDirectory(at: historyDir, withIntermediateDirectories: true)
@@ -82,8 +82,11 @@ final class AvatarStore {
 
     private func loadHistory() {
         guard let historyDir,
-              let names = try? FileManager.default.contentsOfDirectory(atPath: historyDir.path)
-        else { history = []; return }
+            let names = try? FileManager.default.contentsOfDirectory(atPath: historyDir.path)
+        else {
+            history = []
+            return
+        }
         history = names.filter { $0.hasSuffix(".png") }.sorted(by: >)
             .map { historyDir.appendingPathComponent($0) }
     }

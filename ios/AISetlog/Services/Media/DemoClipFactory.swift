@@ -18,7 +18,10 @@ enum DemoClipFactory {
 
     private static func tint(author: String, moment: Int) -> UIColor {
         let base = palette[stableHash(author) % palette.count]
-        var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+        var hue: CGFloat = 0
+        var saturation: CGFloat = 0
+        var brightness: CGFloat = 0
+        var alpha: CGFloat = 0
         guard base.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
         else { return base }
         let step = CGFloat((moment - 1) % 4) * 0.09
@@ -34,11 +37,12 @@ enum DemoClipFactory {
         seconds: Double,
         orientation: Challenge.Orientation
     ) async -> URL? {
-        let size: CGSize = switch orientation {
-        case .landscape: CGSize(width: 960, height: 540)
-        case .portrait: CGSize(width: 540, height: 960)
-        case .square: CGSize(width: 720, height: 720)
-        }
+        let size: CGSize =
+            switch orientation {
+            case .landscape: CGSize(width: 960, height: 540)
+            case .portrait: CGSize(width: 540, height: 960)
+            case .square: CGSize(width: 720, height: 720)
+            }
         let name = author ?? "Tester"
         let color = tint(author: name, moment: moment)
 
@@ -115,7 +119,9 @@ enum DemoClipFactory {
             }
 
             draw(author, y: size.height * 0.36, size: size.width * 0.09, weight: .heavy)
-            draw("MOMENT \(moment) · \(Int(progress * 100))%", y: size.height * 0.46, size: size.width * 0.055, weight: .bold)
+            draw(
+                "MOMENT \(moment) · \(Int(progress * 100))%", y: size.height * 0.46, size: size.width * 0.055,
+                weight: .bold)
             draw(label, y: size.height * 0.53, size: size.width * 0.045, weight: .medium)
         }
     }
@@ -131,13 +137,14 @@ enum DemoClipFactory {
 
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
-        guard let context = CGContext(
-            data: CVPixelBufferGetBaseAddress(buffer),
-            width: Int(size.width), height: Int(size.height),
-            bitsPerComponent: 8,
-            bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue)
+        guard
+            let context = CGContext(
+                data: CVPixelBufferGetBaseAddress(buffer),
+                width: Int(size.width), height: Int(size.height),
+                bitsPerComponent: 8,
+                bytesPerRow: CVPixelBufferGetBytesPerRow(buffer),
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.noneSkipFirst.rawValue)
         else { return nil }
 
         context.draw(cgImage, in: CGRect(origin: .zero, size: size))

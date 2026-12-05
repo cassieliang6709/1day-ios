@@ -1,5 +1,6 @@
 import Foundation
 
+@MainActor
 protocol RoomChatTransport {
     func fetch(roomCode: String) async throws -> [RoomChatMessage]
     func send(_ message: RoomChatMessage) async throws
@@ -12,21 +13,23 @@ struct CloudRoomChatTransport: RoomChatTransport {
     var api: OneDayAPI = .shared
 
     func fetch(roomCode: String) async throws -> [RoomChatMessage] {
-        struct Body: Decodable { let comments: [Lossy<CloudKitService.CommentBody>] }
+        struct Body: Decodable { let comments: [Lossy<RoomAPIClient.CommentBody>] }
         let body = try await api.get(Body.self, ["rooms", roomCode, "comments"])
         return Self.decodeMatches(body.comments.map(\.value), roomCode: roomCode)
     }
 
-    static func decodeMatches(_ rows: [CloudKitService.CommentBody?], roomCode: String) -> [RoomChatMessage] {
+    static func decodeMatches(_ rows: [RoomAPIClient.CommentBody?], roomCode: String) -> [RoomChatMessage] {
         rows.compactMap { row in
             guard let row else {
-                print("[chat] skipped an unreadable row in \(roomCode)")
+                Log.sync.info("chat: skipped an unreadable row in \(String(describing: roomCode))")
                 return nil
             }
             do {
                 return try RoomChatRecordCodec.decode(row, roomCode: roomCode)
             } catch {
-                print("[chat] skipped record \(row.id) in \(roomCode): \(error)")
+                Log.sync.info(
+                    "chat: skipped record \(String(describing: row.id)) in \(String(describing: roomCode)): \(String(describing: error))"
+                )
                 return nil
             }
         }
@@ -34,7 +37,10 @@ struct CloudRoomChatTransport: RoomChatTransport {
 
     func confirmedMissing(_ ids: Set<UUID>, roomCode: String) async throws -> Set<UUID> {
         struct Request: Encodable { let ids: [String] }
-        struct Response: Decodable { let missing: [String]; let elsewhere: [String] }
+        struct Response: Decodable {
+            let missing: [String]
+            let elsewhere: [String]
+        }
         var missing: Set<UUID> = []
         let values = Array(ids)
         for offset in stride(from: 0, to: values.count, by: 500) {

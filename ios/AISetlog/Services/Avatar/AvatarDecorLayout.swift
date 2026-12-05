@@ -21,7 +21,8 @@ struct AvatarDecorLayout: Equatable {
 
         let room = canvas - 2 * margin - 2 * outline
         let aspect = headSize.height > 0 ? headSize.width / headSize.height : 1
-        let size = aspect >= 1
+        let size =
+            aspect >= 1
             ? CGSize(width: room, height: room / aspect)
             : CGSize(width: room * aspect, height: room)
         let headRect = CGRect(

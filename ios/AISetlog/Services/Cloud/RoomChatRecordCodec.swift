@@ -1,10 +1,10 @@
 import Foundation
 
 enum RoomChatRecordCodec {
-    static func decode(_ body: CloudKitService.CommentBody, roomCode: String) throws -> RoomChatMessage {
+    static func decode(_ body: RoomAPIClient.CommentBody, roomCode: String) throws -> RoomChatMessage {
         guard let id = UUID(uuidString: body.id),
-              body.roomCode == roomCode,
-              !body.authorID.isEmpty
+            body.roomCode == roomCode,
+            !body.authorID.isEmpty
         else { throw CloudRoomChatTransport.TransportError.malformedRecord }
         return RoomChatMessage(
             id: id, roomCode: body.roomCode, authorID: body.authorID,
@@ -13,8 +13,8 @@ enum RoomChatRecordCodec {
             moment: body.day.flatMap { $0 > 0 ? $0 : nil })
     }
 
-    static func encode(_ message: RoomChatMessage) -> CloudKitService.CommentWrite {
-        CloudKitService.CommentWrite(
+    static func encode(_ message: RoomChatMessage) -> RoomAPIClient.CommentWrite {
+        RoomAPIClient.CommentWrite(
             roomCode: message.roomCode, day: message.moment, text: message.text,
             authorName: message.authorName, targetAuthorID: nil,
             createdAt: message.createdAt.apiMillis)

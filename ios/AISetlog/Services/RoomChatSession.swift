@@ -13,8 +13,10 @@ final class RoomChatSession: ObservableObject {
     private var refreshing = false
     private let identityIsCurrent: () -> Bool
 
-    init(scope: RoomChatScope, directory: URL, transport: any RoomChatTransport = CloudRoomChatTransport(),
-         identityIsCurrent: @escaping () -> Bool) {
+    init(
+        scope: RoomChatScope, directory: URL, transport: any RoomChatTransport = CloudRoomChatTransport(),
+        identityIsCurrent: @escaping () -> Bool
+    ) {
         self.transport = transport
         self.identityIsCurrent = identityIsCurrent
         let encoder = JSONEncoder()
@@ -24,8 +26,7 @@ final class RoomChatSession: ObservableObject {
         archive = RoomChatArchive(url: directory.appendingPathComponent(filename + ".json"))
         do {
             if identityIsCurrent() { state = try archive.load(scope: scope) }
-        }
-        catch { self.error = .storage }
+        } catch { self.error = .storage }
     }
 
     private func validateIdentity() -> Bool {
@@ -41,8 +42,9 @@ final class RoomChatSession: ObservableObject {
     func recoverLegacyComments(_ candidates: [LegacyRoomChatMigration.Candidate]) -> LegacyRoomChatMigration.Plan? {
         guard validateIdentity(), let current = state else { return nil }
         do {
-            let result = try LegacyRoomChatRecovery.recover(candidates: candidates, scope: current.scope,
-                                                            load: { current }, save: archive.save)
+            let result = try LegacyRoomChatRecovery.recover(
+                candidates: candidates, scope: current.scope,
+                load: { current }, save: archive.save)
             state = result.state
             if error == .storage { error = nil }
             return result.plan
@@ -56,8 +58,10 @@ final class RoomChatSession: ObservableObject {
         guard validateIdentity(), var next = state else { return }
         next.draft = text
         state = next
-        do { try archive.save(next); if error == .storage { error = nil } }
-        catch { self.error = .storage }
+        do {
+            try archive.save(next)
+            if error == .storage { error = nil }
+        } catch { self.error = .storage }
     }
 
     func send(authorName: String, moment: Int? = nil) async {
@@ -67,8 +71,7 @@ final class RoomChatSession: ObservableObject {
             try archive.save(next)
             state = next
             await transmit(message)
-        } catch RoomChatState.StateError.messageTooLong { self.error = .messageTooLong }
-        catch { self.error = .storage }
+        } catch RoomChatState.StateError.messageTooLong { self.error = .messageTooLong } catch { self.error = .storage }
     }
 
     func retry(_ id: UUID) async {
@@ -95,16 +98,19 @@ final class RoomChatSession: ObservableObject {
             guard validateIdentity(), var next = state else { return }
             next.markFailed(message.id)
             state = next
-            do { try archive.save(next); self.error = .send }
-            catch { self.error = .storage }
+            do {
+                try archive.save(next)
+                self.error = .send
+            } catch { self.error = .storage }
         }
     }
 
     func delete(_ id: UUID) async {
         guard validateIdentity(), let entry = state?.entries.first(where: { $0.id == id }),
-              let accountID = state?.scope.accountID,
-              entry.message.authorID == accountID, entry.delivery == .sent,
-              !deletingIDs.contains(id) else { return }
+            let accountID = state?.scope.accountID,
+            entry.message.authorID == accountID, entry.delivery == .sent,
+            !deletingIDs.contains(id)
+        else { return }
         deletingIDs.insert(id)
         defer { deletingIDs.remove(id) }
         do {
@@ -116,8 +122,10 @@ final class RoomChatSession: ObservableObject {
         guard validateIdentity(), var next = state else { return }
         next.confirmDeleted([id])
         state = next
-        do { try archive.save(next); if error == .delete { error = nil } }
-        catch { self.error = .storage }
+        do {
+            try archive.save(next)
+            if error == .delete { error = nil }
+        } catch { self.error = .storage }
     }
 
     func refresh() async {
@@ -133,13 +141,18 @@ final class RoomChatSession: ObservableObject {
             let absent = candidates.subtracting(messages.map(\.id))
             missing = absent.isEmpty ? [] : try await transport.confirmedMissing(absent, roomCode: scope.roomCode)
             try Task.checkCancellation()
-        } catch is CancellationError { return }
-        catch { if validateIdentity() { self.error = .fetch }; return }
+        } catch is CancellationError { return } catch {
+            if validateIdentity() { self.error = .fetch }
+            return
+        }
         guard validateIdentity(), var next = state, next.scope == scope else { return }
         do {
             try next.mergeSuccessfulFetch(messages)
             next.confirmDeleted(missing.intersection(candidates))
-        } catch { self.error = .fetch; return }
+        } catch {
+            self.error = .fetch
+            return
+        }
         do {
             try archive.save(next)
             state = next

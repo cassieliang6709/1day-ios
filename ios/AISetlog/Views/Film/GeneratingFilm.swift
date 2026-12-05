@@ -63,8 +63,9 @@ struct GeneratingFilm: View {
                             Capsule()
                                 .fill(OneDay.brandHorizontal)
                                 .frame(
-                                    width: proxy.size.width * (progress
-                                        ?? Double(mergedCount) / Double(max(clips.count, 1))))
+                                    width: proxy.size.width
+                                        * (progress
+                                            ?? Double(mergedCount) / Double(max(clips.count, 1))))
                         }
                     }
                     .frame(height: 7)
@@ -88,12 +89,16 @@ struct GeneratingFilm: View {
         VStack(spacing: 0) {
             ForEach(Array(clips.enumerated()), id: \.element.id) { index, clip in
                 HStack(spacing: 12) {
-                    Image(systemName: index < mergedCount
-                        ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 17))
-                        .foregroundStyle(index < mergedCount
-                            ? Color.oneDayBrand : Color.oneDaySky.opacity(0.45))
-                        .contentTransition(.symbolEffect(.replace))
+                    Image(
+                        systemName: index < mergedCount
+                            ? "checkmark.circle.fill" : "circle"
+                    )
+                    .font(.system(size: 17))
+                    .foregroundStyle(
+                        index < mergedCount
+                            ? Color.oneDayBrand : Color.oneDaySky.opacity(0.45)
+                    )
+                    .contentTransition(.symbolEffect(.replace))
 
                     Text(schedule.railLabel(forSlot: clip.day, recordedAt: clip.recordedAt) ?? "")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
@@ -106,19 +111,21 @@ struct GeneratingFilm: View {
                         .frame(width: 54, height: 40)
 
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(challenge.isShared && !challenge.isTimeOnly
-                            ? (presenter.momentName(forSlot: clip.day)
-                                ?? schedule.railCaption(forSlot: clip.day, recordedAt: clip.recordedAt)
-                                ?? schedule.railLabel(forSlot: clip.day, recordedAt: clip.recordedAt)
-                                ?? "")
-                            : challenge.isTimeOnly
-                            ? (schedule.railLabel(
-                                forSlot: clip.day,
-                                recordedAt: clip.recordedAt) ?? Strings.timeOnlyMoment)
-                            : (clip.label ?? presenter.title(forSlot: clip.day)))
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundStyle(OneDay.ink)
-                            .lineLimit(1)
+                        Text(
+                            challenge.isShared && !challenge.isTimeOnly
+                                ? (presenter.momentName(forSlot: clip.day)
+                                    ?? schedule.railCaption(forSlot: clip.day, recordedAt: clip.recordedAt)
+                                    ?? schedule.railLabel(forSlot: clip.day, recordedAt: clip.recordedAt)
+                                    ?? "")
+                                : challenge.isTimeOnly
+                                    ? (schedule.railLabel(
+                                        forSlot: clip.day,
+                                        recordedAt: clip.recordedAt) ?? Strings.timeOnlyMoment)
+                                    : (clip.label ?? presenter.title(forSlot: clip.day))
+                        )
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundStyle(OneDay.ink)
+                        .lineLimit(1)
                         if let author = clip.authorName {
                             Text(author)
                                 .font(.system(size: 11.5, weight: .medium, design: .rounded))

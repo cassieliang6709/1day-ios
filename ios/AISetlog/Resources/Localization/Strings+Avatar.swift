@@ -11,8 +11,9 @@ extension Strings {
     static var avatarPickPhoto: String { avatar("从相册挑", "Pick from Photos") }
     static var avatarSkip: String { avatar("先不用头像", "Not now") }
     static var avatarCameraPermission: String {
-        avatar("要用相机拍一张你的照片。只用来做头像，不会上传原图。",
-               "The camera takes one photo of you. It's only used to make your avatar, and the photo is never uploaded.")
+        avatar(
+            "要用相机拍一张你的照片。只用来做头像，不会上传原图。",
+            "The camera takes one photo of you. It's only used to make your avatar, and the photo is never uploaded.")
     }
     static var avatarCameraContinue: String { avatar("好", "OK") }
     static var avatarFailed: String { avatar("这张没做成，换一张", "That one didn't work. Try another photo.") }
@@ -29,18 +30,23 @@ extension Strings {
     }
     static var avatarMemojiSteps: [String] {
         [
-            avatar("点下面的输入框，再点键盘左下角的 😊 切到表情键盘",
-                   "Tap the box below, then 😊 at the bottom left of the keyboard"),
-            avatar("想用 Memoji：在表情那一排往右滑到最左边，「常用」左边就是你的 Memoji",
-                   "For a Memoji: swipe the emoji right to the very start, your Memoji are left of Frequently Used"),
-            avatar("点一个，再点右上角「用这个」",
-                   "Tap one, then tap Use this at the top"),
+            avatar(
+                "点下面的输入框，再点键盘左下角的 😊 切到表情键盘",
+                "Tap the box below, then 😊 at the bottom left of the keyboard"),
+            avatar(
+                "想用 Memoji：在表情那一排往右滑到最左边，「常用」左边就是你的 Memoji",
+                "For a Memoji: swipe the emoji right to the very start, your Memoji are left of Frequently Used"),
+            avatar(
+                "点一个，再点右上角「用这个」",
+                "Tap one, then tap Use this at the top"),
         ]
     }
     static var avatarUseThis: String { avatar("用这个", "Use this") }
     static var avatarMemojiNone: String {
-        avatar("看不到 Memoji？先去「设置 ▸ 通用 ▸ 键盘」打开「拟我表情贴纸」。还没捏过：打开「信息」，进任意对话，点 ＋ ▸ 贴纸 ▸ 拟我表情，捏一个再回来。",
-               "No Memoji? Turn on Memoji Stickers in Settings ▸ General ▸ Keyboard. None made yet: open Messages, any chat, ＋ ▸ Stickers ▸ Memoji, make one and come back.")
+        avatar(
+            "看不到 Memoji？先去「设置 ▸ 通用 ▸ 键盘」打开「拟我表情贴纸」。还没捏过：打开「信息」，进任意对话，点 ＋ ▸ 贴纸 ▸ 拟我表情，捏一个再回来。",
+            "No Memoji? Turn on Memoji Stickers in Settings ▸ General ▸ Keyboard. None made yet: open Messages, any chat, ＋ ▸ Stickers ▸ Memoji, make one and come back."
+        )
     }
     static var avatarHistory: String { avatar("或者用回以前的头像", "Or use an earlier one") }
     static var avatarUseEarlier: String { avatar("用这个以前的头像", "Use this earlier avatar") }

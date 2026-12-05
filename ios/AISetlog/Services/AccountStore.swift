@@ -4,6 +4,7 @@ import GoogleSignIn
 import UIKit
 import Observation
 
+@MainActor
 @Observable
 final class AccountStore {
     struct Account: Codable {
@@ -13,7 +14,7 @@ final class AccountStore {
         var name: String? { displayName.isEmpty ? nil : displayName }
     }
 
-    private static let key = "account.v1"
+    nonisolated private static let key = "account.v1"
 
     private static let manufacturedNames: Set<String> = ["朋友", "Friend"]
 
@@ -25,9 +26,9 @@ final class AccountStore {
     }
     private(set) static var identityRevision: UInt64 = 0
 
-    static var persistedUserID: String? {
+    nonisolated static var persistedUserID: String? {
         guard let data = UserDefaults.standard.data(forKey: key),
-              let account = try? JSONDecoder().decode(Account.self, from: data)
+            let account = try? JSONDecoder().decode(Account.self, from: data)
         else { return nil }
         return account.id
     }
@@ -48,7 +49,8 @@ final class AccountStore {
         self.defaults = defaults
         hasSession = SessionKeychain.standard.load().map { $0.expiresAt > .now } ?? false
         if let data = defaults.data(forKey: Self.key),
-           let saved = try? JSONDecoder().decode(Account.self, from: data) {
+            let saved = try? JSONDecoder().decode(Account.self, from: data)
+        {
             let repaired = Self.sanitized(saved)
             account = repaired
             if repaired.displayName != saved.displayName { persist(repaired) }
@@ -63,7 +65,7 @@ final class AccountStore {
         sessionObserver = NotificationCenter.default.addObserver(
             forName: .oneDaySessionEnded, object: nil, queue: .main
         ) { [weak self] _ in
-            self?.hasSession = false
+            MainActor.assumeIsolated { self?.hasSession = false }
         }
     }
 
@@ -77,7 +79,8 @@ final class AccountStore {
         if let sessionObserver { NotificationCenter.default.removeObserver(sessionObserver) }
     }
 
-    @ObservationIgnored private var sessionObserver: NSObjectProtocol?
+    // 只在 init 里写一次，deinit 里读；deinit 不在主线程上。
+    @ObservationIgnored nonisolated(unsafe) private var sessionObserver: NSObjectProtocol?
 
     private func revalidate(_ userID: String) {
         #if DEBUG
@@ -90,7 +93,7 @@ final class AccountStore {
         }
     }
 
-    static func signsOut(on state: ASAuthorizationAppleIDProvider.CredentialState) -> Bool {
+    nonisolated static func signsOut(on state: ASAuthorizationAppleIDProvider.CredentialState) -> Bool {
         state == .revoked
     }
 
@@ -105,7 +108,6 @@ final class AccountStore {
         account = nil
         defaults?.removeObject(forKey: Self.key)
     }
-
 
     func configure(_ request: ASAuthorizationAppleIDRequest) {
         request.requestedScopes = [.fullName]
@@ -132,10 +134,8 @@ final class AccountStore {
         }
     }
 
-
     static let googlePrefix = "google:"
 
-    @MainActor
     func signInWithGoogle() async throws {
         guard let presenter = Self.topViewController() else { throw SignInError.unexpectedCredential }
         let user = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter).user
@@ -147,7 +147,6 @@ final class AccountStore {
             Account(id: id, displayName: name), .google, identityToken: user.idToken?.tokenString)
     }
 
-    @MainActor
     private static func topViewController() -> UIViewController? {
         let window = UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
@@ -158,8 +157,6 @@ final class AccountStore {
         return top
     }
 
-
-    @MainActor
     private func signIn(_ acct: Account, _ provider: AuthService.Provider, identityToken: String?) async throws {
         guard defaults != nil else {
             persist(acct)
@@ -182,8 +179,8 @@ final class AccountStore {
         guard defaults != nil, id.hasPrefix(Self.googlePrefix) else { return }
         Task { @MainActor in
             guard let user = try? await GIDSignIn.sharedInstance.restorePreviousSignIn(),
-                  let googleID = user.userID, Self.googlePrefix + googleID == id,
-                  let account
+                let googleID = user.userID, Self.googlePrefix + googleID == id,
+                let account
             else { return }
             try? await signIn(account, .google, identityToken: user.idToken?.tokenString)
         }
@@ -203,19 +200,19 @@ final class AccountStore {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-#if DEBUG
+    #if DEBUG
     static let testerPrefix = "tester-"
 
     func signInAsTester(named name: String? = nil) {
-        persist(Account(
-            id: Self.testerPrefix + UUID().uuidString,
-            displayName: name ?? UIDevice.current.name))
+        persist(
+            Account(
+                id: Self.testerPrefix + UUID().uuidString,
+                displayName: name ?? UIDevice.current.name))
     }
-#endif
+    #endif
 
     private var existingAccountRelay: ExistingAccountRelay?
 
-    @MainActor
     func offerExistingAccount() {
         guard !isSignedIn, defaults != nil, existingAccountRelay == nil else { return }
         let request = ASAuthorizationAppleIDProvider().createRequest()
@@ -250,12 +247,15 @@ final class AccountStore {
 
 private final class ExistingAccountRelay: NSObject,
     ASAuthorizationControllerDelegate,
-    ASAuthorizationControllerPresentationContextProviding {
+    ASAuthorizationControllerPresentationContextProviding
+{
     private let controller: ASAuthorizationController
     private let completion: (Result<ASAuthorization, Error>) -> Void
 
-    init(controller: ASAuthorizationController,
-         completion: @escaping (Result<ASAuthorization, Error>) -> Void) {
+    init(
+        controller: ASAuthorizationController,
+        completion: @escaping (Result<ASAuthorization, Error>) -> Void
+    ) {
         self.controller = controller
         self.completion = completion
         super.init()
@@ -263,13 +263,17 @@ private final class ExistingAccountRelay: NSObject,
         controller.presentationContextProvider = self
     }
 
-    func authorizationController(controller: ASAuthorizationController,
-                                 didCompleteWithAuthorization authorization: ASAuthorization) {
+    func authorizationController(
+        controller: ASAuthorizationController,
+        didCompleteWithAuthorization authorization: ASAuthorization
+    ) {
         completion(.success(authorization))
     }
 
-    func authorizationController(controller: ASAuthorizationController,
-                                 didCompleteWithError error: Error) {
+    func authorizationController(
+        controller: ASAuthorizationController,
+        didCompleteWithError error: Error
+    ) {
         completion(.failure(error))
     }
 

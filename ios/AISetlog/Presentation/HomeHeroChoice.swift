@@ -71,11 +71,12 @@ enum HomeHeroChoice: Equatable {
     private static func dayIndex(
         of challenge: Challenge, now: Date, calendar: Calendar
     ) -> Int {
-        let days = calendar.dateComponents(
-            [.day],
-            from: calendar.startOfDay(for: challenge.startDate),
-            to: calendar.startOfDay(for: now)
-        ).day ?? 0
+        let days =
+            calendar.dateComponents(
+                [.day],
+                from: calendar.startOfDay(for: challenge.startDate),
+                to: calendar.startOfDay(for: now)
+            ).day ?? 0
         return days + 1
     }
 

@@ -25,7 +25,10 @@ struct RoomFrames: View {
 
     static func filmedFirst(_ columns: [RoomFeed.Column]) -> [RoomFeed.Column] {
         columns.enumerated().sorted { a, b in
-            let rank: (RoomFeed.Column) -> Int = { $0.isMine ? 0 : ($0.clips.isEmpty ? 2 : 1) }
+            let rank: (RoomFeed.Column) -> Int = { column in
+                if column.isMine { return 0 }
+                return column.clips.isEmpty ? 2 : 1
+            }
             return rank(a.element) != rank(b.element) ? rank(a.element) < rank(b.element) : a.offset < b.offset
         }.map(\.element)
     }

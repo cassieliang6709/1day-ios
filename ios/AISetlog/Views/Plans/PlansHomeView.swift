@@ -131,9 +131,12 @@ struct PlansHomeView: View {
             guard !joinCode.isEmpty, !account.isSignedIn else { return }
             showJoin = true
         }
-        .alert(Strings.couldntJoin, isPresented: Binding(
-            get: { errorText != nil }, set: { if !$0 { errorText = nil } }
-        )) {
+        .alert(
+            Strings.couldntJoin,
+            isPresented: Binding(
+                get: { errorText != nil }, set: { if !$0 { errorText = nil } }
+            )
+        ) {
             Button(Strings.ok, role: .cancel) {}
         } message: {
             Text(errorText ?? "")
@@ -152,9 +155,11 @@ struct PlansHomeView: View {
             createDebugTestRoomIfAsked()
             #endif
         }
-        .onReceive(NotificationCenter.default.publisher(
-            for: .oneDayNotificationRoutePending
-        )) { _ in
+        .onReceive(
+            NotificationCenter.default.publisher(
+                for: .oneDayNotificationRoutePending
+            )
+        ) { _ in
             openPendingNotificationRoute()
         }
         .onChange(of: isActive) { _, active in
@@ -166,9 +171,12 @@ struct PlansHomeView: View {
         .onChange(of: pendingJoinCode) { _, _ in consumePendingJoinCode() }
         .onChange(of: launchAction) { _, _ in consumeLaunchAction() }
         .sheet(item: $inviteRequest) { inviteSheet($0) }
-        .alert(debugAlert?.title ?? "", isPresented: Binding(
-            get: { debugAlert != nil }, set: { if !$0 { debugAlert = nil } }
-        )) {
+        .alert(
+            debugAlert?.title ?? "",
+            isPresented: Binding(
+                get: { debugAlert != nil }, set: { if !$0 { debugAlert = nil } }
+            )
+        ) {
             Button(Strings.ok, role: .cancel) {}
         } message: {
             Text(debugAlert?.message ?? "")

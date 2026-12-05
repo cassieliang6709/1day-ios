@@ -12,15 +12,23 @@ struct LibraryCalendar: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack {
-                Button { shift(-1) } label: { Image(systemName: "chevron.left") }
-                    .accessibilityLabel("Previous month")
+                Button {
+                    shift(-1)
+                } label: {
+                    Image(systemName: "chevron.left")
+                }
+                .accessibilityLabel("Previous month")
                 Spacer()
                 Text(month.formatted(.dateTime.year().month(.wide)))
                     .font(.system(size: 16, weight: .heavy, design: .rounded))
                     .foregroundStyle(OneDay.ink)
                 Spacer()
-                Button { shift(1) } label: { Image(systemName: "chevron.right") }
-                    .accessibilityLabel("Next month")
+                Button {
+                    shift(1)
+                } label: {
+                    Image(systemName: "chevron.right")
+                }
+                .accessibilityLabel("Next month")
             }
             .font(.system(size: 15, weight: .bold))
             .foregroundStyle(OneDay.inkSoft)
@@ -56,9 +64,12 @@ struct LibraryCalendar: View {
                     .font(.system(size: 14, weight: isToday || cover != nil ? .heavy : .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(
-                        isSelected ? OneDay.onBrand
-                            : isToday ? OneDay.brandText
-                            : cover != nil ? OneDay.ink : OneDay.inkFaint)
+                        isSelected
+                            ? OneDay.onBrand
+                            : isToday
+                                ? OneDay.brandText
+                                : cover != nil ? OneDay.ink : OneDay.inkFaint
+                    )
                     .frame(width: 30, height: 30)
                     .background {
                         if isSelected { Circle().fill(Color.oneDayBrand) }
@@ -89,7 +100,10 @@ struct LibraryCalendar: View {
             Color.clear
                 .overlay { ClipThumbnail(url: cover.url, refreshToken: cover.recordedAt) }
                 .clipShape(RoundedRectangle(cornerRadius: OneDay.Space.s, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: OneDay.Space.s, style: .continuous).strokeBorder(.white, lineWidth: 1.5))
+                .overlay(
+                    RoundedRectangle(cornerRadius: OneDay.Space.s, style: .continuous).strokeBorder(
+                        .white, lineWidth: 1.5)
+                )
                 .frame(width: Self.markSize, height: Self.markSize)
         } else {
             Color.clear.frame(width: Self.markSize, height: Self.markSize)

@@ -60,7 +60,7 @@ SCENES = {
     "Views/Board/BoardTheme.swift": "房间看板",
     "Services/ReminderService.swift": "晚间提醒的手机通知",
     "Services/Notifications/SharedActivityNotificationService.swift": "好友动态的手机通知",
-    "Services/Cloud/CloudKitService.swift": "房间同步失败时的报错",
+    "Services/Cloud/RoomAPIClient.swift": "房间同步失败时的报错",
     "Services/ChallengeStore.swift": "出错提示",
     "Services/PromptSuggestionService.swift": "AI 写瞬间失败时的提示",
     "Presentation/ChallengePresenter.swift": "故事标题 / 瞬间名的组装",

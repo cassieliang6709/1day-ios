@@ -36,7 +36,7 @@ final class BackgroundFilmExport {
     func resetForAccountChange() {
         let previous = resetTask
         let workers = jobs.values.compactMap(\.worker)
-        workers.forEach { $0.cancel() }
+        for worker in workers { worker.cancel() }
         resetTask = Task {
             await previous?.value
             for worker in workers { _ = try? await worker.value }
@@ -64,8 +64,9 @@ final class BackgroundFilmExport {
         let key = SHA256.hash(data: try encoder.encode(signature))
             .map { String(format: "%02x", $0) }.joined()
         let root = try FileManager.default.url(
-            for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            .appendingPathComponent("film-exports", isDirectory: true)
+            for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        .appendingPathComponent("film-exports", isDirectory: true)
         let directory = root.appendingPathComponent(key, isDirectory: true)
         let output = directory.appendingPathComponent("film.mp4")
         if FileManager.default.fileExists(atPath: output.path) { return output }
@@ -110,7 +111,8 @@ final class BackgroundFilmExport {
                     Task { @MainActor in
                         job.report(fraction)
                         if #available(iOS 26.0, *),
-                           let task = job.backgroundTask as? BGContinuedProcessingTask {
+                            let task = job.backgroundTask as? BGContinuedProcessingTask
+                        {
                             task.progress.completedUnitCount = Int64(1 + fraction * 999)
                         }
                     }
@@ -134,7 +136,8 @@ final class BackgroundFilmExport {
     @available(iOS 26.0, *)
     private func acquireBackgroundTask(for job: Job) async {
         guard BGTaskScheduler.supportedResources.contains(.gpu),
-              let bundleID = Bundle.main.bundleIdentifier else { return }
+            let bundleID = Bundle.main.bundleIdentifier
+        else { return }
         let identifier = "\(bundleID).film-export.\(job.id)"
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             let registered = BGTaskScheduler.shared.register(
@@ -161,7 +164,10 @@ final class BackgroundFilmExport {
                     continuation.resume()
                 }
             }
-            guard registered else { continuation.resume(); return }
+            guard registered else {
+                continuation.resume()
+                return
+            }
             let request = BGContinuedProcessingTaskRequest(
                 identifier: identifier, title: Strings.backgroundFilmTitle,
                 subtitle: Strings.backgroundFilmPreparing)
@@ -176,8 +182,10 @@ final class BackgroundFilmExport {
     }
 
     private func trimCache(_ root: URL, keeping key: String) {
-        guard let directories = try? FileManager.default.contentsOfDirectory(
-            at: root, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        guard
+            let directories = try? FileManager.default.contentsOfDirectory(
+                at: root, includingPropertiesForKeys: [.contentModificationDateKey])
+        else { return }
         let unused = directories.filter { $0.lastPathComponent != key && jobs[$0.lastPathComponent] == nil }
             .sorted {
                 let lhs = try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate

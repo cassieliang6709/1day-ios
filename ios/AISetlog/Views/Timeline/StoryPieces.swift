@@ -1,6 +1,5 @@
 import SwiftUI
 
-
 struct FilmReadyCard: View {
     var eyebrow: String = Strings.dayIsFull
     let momentCount: Int?
@@ -57,7 +56,8 @@ struct FilmReadyCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             OneDay.brand,
-            in: RoundedRectangle(cornerRadius: OneDay.Radius.card, style: .continuous))
+            in: RoundedRectangle(cornerRadius: OneDay.Radius.card, style: .continuous)
+        )
         .oneDayGlow()
         .contentShape(RoundedRectangle(cornerRadius: OneDay.Radius.card, style: .continuous))
     }
@@ -135,9 +135,10 @@ struct ClipThumb: View {
                             ClipThumbnail(
                                 url: clip.url,
                                 refreshToken: clip.recordedAt,
-                                bedsInsteadOfCrops: true)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                .clipped()
+                                bedsInsteadOfCrops: true
+                            )
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipped()
                         }
                     }
                 }

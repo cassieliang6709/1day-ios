@@ -27,7 +27,6 @@ struct Caption: Codable, Equatable, Identifiable {
         sticker = try c.decodeIfPresent(CaptionSticker.self, forKey: .sticker)
     }
 
-
     static func decodeList<K: CodingKey>(
         _ c: KeyedDecodingContainer<K>, list: K, text: K, sticker: K
     ) throws -> [Caption] {
@@ -48,10 +47,9 @@ struct Caption: Codable, Equatable, Identifiable {
         try c.encodeIfPresent(captions.first?.sticker, forKey: sticker)
     }
 
-
     static func cloudJSON(_ captions: [Caption]) -> String? {
         guard !captions.isEmpty,
-              let data = try? JSONEncoder().encode(captions)
+            let data = try? JSONEncoder().encode(captions)
         else { return nil }
         return String(data: data, encoding: .utf8)
     }
@@ -61,7 +59,7 @@ struct Caption: Codable, Equatable, Identifiable {
     ) -> [Caption] {
         let old = [Caption].single(overlayText, sticker: sticker)
         guard let json, let data = json.data(using: .utf8),
-              let list = try? JSONDecoder().decode([Caption].self, from: data)
+            let list = try? JSONDecoder().decode([Caption].self, from: data)
         else { return old }
         let listFirst = list.firstText
         let oldFirst = old.firstText

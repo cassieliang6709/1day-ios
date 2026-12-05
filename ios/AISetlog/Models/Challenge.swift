@@ -67,19 +67,21 @@ struct Challenge: Codable, Identifiable {
     var currentDay: Int {
         if isOneDay {
             let cal = Calendar.current
-            let days = cal.dateComponents(
+            let days =
+                cal.dateComponents(
+                    [.day],
+                    from: cal.startOfDay(for: startDate),
+                    to: cal.startOfDay(for: .now)
+                ).day ?? 0
+            return days == 0 ? 1 : cards.count + 1
+        }
+        let cal = Calendar.current
+        let days =
+            cal.dateComponents(
                 [.day],
                 from: cal.startOfDay(for: startDate),
                 to: cal.startOfDay(for: .now)
             ).day ?? 0
-            return days == 0 ? 1 : cards.count + 1
-        }
-        let cal = Calendar.current
-        let days = cal.dateComponents(
-            [.day],
-            from: cal.startOfDay(for: startDate),
-            to: cal.startOfDay(for: .now)
-        ).day ?? 0
         return days + 1
     }
 

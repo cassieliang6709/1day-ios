@@ -2,9 +2,40 @@
 
 写给在这个仓库里干活的 AI agent。每条都是从踩过的坑里来的，附了为什么。
 
+## 名词对照
+
+代码里的类型名是历史遗留，界面上的叫法后来改过。读代码时按这张表对：
+
+| 代码 | 界面（中 / 英） | 是什么 |
+|---|---|---|
+| `Challenge` | 选题 / topic（老文案里还有计划、plan、story、goal） | 一个拍摄主题，含若干天或若干时刻 |
+| `Challenge.Mode.sevenDay` / `.oneDay` | 7 天 / 1 天 | 一天拍一段，或一天内拍几个时刻 |
+| `Challenge.isShared`（有 `roomCode`） | 房间 / room | 和朋友共享的选题 |
+| `DayCard` | 第 N 天 / Moment N | 选题里的一个格子 |
+| `DayClip` | 片段 / clip | 一段已拍好的视频，`ClipTake` 是同一格的其他条 |
+| `ClipDraft` | 先存起来 / 我的 | 还没放进选题的片段 |
+| `VideoStitcher` 的产物、`FilmSelection` | 成片 / film | 把片段拼成的一支视频 |
+| `RoomAPIClient` | — | Cloudflare Worker 上房间接口的 HTTP 客户端（原名 `CloudKitService`，后端早已不是 CloudKit） |
+
 ## 代码注释
 
-- 不写代码注释、文档注释或 docstring；需要解释时写在文档或对话里。保留 shebang、编译指令等执行所需的语法。
+- 只写解释**为什么**的注释，不写解释**做了什么**的注释。例：`enablePostProcessing = false` 这种看代码猜不出原因的决定，写一行原因；`// 遍历片段` 这种不写。代码要靠注释才看得懂时，先把代码改简单。
+- 不写文档注释或 docstring。保留 shebang、编译指令、`// swift-format-ignore:` 等执行所需的语法；用 ignore 时上一行写清为什么安全。
+
+## 代码检查（CI 会卡）
+
+- 格式和规则由 `.swift-format` 管（Xcode 自带的 swift-format，不装别的）。提交前跑：
+  `cd ios && git ls-files 'AISetlog*' 'Capture*' 'LockedCapture' | grep '\.swift$' | xargs -n 30 xcrun swift-format lint --strict --configuration ../.swift-format`
+  要自动修格式就把 `lint --strict` 换成 `format -i`。格式化改动单独一个 commit，不和逻辑混在一起。
+- 不许 `!` 强制解包、`try!`、`as!`。确实不可能失败的（字面量 URL、`layerClass` 强转）用 `// swift-format-ignore: NeverForceUnwrap`，上一行写原因。
+- Swift 文件不超过 400 行：`scripts/check-file-length.sh`。现有的超长文件记在 `scripts/file-length-allowlist.txt`，只能变短不能变长；拆到 400 行以下就把它从名单里删掉。拆文件只搬代码、不改逻辑，单独 commit。
+
+## 测试
+
+- `ios/AISetlogTests` 只放纯逻辑单元测试：同步、离线缓存、上传重试、账号和删号、邀请码、心情、导入、成片导出结果。
+- 写一条测试前先说清：「生产代码出了什么 bug，这条才会失败」。只在改文案、布局时才会失败的测试（change detector）不写。
+- 修 bug 时，能便宜地写出失败的单元测试就先写，修好后它变绿。
+- 本机没装 iOS 模拟器 runtime 时，至少跑 `build-for-testing` 保证测试能编译，实际运行看 CI。不要在 Cassie 的 iPhone 上跑单元测试：测试宿主就是 App 本身，会覆盖她手机上的正式数据。
 
 ## 分层铁律（CI 会卡）
 
@@ -15,7 +46,7 @@
 
 ## CI
 
-工作流在 `.github/workflows/ios-tests.yml`，`macos-15` runner，Xcode 钉在 26.2。
+工作流在 `.github/workflows/ios-checks.yml`：ubuntu 上跑分层检查和 400 行检查；`macos-latest` 上跑 swift-format lint 和单元测试。Xcode 不钉版本，选 runner 上最新的一版并打印 `xcodebuild -version`，挂了先看版本号。模拟器挑选逻辑在 `.github/actions/setup-ios/action.yml`。
 
 **读失败先看它挂在哪一步，别先怀疑代码。** 这个仓库的 CI 挂过五种，没有一种是测试真的发现了 bug：
 
@@ -33,7 +64,7 @@
 - **绝不用 `xcodebuild -showdestinations` 当门禁。** 它漏列的模拟器，把 udid 直接递给 `-destination` 照样跑得动（本地开发机上它一台具体模拟器都不列，测试却全过）。曾经拿它做自检，结果每次构建卡死在 55 秒——**挡掉的全是本来会通过的构建**。
 - **一个会让构建失败的诊断，必须比它检查的东西更可靠**，否则它只是多了一个故障点。
 - **修了 workflow 之后不能靠 `gh run rerun` 验证**，得把 main 合进分支重新触发，否则跑的还是旧定义。
-- 四个 CloudKit 套件在 CI 里 `-skip-testing:`。原因不是它们会失败，是 `CODE_SIGNING_ALLOWED=NO` 下没有 iCloud 权限，`accountStatus()` 会**直接打死 test host**，连 skip 都来不及。
+- 测试里不许碰 iCloud / CloudKit API：CI 用 `CODE_SIGNING_ALLOWED=NO`，没有 iCloud 权限，`accountStatus()` 会**直接打死 test host**，连 skip 都来不及。现在的代码已经不 import CloudKit。
 
 ## 怎么判断一个红叉是不是真的
 

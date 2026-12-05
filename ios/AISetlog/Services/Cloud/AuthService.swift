@@ -17,6 +17,8 @@ struct AuthService {
         case unavailable
     }
 
+    // 字面量地址，格式固定，解析不会失败。
+    // swift-format-ignore: NeverForceUnwrap
     static let defaultBaseURL = URL(string: "https://auth.liangyue.site")!
     static let timeout: TimeInterval = 10
 
@@ -53,7 +55,7 @@ struct AuthService {
             let expiresAt: TimeInterval
         }
         guard let body = try? JSONDecoder().decode(Body.self, from: data),
-              !body.token.isEmpty, !body.userId.isEmpty
+            !body.token.isEmpty, !body.userId.isEmpty
         else { throw Failure.unavailable }
         return Session(
             token: body.token,
@@ -91,7 +93,7 @@ struct SessionKeychain {
         lookup[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
         guard SecItemCopyMatching(lookup as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data
+            let data = result as? Data
         else { return nil }
         return try? JSONDecoder().decode(AuthService.Session.self, from: data)
     }

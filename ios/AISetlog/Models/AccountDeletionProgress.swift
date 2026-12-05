@@ -2,7 +2,9 @@ import Foundation
 
 struct AccountDeletionProgress: Codable, Equatable {
     enum Phase: String, Codable { case draining, discovering, deleting, localCleanup, completed }
-    enum TransitionError: Error { case invalidPhase, writesInFlight, discoveryIncomplete, pendingRecords, invalidRecord }
+    enum TransitionError: Error {
+        case invalidPhase, writesInFlight, discoveryIncomplete, pendingRecords, invalidRecord
+    }
 
     let accountID: String
     let operationID: UUID
@@ -40,7 +42,10 @@ struct AccountDeletionProgress: Codable, Equatable {
         guard phase == .discovering else { throw TransitionError.invalidPhase }
         guard records.allSatisfy({ !$0.isEmpty }) else { throw TransitionError.invalidRecord }
         pendingRecordIDs.formUnion(records.subtracting(deletedRecordIDs))
-        if isFinalPage { discoveryComplete = true; phase = .deleting }
+        if isFinalPage {
+            discoveryComplete = true
+            phase = .deleting
+        }
         lastFailure = nil
     }
 

@@ -63,8 +63,8 @@ struct StoryRowCard: View {
 
     private var title: String {
         guard showsMembersAsCover,
-              challenge.title == Strings.byTimeTitle(challenge.startDate),
-              !memberNames.filter({ !$0.isEmpty }).isEmpty
+            challenge.title == Strings.byTimeTitle(challenge.startDate),
+            !memberNames.filter({ !$0.isEmpty }).isEmpty
         else { return presenter.displayTitle }
         return Strings.roomOfPeople(Array(memberNames.filter { !$0.isEmpty }.prefix(3)))
     }

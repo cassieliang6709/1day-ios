@@ -40,8 +40,8 @@ struct ClipDeck {
         clips.firstIndex { clip in
             guard clip.day == day else { return false }
             guard let authorID,
-                  authorID != RoomProgress.soloAuthorID,
-                  authorID != myID
+                authorID != RoomProgress.soloAuthorID,
+                authorID != myID
             else { return Self.isMine(clip, myID: myID) }
             return clip.authorID == authorID
         }
