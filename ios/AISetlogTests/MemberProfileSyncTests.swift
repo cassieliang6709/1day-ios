@@ -356,7 +356,6 @@ final class MemberProfileSyncTests: XCTestCase {
         fetched = [person("quiet")]
         let store = store(rooms: ["AAAAAA"], profile: nil)
         await store.syncRoom(store.challenges[0].id)
-        // Members and clips are fetched side by side, so either request may go first.
         XCTAssertTrue(calls.contains("members"))
         XCTAssertTrue(calls.contains("clips"))
     }
