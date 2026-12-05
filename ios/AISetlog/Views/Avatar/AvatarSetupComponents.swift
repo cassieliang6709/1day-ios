@@ -114,11 +114,24 @@ struct PlaygroundSheet: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
+        // `.emoji` only exists in the iOS 27 SDK (Xcode 27, Swift 6.4). Older Xcode, such as the
+        // 26.x on GitHub's macOS runners, builds without it and shows the default styles.
+        #if compiler(>=6.4)
         if #available(iOS 26.4, *) {
             sheet(content)
                 .imagePlaygroundGenerationStyle(.emoji, in: [.emoji])
                 .imagePlaygroundPersonalizationPolicy(.enabled)
-        } else if #available(iOS 18.1, *) {
+        } else {
+            fallback(content)
+        }
+        #else
+        fallback(content)
+        #endif
+    }
+
+    @ViewBuilder
+    private func fallback(_ content: Content) -> some View {
+        if #available(iOS 18.1, *) {
             sheet(content)
         } else {
             content
