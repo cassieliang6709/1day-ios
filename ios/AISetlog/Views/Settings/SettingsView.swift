@@ -367,8 +367,8 @@ struct SettingsView: View {
     // swift-format-ignore: NeverForceUnwrap
     static var privacyPolicyURL: URL {
         AppLanguage.effective == .chinese
-            ? URL(string: "https://1day.liangyue.site/zh/privacy")!
-            : URL(string: "https://1day.liangyue.site/privacy")!
+            ? URL(string: "https://1day.cassieliang.com/zh/privacy")!
+            : URL(string: "https://1day.cassieliang.com/privacy")!
     }
 
     private static var versionString: String {
