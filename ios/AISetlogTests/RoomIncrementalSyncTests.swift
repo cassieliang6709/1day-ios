@@ -76,11 +76,11 @@ final class RoomIncrementalSyncTests: XCTestCase {
         let service = RoomSyncService(fileStore: files, transport: transport, cacheAccountID: { "alice" })
         await service.syncMembers(code: "ROOM01")
         XCTAssertEqual(receivedSince, [nil])
-        XCTAssertEqual(Set(service.remoteMembers["ROOM01"]?.keys ?? []), ["alice", "bob"])
+        XCTAssertEqual(Set(service.remoteMembers["ROOM01", default: [:]].keys), ["alice", "bob"])
 
         await service.syncMembers(code: "ROOM01")
         XCTAssertEqual(receivedSince, [nil, 8_000])
-        XCTAssertEqual(Set(service.remoteMembers["ROOM01"]?.keys ?? []), ["alice", "cara"])
+        XCTAssertEqual(Set(service.remoteMembers["ROOM01", default: [:]].keys), ["alice", "cara"])
         XCTAssertEqual(service.remoteMembers["ROOM01"]?["alice"]?.displayName, "Alice A.")
         XCTAssertEqual(service.membersCursor["ROOM01"], 15_000)
 
