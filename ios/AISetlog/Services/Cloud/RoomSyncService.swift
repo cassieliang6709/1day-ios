@@ -167,7 +167,6 @@ final class RoomSyncService {
         let generation = roomGenerations[code]
         let accountID = cacheAccountID()
         let directory = remoteCacheDir(for: code)
-        let saved = RoomContentCache.loadInteractions(in: directory, accountID: accountID) ?? .init()
         if let fetchIncremental = transport.fetchInteractionsIncremental {
             let hasExisting = remoteReactions[code] != nil || remoteComments[code] != nil
             let since = hasExisting ? RoomRefreshPolicy.sinceCursor(from: interactionsCursor[code]) : nil
@@ -177,6 +176,7 @@ final class RoomSyncService {
             else { return nil }
             interactionsCursor[code] = RoomRefreshPolicy.advanceCursor(
                 interactionsCursor[code], serverTime: page.serverTime)
+            let saved = RoomContentCache.loadInteractions(in: directory, accountID: accountID) ?? .init()
             let merged = Self.mergeInteractions(code: code, saved: saved, page: page)
             if !page.isIncremental || !page.reactions.isEmpty || !page.comments.isEmpty
                 || !page.deletedReactionIDs.isEmpty || !page.deletedCommentIDs.isEmpty
@@ -191,6 +191,7 @@ final class RoomSyncService {
             !Task.isCancelled
         else { return nil }
         guard let fetched else { return nil }
+        let saved = RoomContentCache.loadInteractions(in: directory, accountID: accountID) ?? .init()
         let merged = saved.refreshing(with: .init(reactions: fetched.reactions, comments: fetched.comments))
         try? RoomContentCache.saveInteractions(merged, in: directory, accountID: accountID)
         return (merged.reactions, merged.comments)

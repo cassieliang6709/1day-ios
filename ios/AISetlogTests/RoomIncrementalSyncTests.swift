@@ -173,6 +173,92 @@ final class RoomIncrementalSyncTests: XCTestCase {
         XCTAssertEqual(session.state?.orderedEntries.map(\.id), [secondID])
     }
 
+    func testIncrementalInteractionsFetchCannotOverwriteConfirmedMutation() async {
+        var receivedSince: [Int64?] = []
+        var continuation: CheckedContinuation<RoomAPIClient.InteractionsPage, Never>?
+        var transport = baseTransport()
+        transport.fetchInteractionsIncremental = { _, since in
+            receivedSince.append(since)
+            return await withCheckedContinuation { continuation = $0 }
+        }
+        let service = RoomSyncService(fileStore: files, transport: transport, cacheAccountID: { "me" })
+
+        let firstRequest = Task { await service.fetchInteractions(code: "ROOM01") }
+        while continuation == nil { await Task.yield() }
+        await service.postComment(
+            code: "ROOM01", day: 1, id: "first-sent", text: "First",
+            authorID: "me", authorName: "Me", targetAuthorID: "friend")
+        continuation?.resume(
+            returning: .init(reactions: [], comments: [], serverTime: 10_000, isIncremental: false))
+        continuation = nil
+        let firstResult = await firstRequest.value
+        XCTAssertEqual(firstResult?.comments.map(\.id), ["first-sent"])
+
+        let afterFirstRelaunch = RoomSyncService(fileStore: files, transport: transport, cacheAccountID: { "me" })
+        afterFirstRelaunch.restoreCachedContent(code: "ROOM01")
+        XCTAssertEqual(afterFirstRelaunch.remoteComments["ROOM01"]?.map(\.id), ["first-sent"])
+
+        let secondRequest = Task { await service.fetchInteractions(code: "ROOM01") }
+        while continuation == nil { await Task.yield() }
+        await service.postComment(
+            code: "ROOM01", day: 1, id: "second-sent", text: "Second",
+            authorID: "me", authorName: "Me", targetAuthorID: "friend")
+        let remoteComment = RoomAPIClient.RemoteComment(
+            id: "remote-1", day: 1, text: "From friend", authorID: "friend", authorName: "Friend",
+            targetAuthorID: "me", createdAt: Date(apiMillis: 12_000))
+        continuation?.resume(
+            returning: .init(
+                reactions: [], comments: [remoteComment], serverTime: 15_000, isIncremental: true))
+        continuation = nil
+        let secondResult = await secondRequest.value
+        XCTAssertEqual(receivedSince, [nil, 8_000])
+        XCTAssertEqual(
+            Set(secondResult?.comments.map(\.id) ?? []),
+            ["first-sent", "second-sent", "remote-1"])
+
+        let afterSecondRelaunch = RoomSyncService(fileStore: files, transport: transport, cacheAccountID: { "me" })
+        afterSecondRelaunch.restoreCachedContent(code: "ROOM01")
+        XCTAssertEqual(
+            Set(afterSecondRelaunch.remoteComments["ROOM01"]?.map(\.id) ?? []),
+            ["first-sent", "second-sent", "remote-1"])
+    }
+
+    func testIncrementalMembersFetchPreservesInFlightUpdates() async {
+        var continuation: CheckedContinuation<RoomAPIClient.MembersPage, Never>?
+        var call = 0
+        var transport = baseTransport()
+        transport.fetchMembersIncremental = { _, _, _ in
+            call += 1
+            if call == 1 {
+                return .init(
+                    members: [
+                        .init(userID: "alice", displayName: "Alice", avatarURL: nil, moodKind: nil, moodDay: nil)
+                    ],
+                    deletedMemberIDs: [],
+                    serverTime: 10_000,
+                    isIncremental: false)
+            }
+            return await withCheckedContinuation { continuation = $0 }
+        }
+        let service = RoomSyncService(fileStore: files, transport: transport, cacheAccountID: { "alice" })
+        await service.syncMembers(code: "ROOM01")
+
+        let secondPull = Task { await service.syncMembers(code: "ROOM01") }
+        while continuation == nil { await Task.yield() }
+        service.remoteMembers["ROOM01"]?["bob"] = .init(
+            userID: "bob", displayName: "Bob", avatarURL: nil, moodKind: nil, moodDay: nil)
+        continuation?.resume(
+            returning: .init(
+                members: [
+                    .init(userID: "cara", displayName: "Cara", avatarURL: nil, moodKind: nil, moodDay: nil)
+                ],
+                deletedMemberIDs: [],
+                serverTime: 15_000,
+                isIncremental: true))
+        await secondPull.value
+        XCTAssertEqual(Set(service.remoteMembers["ROOM01", default: [:]].keys), ["alice", "bob", "cara"])
+    }
+
     private func baseTransport() -> RoomSyncTransport {
         RoomSyncTransport(
             fetchClips: { _, _, _ in [] },

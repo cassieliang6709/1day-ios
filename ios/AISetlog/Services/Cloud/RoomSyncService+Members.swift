@@ -28,15 +28,15 @@ extension RoomSyncService {
     private func pullMembers(code: String, generation: UUID?) async {
         do {
             if let fetchIncremental = transport.fetchMembersIncremental {
-                let existing = remoteMembers[code] ?? [:]
-                let since = existing.isEmpty ? nil : RoomRefreshPolicy.sinceCursor(from: membersCursor[code])
+                let hasExisting = !(remoteMembers[code] ?? [:]).isEmpty
+                let since = hasExisting ? RoomRefreshPolicy.sinceCursor(from: membersCursor[code]) : nil
                 let page = try await fetchIncremental(code, since, membersDir(code))
                 guard roomGenerations[code] == generation, !Task.isCancelled else { return }
                 membersCursor[code] = RoomRefreshPolicy.advanceCursor(
                     membersCursor[code], serverTime: page.serverTime)
                 if page.isIncremental {
                     guard !page.members.isEmpty || !page.deletedMemberIDs.isEmpty else { return }
-                    var merged = existing
+                    var merged = remoteMembers[code] ?? [:]
                     for id in page.deletedMemberIDs { merged.removeValue(forKey: id) }
                     for member in page.members { merged[member.userID] = member }
                     remoteMembers[code] = merged
