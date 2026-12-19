@@ -10,7 +10,7 @@ struct SettingsHelpRows: View {
         SettingsButtonRow(
             symbol: "ladybug",
             accent: .red,
-            title: Strings.roastABug,
+            title: Strings.reportAProblem,
             caption: nil
         ) { onFeedback(.bug) }
         .accessibilityIdentifier("settings-feedback-bug")

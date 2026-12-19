@@ -4,8 +4,8 @@ extension Strings {
     static var helpAndFeedback: String {
         lang == .chinese ? "帮助与反馈" : "Help & Feedback"
     }
-    static var roastABug: String {
-        lang == .chinese ? "遇到 Bug？直接来骂我" : "Roast a Bug"
+    static var reportAProblem: String {
+        lang == .chinese ? "遇到问题？告诉我" : "Report a Problem"
     }
     static var suggestAFeature: String {
         lang == .chinese ? "想要新功能？来许愿" : "Suggest a Feature"
