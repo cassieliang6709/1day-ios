@@ -1,3 +1,4 @@
+import UserNotifications
 import XCTest
 @testable import AISetlog
 
@@ -187,6 +188,111 @@ final class NotificationTests: XCTestCase {
         XCTAssertNil(SharedActivityNotificationService.route(roomCode: "ABCDEF", day: 4, challenges: [other]))
     }
 
+    func testResolveIsSandboxDistinguishesProductionAndDebugBuilds() {
+        XCTAssertFalse(
+            SharedActivityNotificationService.resolveIsSandbox(infoValue: "production", isDebugBuild: false))
+        XCTAssertTrue(
+            SharedActivityNotificationService.resolveIsSandbox(infoValue: "development", isDebugBuild: true))
+        XCTAssertFalse(
+            SharedActivityNotificationService.resolveIsSandbox(infoValue: "$(APS_ENVIRONMENT)", isDebugBuild: false))
+        XCTAssertTrue(
+            SharedActivityNotificationService.resolveIsSandbox(infoValue: nil, isDebugBuild: true))
+    }
+
+    func testDeviceRegistrarClearsCacheOnSignOutAndReregistersOnReSignIn() async {
+        let state = RegistrarProbeState()
+        let token = String(repeating: "a", count: 64)
+        state.token = token
+        state.userID = "apple:alice"
+        state.authorized = true
+
+        let registrar = SharedActivityNotificationService.DeviceRegistrar(dependencies: state.dependencies)
+        await registrar.reconcile(rooms: ["ROOM01": "Weekend"])
+        XCTAssertEqual(state.puts.count, 1)
+        XCTAssertEqual(state.puts.last?.rooms.map(\.code), ["ROOM01"])
+
+        // Identical reconcile is deduplicated while signed in
+        await registrar.reconcile(rooms: ["ROOM01": "Weekend"])
+        XCTAssertEqual(state.puts.count, 1)
+
+        // Sign out sends DELETE and clears cached lastSent
+        let session = AuthService.Session(token: "t", userId: "apple:alice", expiresAt: .distantFuture)
+        await registrar.remove(session: session)
+        XCTAssertEqual(state.deletes, [token])
+
+        // Re-signing in with the exact same rooms MUST register again
+        await registrar.reconcile(rooms: ["ROOM01": "Weekend"])
+        XCTAssertEqual(state.puts.count, 2)
+        XCTAssertEqual(state.puts.last?.rooms.map(\.code), ["ROOM01"])
+    }
+
+    func testDeviceRegistrarHandlesPermissionGrantAndTokenBeforeSignIn() async {
+        let state = RegistrarProbeState()
+        state.token = String(repeating: "b", count: 64)
+        state.userID = nil
+        state.authorized = false
+
+        let registrar = SharedActivityNotificationService.DeviceRegistrar(dependencies: state.dependencies)
+
+        // Token arrives before sign-in -> skipped
+        await registrar.reconcile(rooms: ["ROOM01": "Weekend"])
+        XCTAssertTrue(state.puts.isEmpty)
+
+        // User signs in while notification permission is still .notDetermined -> sends empty rooms
+        state.userID = "apple:alice"
+        await registrar.reconcile(rooms: ["ROOM01": "Weekend"])
+        XCTAssertEqual(state.puts.count, 1)
+        XCTAssertTrue(state.puts.last?.rooms.isEmpty == true)
+
+        // User grants permission (prompt or iOS Settings + foreground return) -> registers room
+        state.authorized = true
+        await registrar.reconcile(rooms: ["ROOM01": "Weekend"])
+        XCTAssertEqual(state.puts.count, 2)
+        XCTAssertEqual(state.puts.last?.rooms.map(\.code), ["ROOM01"])
+
+        // Switching accounts with same token and rooms re-registers for the new user
+        state.userID = "apple:bob"
+        await registrar.reconcile(rooms: ["ROOM01": "Weekend"])
+        XCTAssertEqual(state.puts.count, 3)
+    }
+
+    func testRequestAuthorizationIfNotDeterminedOnlyPromptsWhenNotDetermined() async {
+        let box = PermissionProbeBox()
+
+        let granted = await NotificationPermissionService.requestAuthorizationIfNotDetermined(
+            currentStatus: { .notDetermined },
+            request: {
+                box.prompted += 1
+                return true
+            },
+            onAlreadyAuthorized: { box.alreadyAuthorized += 1 })
+        XCTAssertTrue(granted)
+        XCTAssertEqual(box.prompted, 1)
+        XCTAssertEqual(box.alreadyAuthorized, 0)
+
+        let existing = await NotificationPermissionService.requestAuthorizationIfNotDetermined(
+            currentStatus: { .authorized },
+            request: {
+                box.prompted += 1
+                return true
+            },
+            onAlreadyAuthorized: { box.alreadyAuthorized += 1 })
+        XCTAssertTrue(existing)
+        XCTAssertEqual(box.prompted, 1)
+        XCTAssertEqual(box.alreadyAuthorized, 1)
+
+        let denied = await NotificationPermissionService.requestAuthorizationIfNotDetermined(
+            currentStatus: { .denied },
+            request: {
+                box.prompted += 1
+                return true
+            },
+            onAlreadyAuthorized: { box.alreadyAuthorized += 1 })
+        XCTAssertFalse(denied)
+        XCTAssertEqual(box.prompted, 1)
+        XCTAssertEqual(box.alreadyAuthorized, 1)
+    }
+
     private func makeChallenge(
         title: String,
         startDate: Date,
@@ -225,5 +331,38 @@ final class NotificationTests: XCTestCase {
                     day: day,
                     hour: hour,
                     minute: minute)))
+    }
+}
+
+private final class PermissionProbeBox: @unchecked Sendable {
+    var prompted = 0
+    var alreadyAuthorized = 0
+}
+
+private final class RegistrarProbeState: @unchecked Sendable {
+    var token: String?
+    var userID: String?
+    var authorized = false
+    var muted: Set<String> = []
+    var puts: [SharedActivityNotificationService.DeviceRegistration] = []
+    var deletes: [String] = []
+
+    var dependencies: SharedActivityNotificationService.DeviceRegistrar.Dependencies {
+        .init(
+            deviceToken: { [self] in token },
+            signedInUserID: { [self] in userID },
+            isAuthorized: { [self] in authorized },
+            isRoomMuted: { [self] code in muted.contains(code) },
+            buildRegistration: { token, rooms in
+                SharedActivityNotificationService.registration(
+                    token: token, rooms: rooms, showNames: true,
+                    topic: "com.cassie.AISetlog", sandbox: false)
+            },
+            putDevice: { [self] registration in
+                puts.append(registration)
+            },
+            deleteDevice: { [self] token, _ in
+                deletes.append(token)
+            })
     }
 }

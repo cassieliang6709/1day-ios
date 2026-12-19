@@ -13,13 +13,14 @@ import {
   time,
 } from './http.js';
 import { notifyRoom } from './push.js';
-import { mediaPrefix } from './media.js';
+import { mediaPrefix, publicMediaBaseURL } from './media.js';
 
 const NAME = 64;
 const TITLE = 200;
 const TEXT = 4000;
 const CAPTIONS = 32 * 1024;
 const CHUNK = 50;
+const MAX_EPOCH_MS = 8_640_000_000_000_000;
 
 const chunks = (list, size = CHUNK) => {
   const out = [];
@@ -27,6 +28,52 @@ const chunks = (list, size = CHUNK) => {
   return out;
 };
 const marks = (n, from = 1) => Array.from({ length: n }, (_, i) => `?${i + from}`).join(',');
+
+export function parseSince(request) {
+  const raw = new URL(request.url).searchParams.get('since');
+  if (raw === null || raw === '') return null;
+  if (!/^\d+$/.test(raw)) throw bad('bad_since');
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < 0 || value > MAX_EPOCH_MS) throw bad('bad_since');
+  return value;
+}
+
+export function monotonicServerTime(now, since, timestamps = []) {
+  let cursor = Math.max(now, since ?? 0);
+  for (const ts of timestamps) {
+    if (typeof ts === 'number' && Number.isFinite(ts) && ts > cursor) cursor = ts;
+  }
+  return cursor;
+}
+
+async function clearDeletion(env, code, kind, recordId) {
+  await env.DB.prepare(
+    'DELETE FROM room_deletions WHERE room_code = ?1 AND kind = ?2 AND record_id = ?3'
+  )
+    .bind(code, kind, recordId)
+    .run();
+}
+
+async function recordDeletion(env, code, kind, recordId, deletedAt) {
+  await env.DB.prepare(
+    `INSERT INTO room_deletions (room_code, kind, record_id, deleted_at)
+     VALUES (?1, ?2, ?3, ?4)
+     ON CONFLICT (room_code, kind, record_id) DO UPDATE SET deleted_at = excluded.deleted_at`
+  )
+    .bind(code, kind, recordId, deletedAt)
+    .run();
+}
+
+async function listDeletions(env, code, kinds, since) {
+  const pick = marks(kinds.length, 3);
+  const { results } = await env.DB.prepare(
+    `SELECT kind, record_id, deleted_at FROM room_deletions
+      WHERE room_code = ?1 AND deleted_at >= ?2 AND kind IN (${pick})`
+  )
+    .bind(code, since, ...kinds)
+    .all();
+  return results ?? [];
+}
 
 
 export function roomJson(r) {
@@ -174,20 +221,46 @@ async function myRooms(env, { me }) {
     env.DB.prepare('SELECT * FROM rooms WHERE owner_id = ?1').bind(me),
   ]);
   const rows = members.results ?? [];
+  const mediaBaseURL = publicMediaBaseURL(env);
   return json({
     memberCodes: rows.map((m) => m.room_code),
     owned: (owned.results ?? []).map(roomJson),
     displayName: rows.find((m) => m.display_name)?.display_name ?? null,
     avatarKey: rows.find((m) => m.avatar_key)?.avatar_key ?? null,
+    ...(mediaBaseURL ? { mediaBaseURL } : {}),
   });
 }
 
 
-async function listMembers(env, code) {
-  const { results } = await env.DB.prepare('SELECT * FROM members WHERE room_code = ?1')
-    .bind(code)
+async function queryMembers(env, code, since) {
+  if (since === null) {
+    const { results } = await env.DB.prepare('SELECT * FROM members WHERE room_code = ?1')
+      .bind(code)
+      .all();
+    return results ?? [];
+  }
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM members WHERE room_code = ?1 AND updated_at >= ?2'
+  )
+    .bind(code, since)
     .all();
-  return json({ members: (results ?? []).map(memberJson) });
+  return results ?? [];
+}
+
+async function listMembers(request, env, code) {
+  const since = parseSince(request);
+  const now = Date.now();
+  const [rows, deletions] = await Promise.all([
+    queryMembers(env, code, since),
+    since === null ? [] : listDeletions(env, code, ['member'], since),
+  ]);
+  const serverTime = monotonicServerTime(now, since, [
+    ...rows.map((m) => m.updated_at),
+    ...deletions.map((d) => d.deleted_at),
+  ]);
+  const payload = { members: rows.map(memberJson), serverTime };
+  if (since !== null) payload.deletedMemberIDs = deletions.map((d) => d.record_id);
+  return json(payload);
 }
 
 async function putMember(request, env, { me }, code) {
@@ -225,17 +298,42 @@ async function putMember(request, env, { me }, code) {
   if (avatarKey && old?.avatar_key && old.avatar_key !== avatarKey) {
     await deleteMediaIfUnused(env, [old.avatar_key]);
   }
+  await clearDeletion(env, code, 'member', me);
   return json({ ok: true });
 }
 
 
-async function listClips(env, code) {
+async function queryClips(env, code, since) {
+  if (since === null) {
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM clips WHERE room_code = ?1 ORDER BY day, recorded_at'
+    )
+      .bind(code)
+      .all();
+    return results ?? [];
+  }
   const { results } = await env.DB.prepare(
-    'SELECT * FROM clips WHERE room_code = ?1 ORDER BY day, recorded_at'
+    'SELECT * FROM clips WHERE room_code = ?1 AND updated_at >= ?2 ORDER BY day, recorded_at'
   )
-    .bind(code)
+    .bind(code, since)
     .all();
-  return json({ clips: (results ?? []).map(clipJson) });
+  return results ?? [];
+}
+
+async function listClips(request, env, code) {
+  const since = parseSince(request);
+  const now = Date.now();
+  const [rows, deletions] = await Promise.all([
+    queryClips(env, code, since),
+    since === null ? [] : listDeletions(env, code, ['clip'], since),
+  ]);
+  const serverTime = monotonicServerTime(now, since, [
+    ...rows.map((c) => c.updated_at),
+    ...deletions.map((d) => d.deleted_at),
+  ]);
+  const payload = { clips: rows.map(clipJson), serverTime };
+  if (since !== null) payload.deletedClipIDs = deletions.map((d) => d.record_id);
+  return json(payload);
 }
 
 async function putClip(request, env, ctx, { me }, id) {
@@ -272,6 +370,7 @@ async function putClip(request, env, ctx, { me }, id) {
     )
     .run();
   if (old?.video_key && old.video_key !== videoKey) await deleteMediaIfUnused(env, [old.video_key]);
+  await clearDeletion(env, code, 'clip', id);
   ctx.waitUntil(
     notifyRoom(env, { kind: 'clip', code, authorID: me, authorName, day, recordName: id })
   );
@@ -327,13 +426,15 @@ async function putReaction(request, env, ctx, { me }, id) {
   const target = str(b.targetAuthorID, 200);
   if (!emoji || id !== reactionId(code, target, me, day, emoji)) throw forbidden();
   const authorName = str(b.authorName, NAME);
+  const now = Date.now();
   const result = await env.DB.prepare(
-    `INSERT INTO reactions (id, room_code, day, emoji, author_id, author_name, target_author_id, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    `INSERT INTO reactions (id, room_code, day, emoji, author_id, author_name, target_author_id, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)
      ON CONFLICT (id) DO NOTHING`
   )
-    .bind(id, code, day, emoji, me, authorName, target, Date.now())
+    .bind(id, code, day, emoji, me, authorName, target, now)
     .run();
+  await clearDeletion(env, code, 'reaction', id);
   if (result.meta?.changes) {
     ctx.waitUntil(notifyRoom(env, { kind: 'reaction', code, authorID: me, authorName, day, recordName: id }));
   }
@@ -341,28 +442,119 @@ async function putReaction(request, env, ctx, { me }, id) {
 }
 
 async function deleteOwn(env, table, id, me) {
-  const row = await env.DB.prepare(`SELECT author_id FROM ${table} WHERE id = ?1`).bind(id).first();
+  const row = await env.DB.prepare(`SELECT author_id, room_code FROM ${table} WHERE id = ?1`).bind(id).first();
   if (!row) return json({ ok: true });
   if (row.author_id !== me) throw forbidden();
+  const kind = table === 'reactions' ? 'reaction' : 'comment';
   await env.DB.prepare(`DELETE FROM ${table} WHERE id = ?1`).bind(id).run();
+  await recordDeletion(env, row.room_code, kind, id, Date.now());
   return json({ ok: true });
 }
 
-async function listComments(env, code) {
+async function queryReactions(env, code, since) {
+  if (since === null) {
+    const { results } = await env.DB.prepare('SELECT * FROM reactions WHERE room_code = ?1')
+      .bind(code)
+      .all();
+    return results ?? [];
+  }
   const { results } = await env.DB.prepare(
-    'SELECT * FROM comments WHERE room_code = ?1 ORDER BY created_at'
+    'SELECT * FROM reactions WHERE room_code = ?1 AND COALESCE(updated_at, created_at) >= ?2'
   )
-    .bind(code)
+    .bind(code, since)
     .all();
-  return (results ?? []).map(commentJson);
+  return results ?? [];
 }
 
-async function interactions(env, code) {
-  const [reactions, comments] = await Promise.all([
-    env.DB.prepare('SELECT * FROM reactions WHERE room_code = ?1').bind(code).all(),
-    listComments(env, code),
+async function queryComments(env, code, since) {
+  if (since === null) {
+    const { results } = await env.DB.prepare(
+      'SELECT * FROM comments WHERE room_code = ?1 ORDER BY created_at'
+    )
+      .bind(code)
+      .all();
+    return results ?? [];
+  }
+  const { results } = await env.DB.prepare(
+    'SELECT * FROM comments WHERE room_code = ?1 AND COALESCE(updated_at, created_at) >= ?2 ORDER BY created_at'
+  )
+    .bind(code, since)
+    .all();
+  return results ?? [];
+}
+
+async function listCommentsEndpoint(request, env, code) {
+  const since = parseSince(request);
+  const now = Date.now();
+  const [rows, deletions] = await Promise.all([
+    queryComments(env, code, since),
+    since === null ? [] : listDeletions(env, code, ['comment'], since),
   ]);
-  return json({ reactions: (reactions.results ?? []).map(reactionJson), comments });
+  const serverTime = monotonicServerTime(now, since, [
+    ...rows.map((c) => c.updated_at ?? c.created_at),
+    ...deletions.map((d) => d.deleted_at),
+  ]);
+  const payload = { comments: rows.map(commentJson), serverTime };
+  if (since !== null) payload.deletedCommentIDs = deletions.map((d) => d.record_id);
+  return json(payload);
+}
+
+async function interactions(request, env, code) {
+  const since = parseSince(request);
+  const now = Date.now();
+  const [reactions, comments, deletions] = await Promise.all([
+    queryReactions(env, code, since),
+    queryComments(env, code, since),
+    since === null ? [] : listDeletions(env, code, ['reaction', 'comment'], since),
+  ]);
+  const serverTime = monotonicServerTime(now, since, [
+    ...reactions.map((r) => r.updated_at ?? r.created_at),
+    ...comments.map((c) => c.updated_at ?? c.created_at),
+    ...deletions.map((d) => d.deleted_at),
+  ]);
+  const payload = {
+    reactions: reactions.map(reactionJson),
+    comments: comments.map(commentJson),
+    serverTime,
+  };
+  if (since !== null) {
+    payload.deletedReactionIDs = deletions.filter((d) => d.kind === 'reaction').map((d) => d.record_id);
+    payload.deletedCommentIDs = deletions.filter((d) => d.kind === 'comment').map((d) => d.record_id);
+  }
+  return json(payload);
+}
+
+async function syncRoom(request, env, code) {
+  const since = parseSince(request);
+  const now = Date.now();
+  const [members, clips, reactions, comments, deletions] = await Promise.all([
+    queryMembers(env, code, since),
+    queryClips(env, code, since),
+    queryReactions(env, code, since),
+    queryComments(env, code, since),
+    since === null ? [] : listDeletions(env, code, ['member', 'clip', 'reaction', 'comment'], since),
+  ]);
+  const serverTime = monotonicServerTime(now, since, [
+    ...members.map((m) => m.updated_at),
+    ...clips.map((c) => c.updated_at),
+    ...reactions.map((r) => r.updated_at ?? r.created_at),
+    ...comments.map((c) => c.updated_at ?? c.created_at),
+    ...deletions.map((d) => d.deleted_at),
+  ]);
+  const payload = {
+    members: members.map(memberJson),
+    clips: clips.map(clipJson),
+    reactions: reactions.map(reactionJson),
+    comments: comments.map(commentJson),
+    serverTime,
+  };
+  if (since !== null) {
+    payload.deletedMemberIDs = deletions.filter((d) => d.kind === 'member').map((d) => d.record_id);
+    payload.deletedClipIDs = deletions.filter((d) => d.kind === 'clip').map((d) => d.record_id);
+    payload.deletedReactionIDs = deletions.filter((d) => d.kind === 'reaction').map((d) => d.record_id);
+    payload.deletedCommentIDs = deletions.filter((d) => d.kind === 'comment').map((d) => d.record_id);
+  }
+  return json(payload);
 }
 
 async function putComment(request, env, ctx, { me }, id) {
@@ -374,10 +566,11 @@ async function putComment(request, env, ctx, { me }, id) {
   const day = int(b.day, { optional: true, min: 0, max: 100_000 });
   const existing = await env.DB.prepare('SELECT author_id FROM comments WHERE id = ?1').bind(id).first();
   if (existing && existing.author_id !== me) throw forbidden();
+  const now = Date.now();
   await env.DB.prepare(
-    `INSERT INTO comments (id, room_code, day, text, author_id, author_name, target_author_id, created_at)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
-     ON CONFLICT (id) DO UPDATE SET text = excluded.text, author_name = excluded.author_name`
+    `INSERT INTO comments (id, room_code, day, text, author_id, author_name, target_author_id, created_at, updated_at)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+     ON CONFLICT (id) DO UPDATE SET text = excluded.text, author_name = excluded.author_name, updated_at = excluded.updated_at`
   )
     .bind(
       id,
@@ -387,9 +580,11 @@ async function putComment(request, env, ctx, { me }, id) {
       me,
       authorName,
       str(b.targetAuthorID, 200, { optional: true }),
-      time(b.createdAt, { optional: true }) ?? Date.now()
+      time(b.createdAt, { optional: true }) ?? now,
+      now
     )
     .run();
+  await clearDeletion(env, code, 'comment', id);
   if (!existing) {
     ctx.waitUntil(
       notifyRoom(env, { kind: 'comment', code, authorID: me, authorName, day, text, recordName: id })
@@ -472,16 +667,40 @@ async function deleteRecords(request, env, { me }) {
   if (!Array.isArray(b.names) || b.names.length > 2000) throw bad();
   const names = [...new Set(b.names.map(recordName))];
   const media = [];
+  const deletedAt = Date.now();
+  const tombstones = [];
   for (const part of chunks(names, 40)) {
     const pick = marks(part.length, 2);
-    const keys = await env.DB.batch([
-      env.DB.prepare(`SELECT video_key AS k FROM clips WHERE author_id = ?1 AND id IN (${pick})`).bind(me, ...part),
-      env.DB.prepare(`SELECT avatar_key AS k FROM members WHERE user_id = ?1 AND id IN (${pick}) AND avatar_key IS NOT NULL`).bind(me, ...part),
+    const meta = await env.DB.batch([
+      env.DB.prepare(`SELECT id, room_code, video_key AS k FROM clips WHERE author_id = ?1 AND id IN (${pick})`).bind(me, ...part),
+      env.DB.prepare(`SELECT id, room_code, user_id, avatar_key AS k FROM members WHERE user_id = ?1 AND id IN (${pick})`).bind(me, ...part),
+      env.DB.prepare(`SELECT id, room_code FROM reactions WHERE author_id = ?1 AND id IN (${pick})`).bind(me, ...part),
+      env.DB.prepare(`SELECT id, room_code FROM comments WHERE author_id = ?1 AND id IN (${pick})`).bind(me, ...part),
     ]);
-    for (const r of keys) for (const row of r.results ?? []) media.push(row.k);
+    for (const row of meta[0].results ?? []) {
+      if (row.k) media.push(row.k);
+      tombstones.push([row.room_code, 'clip', row.id]);
+    }
+    for (const row of meta[1].results ?? []) {
+      if (row.k) media.push(row.k);
+      tombstones.push([row.room_code, 'member', row.user_id]);
+    }
+    for (const row of meta[2].results ?? []) tombstones.push([row.room_code, 'reaction', row.id]);
+    for (const row of meta[3].results ?? []) tombstones.push([row.room_code, 'comment', row.id]);
     await env.DB.batch(
       OWNED.map(([table, owner]) =>
         env.DB.prepare(`DELETE FROM ${table} WHERE ${owner} = ?1 AND id IN (${pick})`).bind(me, ...part)
+      )
+    );
+  }
+  for (const part of chunks(tombstones, 40)) {
+    await env.DB.batch(
+      part.map(([code, kind, recordId]) =>
+        env.DB.prepare(
+          `INSERT INTO room_deletions (room_code, kind, record_id, deleted_at)
+           VALUES (?1, ?2, ?3, ?4)
+           ON CONFLICT (room_code, kind, record_id) DO UPDATE SET deleted_at = excluded.deleted_at`
+        ).bind(code, kind, recordId, deletedAt)
       )
     );
   }
@@ -528,11 +747,12 @@ export async function roomRoutes(request, env, ctx, who, segments) {
       if (method === 'PATCH') return patchRoom(request, env, who, code);
       return null;
     }
-    if (b === 'members' && !c && method === 'GET') return listMembers(env, code);
+    if (b === 'members' && !c && method === 'GET') return listMembers(request, env, code);
     if (b === 'members' && c === 'me' && method === 'PUT') return putMember(request, env, who, code);
-    if (b === 'clips' && !c && method === 'GET') return listClips(env, code);
-    if (b === 'interactions' && !c && method === 'GET') return interactions(env, code);
-    if (b === 'comments' && !c && method === 'GET') return json({ comments: await listComments(env, code) });
+    if (b === 'clips' && !c && method === 'GET') return listClips(request, env, code);
+    if (b === 'interactions' && !c && method === 'GET') return interactions(request, env, code);
+    if (b === 'comments' && !c && method === 'GET') return listCommentsEndpoint(request, env, code);
+    if (b === 'sync' && !c && method === 'GET') return syncRoom(request, env, code);
     if (b === 'comments' && c === 'missing' && method === 'POST') return missingComments(request, env, code);
     if (b === 'mine' && !c && method === 'GET') return myRecordNames(env, who, code);
     return null;

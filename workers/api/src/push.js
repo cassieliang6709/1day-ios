@@ -27,13 +27,21 @@ function readAlerts(value) {
 
 async function putDevice(request, env, { me }) {
   const b = await readJson(request);
-  const token = str(b.token, 200);
-  if (!/^[0-9a-f]{32,200}$/i.test(token)) throw bad('bad_token');
+  const token = str(b.token, 200).toLowerCase();
+  if (!/^[0-9a-f]{32,200}$/.test(token)) {
+    console.warn('push putDevice rejected: bad_token');
+    throw bad('bad_token');
+  }
   const topic = str(b.topic, 200);
-  if (!list(env.APPLE_AUDIENCES).includes(topic)) throw bad('bad_topic');
+  const audiences = list(env.APPLE_AUDIENCES);
+  if (!audiences.includes(topic)) {
+    console.warn('push putDevice rejected: bad_topic', topic);
+    throw bad('bad_topic');
+  }
   if (!Array.isArray(b.rooms) || b.rooms.length > 300) throw bad();
   const rooms = b.rooms.map((r) => ({ code: roomCode(r?.code), title: str(r?.title, 200) }));
   const alerts = readAlerts(b.alerts);
+  const sandbox = b.sandbox ? 1 : 0;
 
   const statements = [
     env.DB.prepare('DELETE FROM device_rooms WHERE token = ?1').bind(token),
@@ -43,7 +51,7 @@ async function putDevice(request, env, { me }) {
     statements.push(
       env.DB.prepare(
         'INSERT INTO devices (token, user_id, topic, sandbox, alerts, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)'
-      ).bind(token, me, topic, b.sandbox ? 1 : 0, JSON.stringify(alerts), Date.now()),
+      ).bind(token, me, topic, sandbox, JSON.stringify(alerts), Date.now()),
       ...rooms.map((r) =>
         env.DB.prepare('INSERT OR REPLACE INTO device_rooms (token, room_code, title) VALUES (?1, ?2, ?3)').bind(
           token,
@@ -54,15 +62,18 @@ async function putDevice(request, env, { me }) {
     );
   }
   await env.DB.batch(statements);
+  console.log(JSON.stringify({ msg: 'push_register', topic, sandbox, rooms: rooms.length }));
   return json({ ok: true, rooms: rooms.length });
 }
 
-async function deleteDevice(request, env) {
+async function deleteDevice(request, env, { me }) {
   const b = await readJson(request);
-  const token = str(b.token, 200);
+  const token = str(b.token, 200).toLowerCase();
+  const existing = await env.DB.prepare('SELECT user_id FROM devices WHERE token = ?1').bind(token).first();
+  if (!existing || existing.user_id !== me) return json({ ok: true });
   await env.DB.batch([
     env.DB.prepare('DELETE FROM device_rooms WHERE token = ?1').bind(token),
-    env.DB.prepare('DELETE FROM devices WHERE token = ?1').bind(token),
+    env.DB.prepare('DELETE FROM devices WHERE token = ?1 AND user_id = ?2').bind(token, me),
   ]);
   return json({ ok: true });
 }
@@ -70,7 +81,7 @@ async function deleteDevice(request, env) {
 export async function pushRoutes(request, env, who, segments) {
   if (segments[0] !== 'push' || segments[1] !== 'device' || segments.length !== 2) return null;
   if (request.method === 'PUT') return putDevice(request, env, who);
-  if (request.method === 'DELETE') return deleteDevice(request, env);
+  if (request.method === 'DELETE') return deleteDevice(request, env, who);
   return null;
 }
 
@@ -145,9 +156,16 @@ async function providerToken(env, now = Math.floor(Date.now() / 1000)) {
   return cachedJwt.token;
 }
 
+export function apnsHost(device) {
+  return device.sandbox ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
+}
+
 async function sendToAPNs(env, device, payload, event) {
-  if (!env.APNS_PRIVATE_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) return { status: 0, reason: '' };
-  const host = device.sandbox ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
+  if (!env.APNS_PRIVATE_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID) {
+    console.warn('apns skipped: missing APNS credentials');
+    return { status: 0, reason: '' };
+  }
+  const host = apnsHost(device);
   const headers = {
     authorization: `bearer ${await providerToken(env)}`,
     'apns-topic': device.topic,
@@ -163,7 +181,7 @@ async function sendToAPNs(env, device, payload, event) {
   let reason = '';
   if (!response.ok) {
     reason = await response.text().catch(() => '');
-    console.warn('apns', response.status, reason.slice(0, 120));
+    console.warn('apns', host, device.topic, response.status, reason.slice(0, 120));
   }
   return { status: response.status, reason };
 }

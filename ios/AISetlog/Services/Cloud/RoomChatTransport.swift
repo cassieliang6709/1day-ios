@@ -1,11 +1,29 @@
 import Foundation
 
+struct RoomChatPage: Equatable, Sendable {
+    var messages: [RoomChatMessage]
+    var deletedIDs: Set<UUID> = []
+    var serverTime: Int64? = nil
+    var isIncremental: Bool = false
+}
+
 @MainActor
 protocol RoomChatTransport {
     func fetch(roomCode: String) async throws -> [RoomChatMessage]
+    func fetchPage(roomCode: String, since: Int64?) async throws -> RoomChatPage
     func send(_ message: RoomChatMessage) async throws
     func delete(_ message: RoomChatMessage, accountID: String) async throws
     func confirmedMissing(_ ids: Set<UUID>, roomCode: String) async throws -> Set<UUID>
+}
+
+extension RoomChatTransport {
+    func fetchPage(roomCode: String, since: Int64?) async throws -> RoomChatPage {
+        RoomChatPage(
+            messages: try await fetch(roomCode: roomCode),
+            deletedIDs: [],
+            serverTime: nil,
+            isIncremental: false)
+    }
 }
 
 struct CloudRoomChatTransport: RoomChatTransport {
@@ -13,9 +31,23 @@ struct CloudRoomChatTransport: RoomChatTransport {
     var api: OneDayAPI = .shared
 
     func fetch(roomCode: String) async throws -> [RoomChatMessage] {
-        struct Body: Decodable { let comments: [Lossy<RoomAPIClient.CommentBody>] }
-        let body = try await api.get(Body.self, ["rooms", roomCode, "comments"])
-        return Self.decodeMatches(body.comments.map(\.value), roomCode: roomCode)
+        try await fetchPage(roomCode: roomCode, since: nil).messages
+    }
+
+    func fetchPage(roomCode: String, since: Int64?) async throws -> RoomChatPage {
+        struct Body: Decodable {
+            let comments: [Lossy<RoomAPIClient.CommentBody>]
+            let deletedCommentIDs: [String]?
+            let serverTime: Int64?
+        }
+        let query = since.map { [URLQueryItem(name: "since", value: String($0))] } ?? []
+        let body = try await api.get(Body.self, ["rooms", roomCode, "comments"], query: query)
+        let deleted = Set((body.deletedCommentIDs ?? []).compactMap(UUID.init(uuidString:)))
+        return RoomChatPage(
+            messages: Self.decodeMatches(body.comments.map(\.value), roomCode: roomCode),
+            deletedIDs: deleted,
+            serverTime: body.serverTime,
+            isIncremental: since != nil)
     }
 
     static func decodeMatches(_ rows: [RoomAPIClient.CommentBody?], roomCode: String) -> [RoomChatMessage] {

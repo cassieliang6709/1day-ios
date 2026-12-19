@@ -7,3 +7,10 @@ routes = [{ pattern = "oneday-api.liangyue.site", custom_domain = true }]
 
 [vars]
 DEEPSEEK_MODEL = "deepseek-v4-flash"
+# Set ALLOW_ANONYMOUS = "true" only if temporarily permitting signed-out/1.6 clients under strict IP+device limits.
+# Required secrets (configure via `wrangler secret put`): DEEPSEEK_API_KEY, SESSION_SECRET (must match oneday-api).
+
+[[d1_databases]]
+binding = "DB"
+database_name = "oneday"
+database_id = "876a4f54-004c-4278-83f1-6a6f31f18600"

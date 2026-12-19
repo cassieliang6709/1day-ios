@@ -1,8 +1,19 @@
 import { bad, HttpError, json, notFound } from './http.js';
 
 export const MAX_MEDIA_BYTES = 80 * 1024 * 1024;
+export const MEDIA_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 const ALLOWED_TYPES = new Set(['video/mp4', 'video/quicktime', 'image/png', 'image/jpeg']);
+
+export function publicMediaBaseURL(env) {
+  const raw = String(env?.MEDIA_PUBLIC_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  return raw || null;
+}
+
+export function publicMediaURL(env, key) {
+  const base = publicMediaBaseURL(env);
+  return base ? `${base}/${key}` : null;
+}
 
 export function mediaPrefix(me) {
   return `u/${hexPrefix(me)}/`;
@@ -27,8 +38,14 @@ async function upload(request, env, { me }) {
   if (length > MAX_MEDIA_BYTES) throw new HttpError(413, 'too_large');
   const extension = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'image/png': 'png', 'image/jpeg': 'jpg' }[type];
   const key = `${mediaPrefix(me)}${crypto.randomUUID()}.${extension}`;
-  await env.MEDIA.put(key, request.body, { httpMetadata: { contentType: type } });
-  return json({ key }, 201);
+  await env.MEDIA.put(key, request.body, {
+    httpMetadata: {
+      contentType: type,
+      cacheControl: MEDIA_CACHE_CONTROL,
+    },
+  });
+  const url = publicMediaURL(env, key);
+  return json(url ? { key, url } : { key }, 201);
 }
 
 async function download(env, key) {
@@ -49,6 +66,9 @@ async function download(env, key) {
 export async function mediaRoutes(request, env, who, segments) {
   if (segments[0] !== 'media') return null;
   if (segments.length === 1 && request.method === 'POST') return upload(request, env, who);
+  if (segments.length === 2 && segments[1] === 'config' && request.method === 'GET') {
+    return json({ mediaBaseURL: publicMediaBaseURL(env) });
+  }
   if (segments.length > 1 && request.method === 'GET') {
     return download(env, segments.slice(1).map(decodeURIComponent).join('/'));
   }

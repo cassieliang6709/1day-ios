@@ -41,6 +41,16 @@ struct RoomSyncTransport {
     var findMyRooms: @MainActor (String) async throws -> RoomAPIClient.MyRooms = { _ in
         throw CancellationError()
     }
+    var fetchClipsIncremental:
+        (
+            @MainActor (
+                String, Int64?, [RoomAPIClient.RemoteClip], URL,
+                @escaping @MainActor @Sendable ([RoomAPIClient.RemoteClip]) -> Void
+            ) async throws -> RoomAPIClient.ClipsPage
+        )? = nil
+    var fetchMembersIncremental: (@MainActor (String, Int64?, URL) async throws -> RoomAPIClient.MembersPage)? = nil
+    var fetchInteractionsIncremental: (@MainActor (String, Int64?) async throws -> RoomAPIClient.InteractionsPage)? =
+        nil
 
     static var live: RoomSyncTransport {
         RoomSyncTransport(
@@ -75,7 +85,17 @@ struct RoomSyncTransport {
             myRecordNames: { try await RoomAPIClient.myRecordNames(inRoom: $0, authorID: $1) },
             deleteRecords: { try await RoomAPIClient.deleteRecordsConfirmingEachOne($0) },
             fetchMembers: { try await RoomAPIClient.fetchMembers(code: $0, into: $1) },
-            findMyRooms: { try await RoomAPIClient.myRooms(userID: $0) })
+            findMyRooms: { try await RoomAPIClient.myRooms(userID: $0) },
+            fetchClipsIncremental: {
+                try await RoomAPIClient.fetchClipsPage(
+                    code: $0, since: $1, existing: $2, into: $3, onProgress: $4)
+            },
+            fetchMembersIncremental: {
+                try await RoomAPIClient.fetchMembersPage(code: $0, since: $1, into: $2)
+            },
+            fetchInteractionsIncremental: {
+                try await RoomAPIClient.fetchInteractionsPage(code: $0, since: $1)
+            })
     }
 }
 

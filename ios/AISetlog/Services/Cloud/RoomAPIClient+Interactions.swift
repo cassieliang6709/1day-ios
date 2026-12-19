@@ -1,7 +1,7 @@
 import Foundation
 
 extension RoomAPIClient {
-    struct RemoteReaction: Codable {
+    struct RemoteReaction: Codable, Equatable, Sendable {
         let day: Int
         let emoji: String
         let authorID: String
@@ -10,7 +10,7 @@ extension RoomAPIClient {
         let createdAt: Date
     }
 
-    struct RemoteComment: Codable {
+    struct RemoteComment: Codable, Equatable, Sendable {
         let id: String
         let day: Int
         let text: String
@@ -18,6 +18,15 @@ extension RoomAPIClient {
         let authorName: String
         let targetAuthorID: String
         let createdAt: Date
+    }
+
+    struct InteractionsPage: Equatable, Sendable {
+        let reactions: [RemoteReaction]
+        let comments: [RemoteComment]
+        var deletedReactionIDs: [String] = []
+        var deletedCommentIDs: [String] = []
+        var serverTime: Int64? = nil
+        var isIncremental: Bool = false
     }
 
     static func reactionRecordName(code: String, targetAuthorID: String, authorID: String, day: Int, emoji: String)
@@ -103,26 +112,38 @@ extension RoomAPIClient {
 
     static func fetchInteractions(code: String) async throws -> (reactions: [RemoteReaction], comments: [RemoteComment])
     {
+        let page = try await fetchInteractionsPage(code: code, since: nil)
+        return (page.reactions, page.comments)
+    }
+
+    static func fetchInteractionsPage(code: String, since: Int64?) async throws -> InteractionsPage {
         struct Body: Decodable {
             let reactions: [ReactionBody]
             let comments: [CommentBody]
+            let deletedReactionIDs: [String]?
+            let deletedCommentIDs: [String]?
+            let serverTime: Int64?
         }
+        let query = since.map { [URLQueryItem(name: "since", value: String($0))] } ?? []
         let body = try await mapped(.networkUnavailable) {
-            try await api.get(Body.self, ["rooms", code, "interactions"])
+            try await api.get(Body.self, ["rooms", code, "interactions"], query: query)
         }
-        return (
-            body.reactions.map {
+        return InteractionsPage(
+            reactions: body.reactions.map {
                 RemoteReaction(
                     day: $0.day, emoji: $0.emoji, authorID: $0.authorID,
                     authorName: $0.authorName, targetAuthorID: $0.targetAuthorID,
                     createdAt: Date(apiMillis: $0.createdAt))
             },
-            body.comments.map {
+            comments: body.comments.map {
                 RemoteComment(
                     id: $0.id, day: $0.day ?? 0, text: $0.text, authorID: $0.authorID,
                     authorName: $0.authorName, targetAuthorID: $0.targetAuthorID ?? "",
                     createdAt: Date(apiMillis: $0.createdAt))
-            }
-        )
+            },
+            deletedReactionIDs: body.deletedReactionIDs ?? [],
+            deletedCommentIDs: body.deletedCommentIDs ?? [],
+            serverTime: body.serverTime,
+            isIncremental: since != nil)
     }
 }

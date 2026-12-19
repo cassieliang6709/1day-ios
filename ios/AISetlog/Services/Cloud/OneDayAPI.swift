@@ -13,12 +13,17 @@ struct OneDayAPI {
     // 生产代码只读；只有测试在用例开始前替换它，再在结束时换回去。
     nonisolated(unsafe) static var shared = OneDayAPI()
 
+    // 字面量地址，格式固定，解析不会失败。
+    // swift-format-ignore: NeverForceUnwrap
+    static let defaultMediaBaseURL = URL(string: "https://media.liangyue.site")!
+
     var baseURL: URL = AuthService.defaultBaseURL
     var session: URLSession = .shared
     var keychain: SessionKeychain = .standard
     var fixedSession: AuthService.Session? = nil
     var timeout: TimeInterval = 30
     var uploadTimeout: TimeInterval = 120
+    var mediaBaseURL: URL? = OneDayAPI.defaultMediaBaseURL
 
     static let refreshWindow: TimeInterval = 14 * 24 * 60 * 60
 
@@ -83,7 +88,25 @@ struct OneDayAPI {
         return try decode(Key.self, from: data).key
     }
 
+    func directMediaURL(for key: String) -> URL? {
+        guard let mediaBaseURL else { return nil }
+        let segments = key.split(separator: "/").map(String.init)
+        guard !segments.isEmpty else { return nil }
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "/?#")
+        let path =
+            segments
+            .map { $0.addingPercentEncoding(withAllowedCharacters: allowed) ?? $0 }
+            .joined(separator: "/")
+        return URL(string: mediaBaseURL.absoluteString.trimmingSuffix("/") + "/" + path)
+    }
+
     func download(key: String, to destination: URL) async throws {
+        if let directURL = directMediaURL(for: key),
+            try await tryDirectDownload(from: directURL, to: destination)
+        {
+            return
+        }
         var request = URLRequest(
             url: url(["media"] + key.split(separator: "/").map(String.init)),
             timeoutInterval: uploadTimeout)
@@ -94,6 +117,8 @@ struct OneDayAPI {
         do {
             (temp, response) = try await session.download(for: request)
         } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch {
             Self.logFailure(request, started: started, error: error)
@@ -106,6 +131,34 @@ struct OneDayAPI {
         try FileManager.default.createDirectory(
             at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try RoomClipCache.install(temp, to: destination, consumingSource: true)
+    }
+
+    private func tryDirectDownload(from directURL: URL, to destination: URL) async throws -> Bool {
+        // Public R2 custom domain serves immutable media directly; never attach Authorization here.
+        var request = URLRequest(url: directURL, timeoutInterval: uploadTimeout)
+        request.httpMethod = "GET"
+        let started = Date()
+        let (temp, response): (URL, URLResponse)
+        do {
+            (temp, response) = try await session.download(for: request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            Self.logFailure(request, started: started, error: error)
+            return false
+        }
+        Self.logResponse(request, response, started: started, bytes: nil)
+        defer { try? FileManager.default.removeItem(at: temp) }
+        guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status) else {
+            return false
+        }
+        try Task.checkCancellation()
+        try FileManager.default.createDirectory(
+            at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try RoomClipCache.install(temp, to: destination, consumingSource: true)
+        return true
     }
 
     private func perform(_ request: URLRequest, uploading file: URL? = nil) async throws -> Data {
@@ -188,6 +241,12 @@ struct OneDayAPI {
         guard let saved = keychain.load(), saved.expiresAt > .now else { throw Failure.notSignedIn }
         guard saved.expiresAt.timeIntervalSinceNow < Self.refreshWindow else { return saved.token }
         return await SessionRefresher.shared.refresh(saved, api: self)?.token ?? saved.token
+    }
+
+    func refreshToken() async -> String? {
+        if let fixedSession { return fixedSession.token }
+        guard let saved = keychain.load() else { return nil }
+        return await SessionRefresher.shared.refresh(saved, api: self)?.token
     }
 
     fileprivate func requestRefresh(_ saved: AuthService.Session) async -> AuthService.Session? {

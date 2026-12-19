@@ -149,9 +149,33 @@ enum NotificationPermissionService {
                 await MainActor.run {
                     UIApplication.shared.registerForRemoteNotifications()
                 }
+                SharedActivityNotificationService.reconcileSavedRooms()
             }
             return granted
         } catch {
+            return false
+        }
+    }
+
+    @discardableResult
+    static func requestAuthorizationIfNotDetermined(
+        currentStatus: @Sendable () async -> UNAuthorizationStatus = {
+            await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        },
+        request: @Sendable () async -> Bool = { await requestAuthorization() },
+        onAlreadyAuthorized: @Sendable () -> Void = {
+            registerForRemoteNotificationsIfNeeded()
+            SharedActivityNotificationService.reconcileSavedRooms()
+        }
+    ) async -> Bool {
+        let status = await currentStatus()
+        switch status {
+        case .notDetermined:
+            return await request()
+        case .authorized, .provisional, .ephemeral:
+            onAlreadyAuthorized()
+            return true
+        default:
             return false
         }
     }

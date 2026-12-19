@@ -1,12 +1,15 @@
 import Foundation
 
 extension ChallengeStore {
-    func syncRoom(_ id: UUID) async {
-        guard let challenge = challenge(id), let code = challenge.roomCode else { return }
+    @discardableResult
+    func syncRoom(_ id: UUID, full: Bool = false) async -> Bool {
+        guard let challenge = challenge(id), let code = challenge.roomCode else { return false }
         guard !effects.allowsCloudRoomManagement || account?.isSignedIn == true else {
             Log.sync.notice("syncRoom \(code, privacy: .public) skipped: not signed in")
-            return
+            return false
         }
+        if full { roomSync.resetCursors(for: code) }
+        roomSync.lastSyncChanged[code] = false
         let started = Date()
         Log.sync.info("syncRoom \(code, privacy: .public) start")
         defer {
@@ -24,27 +27,28 @@ extension ChallengeStore {
         async let members: Void = roomSync.syncMembers(code: code)
         let clips = await roomSync.syncClips(code: code)
         await members
-        guard isCurrent() else { return }
+        guard isCurrent() else { return false }
         if let remote = clips {
-            guard isCurrent() else { return }
+            guard isCurrent() else { return false }
             adoptMyTakes(remote, code: code, into: id)
             if await uploadMissingClips(in: challenge, code: code, remote: remote) {
-                guard isCurrent() else { return }
+                guard isCurrent() else { return false }
                 _ = await roomSync.syncClips(code: code)
             }
-            guard isCurrent() else { return }
+            guard isCurrent() else { return false }
             await pushStaleCaptions(in: id, code: code, remote: remote)
         }
-        guard isCurrent() else { return }
+        guard isCurrent() else { return false }
         if let interactions = await roomSync.fetchInteractions(code: code) {
-            guard isCurrent() else { return }
+            guard isCurrent() else { return false }
             let kept = keepingMyRecentInteractions(interactions, code: code)
             roomSync.remoteReactions[code] = kept.reactions
             roomSync.remoteComments[code] = kept.comments
             mergeInteractions(interactions, into: id)
         }
-        guard isCurrent() else { return }
+        guard isCurrent() else { return false }
         await syncRoomTitle(id, code: code)
+        return roomSync.lastSyncChanged[code] ?? false
     }
 
     func isCurrentAccount(_ userID: String?, revision: UInt64) -> Bool {

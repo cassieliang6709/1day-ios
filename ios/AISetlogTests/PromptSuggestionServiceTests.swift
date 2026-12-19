@@ -18,11 +18,18 @@ final class PromptSuggestionServiceTests: XCTestCase {
         try await super.tearDown()
     }
 
-    private func service() -> RemotePromptSuggestionService {
+    private func service(
+        token: String? = "initial-jwt",
+        refreshedToken: String? = nil
+    ) -> RemotePromptSuggestionService {
         RemotePromptSuggestionService(
             session: session,
+            // 测试用固定字面量地址，解析不会失败。
+            // swift-format-ignore: NeverForceUnwrap
             endpoint: URL(string: "https://example.test/api/suggest-prompts")!,
-            deviceID: "test-device")
+            deviceID: "test-device",
+            sessionToken: { token },
+            refreshSessionToken: { refreshedToken })
     }
 
     func testAWellFormedResponseParsesIntoPrompts() throws {
@@ -189,6 +196,41 @@ final class PromptSuggestionServiceTests: XCTestCase {
         defaults.removePersistentDomain(forName: "install-id-tests")
     }
 
+    func testBearerTokenIsAttachedWhenSignedInAndOmittedWhenSignedOut() async throws {
+        StubURLProtocol.respond(status: 200, body: #"{"prompts":["出门前","第一个箱子"]}"#)
+
+        _ = try await service(token: "abc-token").suggest(
+            intent: "今天要搬家", count: 5, language: .chinese)
+        XCTAssertEqual(StubURLProtocol.seenAuthorizations, ["Bearer abc-token"])
+
+        StubURLProtocol.respond(status: 200, body: #"{"prompts":["出门前","第一个箱子"]}"#)
+        _ = try await service(token: nil).suggest(
+            intent: "今天要搬家", count: 5, language: .chinese)
+        XCTAssertEqual(StubURLProtocol.seenAuthorizations, [nil])
+    }
+
+    func test401RefreshesSessionTokenOnceAndSucceeds() async throws {
+        StubURLProtocol.respond(status: 200, body: #"{"prompts":["出门前","第一个箱子"]}"#)
+        StubURLProtocol.statusSequence = [401, 200]
+
+        let prompts = try await service(token: "stale-jwt", refreshedToken: "fresh-jwt").suggest(
+            intent: "今天要搬家", count: 5, language: .chinese)
+
+        XCTAssertEqual(prompts, ["出门前", "第一个箱子"])
+        XCTAssertEqual(StubURLProtocol.seenAuthorizations, ["Bearer stale-jwt", "Bearer fresh-jwt"])
+        XCTAssertEqual(StubURLProtocol.requestCount, 2)
+    }
+
+    func test401WhenSignedOutThrowsUnauthorizedWithoutRetrying() async {
+        StubURLProtocol.respond(status: 401, body: #"{"error":"unauthorized"}"#)
+
+        await assertThrows(.unauthorized) {
+            try await self.service(token: nil, refreshedToken: nil).suggest(
+                intent: "今天要搬家", count: 5, language: .chinese)
+        }
+        XCTAssertEqual(StubURLProtocol.requestCount, 1)
+    }
+
     private func assertThrows(
         _ expected: PromptSuggestionError,
         file: StaticString = #filePath,
@@ -212,6 +254,8 @@ private final class StubURLProtocol: URLProtocol {
     nonisolated(unsafe) static var lastMethod: String?
     nonisolated(unsafe) static var requestCount = 0
     nonisolated(unsafe) static var failuresBeforeSuccess = 0
+    nonisolated(unsafe) static var statusSequence: [Int] = []
+    nonisolated(unsafe) static var seenAuthorizations: [String?] = []
 
     static func respond(status: Int, body: String) {
         reset()
@@ -232,6 +276,8 @@ private final class StubURLProtocol: URLProtocol {
         lastMethod = nil
         requestCount = 0
         failuresBeforeSuccess = 0
+        statusSequence = []
+        seenAuthorizations = []
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -240,6 +286,7 @@ private final class StubURLProtocol: URLProtocol {
     override func startLoading() {
         Self.lastBody = request.httpBody ?? request.httpBodyStream.map(Self.drain)
         Self.lastMethod = request.httpMethod
+        Self.seenAuthorizations.append(request.value(forHTTPHeaderField: "authorization"))
         Self.requestCount += 1
 
         if Self.requestCount <= Self.failuresBeforeSuccess {
@@ -250,8 +297,9 @@ private final class StubURLProtocol: URLProtocol {
             client?.urlProtocol(self, didFailWithError: error)
             return
         }
+        let code = Self.statusSequence.isEmpty ? Self.status : Self.statusSequence.removeFirst()
         let response = HTTPURLResponse(
-            url: request.url!, statusCode: Self.status,
+            url: request.url!, statusCode: code,
             httpVersion: nil, headerFields: nil)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Self.body)

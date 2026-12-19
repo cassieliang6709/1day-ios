@@ -73,7 +73,7 @@ struct FirstRunOnboardingView: View {
     @ViewBuilder
     private var primaryAction: some View {
         if account.isSignedIn {
-            Button(action: onFinish) {
+            Button(action: continueSetup) {
                 Text(Strings.firstRunStart)
             }
             .buttonStyle(.primaryAction)

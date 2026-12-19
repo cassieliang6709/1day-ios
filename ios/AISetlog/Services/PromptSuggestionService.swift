@@ -22,6 +22,7 @@ extension PromptSuggesting {
 enum PromptSuggestionError: Error, Equatable {
     case malformed
     case rateLimited
+    case unauthorized
     case unavailable
 }
 
@@ -38,6 +39,7 @@ struct RemotePromptSuggestionService: PromptSuggesting {
     var endpoint: URL = RemotePromptSuggestionService.defaultEndpoint
     var deviceID: String = DeviceIdentity.installID
     var sessionToken: @Sendable () async -> String? = { try? await OneDayAPI.shared.token() }
+    var refreshSessionToken: @Sendable () async -> String? = { await OneDayAPI.shared.refreshToken() }
 
     func suggest(intent: String, count: Int, language: AppLanguage) async throws -> [String] {
         try await suggestStory(intent: intent, count: count, language: language).prompts
@@ -64,11 +66,37 @@ struct RemotePromptSuggestionService: PromptSuggesting {
     }
 
     private func attempt(intent: String, count: Int, language: AppLanguage) async throws -> StorySuggestion {
+        let initialToken = await sessionToken()
+        let (data, status) = try await send(
+            intent: intent, count: count, language: language, token: initialToken)
+        if status == 401 {
+            if let initialToken,
+                let refreshed = await refreshSessionToken(),
+                !refreshed.isEmpty, refreshed != initialToken
+            {
+                let (retryData, retryStatus) = try await send(
+                    intent: intent, count: count, language: language, token: refreshed)
+                if retryStatus == 401 { throw PromptSuggestionError.unauthorized }
+                if retryStatus == 429 { throw PromptSuggestionError.rateLimited }
+                guard retryStatus == 200 else { throw PromptSuggestionError.unavailable }
+                return try Self.story(from: retryData, wanted: count)
+            }
+            throw PromptSuggestionError.unauthorized
+        }
+        if status == 429 { throw PromptSuggestionError.rateLimited }
+        guard status == 200 else { throw PromptSuggestionError.unavailable }
+
+        return try Self.story(from: data, wanted: count)
+    }
+
+    private func send(
+        intent: String, count: Int, language: AppLanguage, token: String?
+    ) async throws -> (Data, Int) {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = Self.timeout
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if let token = await sessionToken() {
+        if let token, !token.isEmpty {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
         }
         request.httpBody = try? JSONEncoder().encode(
@@ -78,19 +106,12 @@ struct RemotePromptSuggestionService: PromptSuggesting {
                 language: language.resolved == .chinese ? "zh" : "en",
                 device: deviceID))
 
-        let data: Data
-        let response: URLResponse
         do {
-            (data, response) = try await session.data(for: request)
+            let (data, response) = try await session.data(for: request)
+            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
         } catch {
             throw PromptSuggestionError.unavailable
         }
-
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if status == 429 { throw PromptSuggestionError.rateLimited }
-        guard status == 200 else { throw PromptSuggestionError.unavailable }
-
-        return try Self.story(from: data, wanted: count)
     }
 
     static func prompts(from data: Data, wanted: Int) throws -> [String] {

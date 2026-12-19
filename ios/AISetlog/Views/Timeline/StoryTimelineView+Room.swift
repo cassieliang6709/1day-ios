@@ -271,6 +271,20 @@ extension StoryTimelineView {
         .animation(OneDay.Motion.snap, value: chatFocused)
     }
 
+    func runRoomRefreshLoop(_ challenge: Challenge) async {
+        offerShareIfRoomIsStillEmpty()
+        guard challenge.isShared, scenePhase == .active else { return }
+        if account.isSignedIn {
+            store.effects.requestNotificationPermissionIfNeeded()
+        }
+        if await store.syncRoom(challengeID) { refreshPolicy.noteActivity() }
+        while !Task.isCancelled {
+            let delay = refreshPolicy.nextDelaySeconds()
+            do { try await Task.sleep(for: .seconds(delay)) } catch { break }
+            if await store.syncRoom(challengeID) { refreshPolicy.noteActivity() }
+        }
+    }
+
     func sendChat(target: DayClip?, myID: String) {
         let text = chatDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
@@ -281,6 +295,7 @@ extension StoryTimelineView {
             openRoomChat()
             return
         }
+        refreshPolicy.noteActivity()
         store.addComment(text, day: target.day, challengeID: challengeID, targetAuthorID: target.authorID ?? myID)
         chatDraft = ""
         chatFocused = false
@@ -298,6 +313,7 @@ extension StoryTimelineView {
     }
 
     func react(_ clip: DayClip, _ key: String, myID: String) {
+        refreshPolicy.noteActivity()
         store.toggleReaction(key, day: clip.day, challengeID: challengeID, targetAuthorID: clip.authorID ?? myID)
     }
 

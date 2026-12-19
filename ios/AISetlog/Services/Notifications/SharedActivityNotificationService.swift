@@ -10,7 +10,25 @@ enum SharedActivityNotificationService {
     private static let registrar = DeviceRegistrar()
     static let deviceTokenKey = "notifications.shared.apnsToken"
     static var isSandbox: Bool {
-        Bundle.main.object(forInfoDictionaryKey: "OneDayAPNsEnvironment") as? String == "development"
+        #if DEBUG
+        let debugBuild = true
+        #else
+        let debugBuild = false
+        #endif
+        return resolveIsSandbox(
+            infoValue: Bundle.main.object(forInfoDictionaryKey: "OneDayAPNsEnvironment") as? String,
+            isDebugBuild: debugBuild)
+    }
+
+    static func resolveIsSandbox(infoValue: String?, isDebugBuild: Bool) -> Bool {
+        switch infoValue?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
+        case "development", "sandbox":
+            return true
+        case "production":
+            return false
+        default:
+            return isDebugBuild
+        }
     }
     private static var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -24,17 +42,17 @@ enum SharedActivityNotificationService {
         case everyone
     }
 
-    struct AlertCopy: Codable, Equatable {
+    struct AlertCopy: Codable, Equatable, Sendable {
         let format: String
         let args: [String]
     }
 
-    struct RoomRegistration: Codable, Equatable {
+    struct RoomRegistration: Codable, Equatable, Sendable {
         let code: String
         let title: String
     }
 
-    struct DeviceRegistration: Codable, Equatable {
+    struct DeviceRegistration: Codable, Equatable, Sendable {
         let token: String
         let topic: String
         let sandbox: Bool
@@ -100,16 +118,13 @@ enum SharedActivityNotificationService {
     }
 
     static func removeSubscriptions(session: AuthService.Session?) {
-        guard !isRunningTests,
-            let session,
-            let token = UserDefaults.standard.string(forKey: deviceTokenKey)
-        else { return }
-        Task {
-            struct Body: Encodable { let token: String }
-            var api = OneDayAPI.shared
-            api.fixedSession = session
-            _ = try? await api.send("DELETE", ["push", "device"], json: Body(token: token))
-        }
+        guard !isRunningTests else { return }
+        Task { await registrar.remove(session: session) }
+    }
+
+    static func resetRegistrationCache() {
+        guard !isRunningTests else { return }
+        Task { await registrar.resetCache() }
     }
 
     struct RemoteContext: Equatable {
@@ -174,24 +189,97 @@ enum SharedActivityNotificationService {
         return challenges
     }
 
-    private actor DeviceRegistrar {
+    actor DeviceRegistrar {
+        struct Dependencies: Sendable {
+            var deviceToken: @Sendable () -> String?
+            var signedInUserID: @Sendable () -> String?
+            var isAuthorized: @Sendable () async -> Bool
+            var isRoomMuted: @Sendable (String) -> Bool
+            var buildRegistration: @Sendable (String, [String: String]) -> DeviceRegistration
+            var putDevice: @Sendable (DeviceRegistration) async throws -> Void
+            var deleteDevice: @Sendable (String, AuthService.Session) async throws -> Void
+
+            static var live: Dependencies {
+                Dependencies(
+                    deviceToken: {
+                        UserDefaults.standard.string(forKey: SharedActivityNotificationService.deviceTokenKey)
+                    },
+                    signedInUserID: {
+                        guard let session = OneDayAPI.shared.keychain.load(), session.expiresAt > .now else {
+                            return nil
+                        }
+                        return session.userId
+                    },
+                    isAuthorized: {
+                        let settings = await UNUserNotificationCenter.current().notificationSettings()
+                        return settings.authorizationStatus == .authorized
+                            || settings.authorizationStatus == .provisional
+                            || settings.authorizationStatus == .ephemeral
+                    },
+                    isRoomMuted: { NotificationPreferences.isRoomMuted($0) },
+                    buildRegistration: { token, rooms in
+                        SharedActivityNotificationService.registration(token: token, rooms: rooms)
+                    },
+                    putDevice: { registration in
+                        try await OneDayAPI.shared.send("PUT", ["push", "device"], json: registration)
+                    },
+                    deleteDevice: { token, session in
+                        struct Body: Encodable { let token: String }
+                        var api = OneDayAPI.shared
+                        api.fixedSession = session
+                        try await api.send("DELETE", ["push", "device"], json: Body(token: token))
+                    })
+            }
+        }
+
+        private let deps: Dependencies
         private var lastSent: DeviceRegistration?
+        private var lastUserID: String?
+
+        init(dependencies: Dependencies = .live) {
+            self.deps = dependencies
+        }
+
+        func resetCache() {
+            lastSent = nil
+            lastUserID = nil
+        }
+
+        func remove(session: AuthService.Session?) async {
+            // Clear cached registration before DELETE so re-signing in with the same rooms never skips PUT.
+            lastSent = nil
+            lastUserID = nil
+            guard let session, let token = deps.deviceToken() else { return }
+            do {
+                try await deps.deleteDevice(token, session)
+            } catch {
+                Log.sync.error("notifications: device removal failed: \(String(describing: error))")
+            }
+        }
 
         func reconcile(rooms: [String: String]) async {
-            guard let token = UserDefaults.standard.string(forKey: SharedActivityNotificationService.deviceTokenKey),
-                OneDayAPI.shared.isSignedIn
-            else { return }
-            let settings = await UNUserNotificationCenter.current().notificationSettings()
-            let allowed =
-                settings.authorizationStatus == .authorized
-                || settings.authorizationStatus == .provisional
-                || settings.authorizationStatus == .ephemeral
-            let desired = allowed ? rooms.filter { !NotificationPreferences.isRoomMuted($0.key) } : [:]
-            let registration = SharedActivityNotificationService.registration(token: token, rooms: desired)
+            guard let token = deps.deviceToken() else {
+                Log.sync.info("notifications: skipped reconcile (no APNs token yet)")
+                return
+            }
+            guard let userID = deps.signedInUserID() else {
+                Log.sync.info("notifications: skipped reconcile (not signed in)")
+                return
+            }
+            if lastUserID != userID {
+                lastSent = nil
+            }
+            let allowed = await deps.isAuthorized()
+            let desired = allowed ? rooms.filter { !deps.isRoomMuted($0.key) } : [:]
+            let registration = deps.buildRegistration(token, desired)
             guard registration != lastSent else { return }
             do {
-                try await OneDayAPI.shared.send("PUT", ["push", "device"], json: registration)
+                try await deps.putDevice(registration)
                 lastSent = registration
+                lastUserID = userID
+                Log.sync.info(
+                    "notifications: registered device rooms=\(registration.rooms.count) sandbox=\(registration.sandbox)"
+                )
             } catch {
                 Log.sync.error("notifications: device registration failed: \(String(describing: error))")
             }

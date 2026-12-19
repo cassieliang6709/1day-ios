@@ -9,6 +9,8 @@ struct RoomChatConversation: View {
     @State var moment: Int?
     @State private var followsLatest = true
     @State var deletionCandidate: UUID?
+    @State private var refreshPolicy = RoomRefreshPolicy()
+    @State private var refreshTick = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppLanguage.storageKey) private var language: AppLanguage = .system
@@ -157,16 +159,19 @@ struct RoomChatConversation: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .roomActivityArrived)) { note in
             guard note.userInfo?["roomCode"] as? String == session.state?.scope.roomCode else { return }
-            Task { await session.refresh() }
+            refreshPolicy.noteActivity()
+            refreshTick &+= 1
         }
         .onAppear {
             if !draft.isEmpty, session.state?.draft.isEmpty == true { session.setDraft(draft) }
         }
-        .task(id: scenePhase) {
+        .task(id: "\(scenePhase == .active):\(refreshTick)") {
             guard scenePhase == .active else { return }
+            if await session.refresh() { refreshPolicy.noteActivity() }
             while !Task.isCancelled {
-                await session.refresh()
-                do { try await Task.sleep(for: .seconds(10)) } catch { return }
+                let delay = refreshPolicy.nextDelaySeconds()
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                if await session.refresh() { refreshPolicy.noteActivity() }
             }
         }
     }
@@ -242,6 +247,7 @@ struct RoomChatConversation: View {
                 .accessibilityIdentifier("chat-input")
                 Button {
                     followsLatest = true
+                    refreshPolicy.noteActivity()
                     Task { await session.send(authorName: authorName, moment: moment) }
                 } label: {
                     Image(systemName: "arrow.up")

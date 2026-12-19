@@ -16,6 +16,7 @@ struct ClipPick: Equatable, Sendable {
 
 enum ClipPickError: Error, Equatable {
     case rateLimited
+    case unauthorized
     case unavailable
 }
 
@@ -29,30 +30,22 @@ struct RemoteClipPicker: Sendable {
     var endpoint: URL = RemoteClipPicker.defaultEndpoint
     var deviceID: String = DeviceIdentity.installID
     var sessionToken: @Sendable () async -> String? = { try? await OneDayAPI.shared.token() }
+    var refreshSessionToken: @Sendable () async -> String? = { await OneDayAPI.shared.refreshToken() }
 
     func pick(_ clips: [ClipPickInput], targetSeconds: Int, language: AppLanguage) async throws -> ClipPick {
-        var request = URLRequest(url: endpoint)
-        request.httpMethod = "POST"
-        request.timeoutInterval = Self.timeout
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if let token = await sessionToken() {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        let initialToken = await sessionToken()
+        var (data, status) = try await send(
+            clips: clips, targetSeconds: targetSeconds, language: language, token: initialToken)
+        if status == 401 {
+            if let initialToken,
+                let refreshed = await refreshSessionToken(),
+                !refreshed.isEmpty, refreshed != initialToken
+            {
+                (data, status) = try await send(
+                    clips: clips, targetSeconds: targetSeconds, language: language, token: refreshed)
+            }
+            if status == 401 { throw ClipPickError.unauthorized }
         }
-        request.httpBody = try? JSONEncoder().encode(
-            Request(
-                clips: clips,
-                targetSeconds: targetSeconds,
-                language: language.resolved == .chinese ? "zh" : "en",
-                device: deviceID))
-
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(for: request)
-        } catch {
-            throw ClipPickError.unavailable
-        }
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         if status == 429 { throw ClipPickError.rateLimited }
         guard status == 200, let decoded = try? JSONDecoder().decode(Response.self, from: data) else {
             throw ClipPickError.unavailable
@@ -62,6 +55,31 @@ struct RemoteClipPicker: Sendable {
         guard !ids.isEmpty else { throw ClipPickError.unavailable }
         let title = decoded.title?.trimmingCharacters(in: .whitespacesAndNewlines)
         return ClipPick(ids: ids, title: title.flatMap { $0.isEmpty ? nil : String($0.prefix(40)) })
+    }
+
+    private func send(
+        clips: [ClipPickInput], targetSeconds: Int, language: AppLanguage, token: String?
+    ) async throws -> (Data, Int) {
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.timeoutInterval = Self.timeout
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if let token, !token.isEmpty {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
+        }
+        request.httpBody = try? JSONEncoder().encode(
+            Request(
+                clips: clips,
+                targetSeconds: targetSeconds,
+                language: language.resolved == .chinese ? "zh" : "en",
+                device: deviceID))
+
+        do {
+            let (data, response) = try await session.data(for: request)
+            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        } catch {
+            throw ClipPickError.unavailable
+        }
     }
 
     private struct Request: Encodable {

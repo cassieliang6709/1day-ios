@@ -61,6 +61,9 @@ extension Strings {
     static var suggestRateLimited: String {
         lang == .chinese ? "等一分钟再试" : "Try again in a minute"
     }
+    static var suggestSignInRequired: String {
+        lang == .chinese ? "登录后就能帮你出主意" : "Sign in to get suggestions"
+    }
 
     static var yourPrompts: String { lang == .chinese ? "想拍的画面" : "Scenes to film" }
     static var chooseFromPromptLibrary: String {
