@@ -43,6 +43,7 @@ extension Strings {
     }
     static var roomHasNew: String { zh ? "有新片段" : "New clips" }
     static var copyCode: String { zh ? "复制邀请码" : "Copy code" }
+    static var copyInviteLink: String { zh ? "复制邀请链接" : "Copy invite link" }
     static var codeCopied: String { zh ? "已复制" : "Copied" }
     static var shareCode: String { zh ? "发给朋友" : "Share" }
     static func memberCount(_ n: Int) -> String { zh ? "\(n) 人" : english(n, one: "1 person", other: "\(n) people") }

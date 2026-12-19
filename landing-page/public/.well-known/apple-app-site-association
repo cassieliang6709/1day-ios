@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["M7BPQ88622.com.cassie.AISetlog"],
+        "components": [
+          { "/": "/join/*" },
+          { "/": "/join" }
+        ]
+      }
+    ]
+  }
+}

@@ -160,8 +160,8 @@ struct RoomInviteCodeCard: View {
             ) { Text(Strings.shareCode) }
             .buttonStyle(.primaryAction)
             .accessibilityIdentifier("invite-share")
-            Button(copied ? Strings.codeCopied : Strings.copyCode) {
-                UIPasteboard.general.string = code
+            Button(copied ? Strings.codeCopied : Strings.copyInviteLink) {
+                UIPasteboard.general.string = InviteCode.universalLinkString(for: code)
                 copied = true
             }
             .font(.system(size: 14, weight: .bold, design: .rounded))

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct LibraryVlogSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(ChallengeStore.self) private var store
+    @Environment(ClipDraftStore.self) private var drafts
     @State private var order: [LibraryClip]
     @State private var stage: Stage = .film
     @State private var renderedKey: String?
@@ -184,6 +186,8 @@ struct LibraryVlogSheet: View {
             }
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             saveMessage = Strings.savedToPhotos
+            ReviewPromptCoordinator.shared.recordPositiveMoment(
+                .vlogSaved, challenges: store.challenges, drafts: drafts.drafts)
         } catch {
             saveMessage = Strings.saveFailed
         }

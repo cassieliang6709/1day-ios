@@ -1,5 +1,14 @@
 {
   "cleanUrls": true,
+  "headers": [
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json" },
+        { "key": "Cache-Control", "value": "public, max-age=3600" }
+      ]
+    }
+  ],
   "redirects": [
     {
       "source": "/",
@@ -16,6 +25,13 @@
     { "source": "/en", "destination": "/", "permanent": true },
     { "source": "/en/privacy", "destination": "/privacy", "permanent": true },
     { "source": "/en/updates", "destination": "/updates", "permanent": true },
-    { "source": "/en/about", "destination": "/about", "permanent": true }
+    { "source": "/en/about", "destination": "/about", "permanent": true },
+    { "source": "/en/community", "destination": "/community", "permanent": true },
+    { "source": "/en/join", "destination": "/join", "permanent": true },
+    { "source": "/en/join/:code", "destination": "/join/:code", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/join/:code", "destination": "/join/index.html" },
+    { "source": "/zh/join/:code", "destination": "/zh/join/index.html" }
   ]
 }

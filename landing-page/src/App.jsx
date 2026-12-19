@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppleLogo, ArrowRight } from '@phosphor-icons/react';
+import { CommunityPage } from './components/CommunityPage.jsx';
+import { JoinPage } from './components/JoinPage.jsx';
 
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6794565199';
 const COMPANY_ZH = '量越（杭州）电子商务有限公司';
@@ -19,10 +21,15 @@ export const COPY = {
     'meta.aboutDescription': `1Day is built and operated by ${COMPANY_EN}.`,
     'meta.updatesTitle': 'What’s new — 1Day',
     'meta.updatesDescription': 'New features and improvements, version by version.',
+    'meta.communityTitle': 'Beta Community — 1Day',
+    'meta.communityDescription': 'Join the 1Day WeChat beta group, Discord community, or email Cassie directly.',
+    'meta.joinTitle': 'Join a room — 1Day',
+    'meta.joinDescription': 'Open your room invite in 1Day or download the app on the App Store.',
     'nav.features': 'Features',
     'nav.privacy': 'Privacy',
     'nav.updates': 'Updates',
     'nav.about': 'About us',
+    'nav.community': 'Community',
     'nav.lang': '中文',
     'nav.store': 'App Store',
     'nav.aria': 'Primary navigation',
@@ -97,10 +104,15 @@ export const COPY = {
     'meta.aboutDescription': `1Day 由${COMPANY_ZH}开发和运营。`,
     'meta.updatesTitle': '更新日志 — 1Day',
     'meta.updatesDescription': '看看每个版本带来的新功能与体验改进。',
+    'meta.communityTitle': '内测社区 — 1Day',
+    'meta.communityDescription': '加入 1Day 微信内测群、Discord 社区，或直接发邮件给 Cassie。',
+    'meta.joinTitle': '加入房间 — 1Day',
+    'meta.joinDescription': '在 1Day 中打开房间邀请链接，或前往 App Store 下载 1Day。',
     'nav.features': '功能',
     'nav.privacy': '隐私',
     'nav.updates': '更新日志',
     'nav.about': '关于我们',
+    'nav.community': '内测群',
     'nav.lang': 'EN',
     'nav.store': '下载 App',
     'nav.aria': '主导航',
@@ -295,6 +307,8 @@ function resolveRoute(pathname) {
   if (/\/privacy\/?$/.test(pathname)) return { locale, view: 'privacy' };
   if (/\/updates\/?$/.test(pathname)) return { locale, view: 'updates' };
   if (/\/about\/?$/.test(pathname)) return { locale, view: 'about' };
+  if (/\/community\/?$/.test(pathname)) return { locale, view: 'community' };
+  if (/^(?:\/(?:zh|en))?\/join(?:\/[^/?#]+)?\/?$/i.test(pathname)) return { locale, view: 'join' };
   return { locale, view: 'home' };
 }
 
@@ -303,6 +317,8 @@ function resolvePageMeta(locale, view) {
   if (view === 'about') return { title: t['meta.aboutTitle'], description: t['meta.aboutDescription'] };
   if (view === 'updates') return { title: t['meta.updatesTitle'], description: t['meta.updatesDescription'] };
   if (view === 'privacy') return { title: t['meta.privacyTitle'], description: t['meta.privacyDescription'] };
+  if (view === 'community') return { title: t['meta.communityTitle'], description: t['meta.communityDescription'] };
+  if (view === 'join') return { title: t['meta.joinTitle'], description: t['meta.joinDescription'] };
   return { title: t['meta.title'], description: t['meta.description'] };
 }
 
@@ -538,6 +554,8 @@ export function App({ pathname }) {
   if (view === 'updates') return <Changelog locale={locale} />;
   if (view === 'about') return <About locale={locale} />;
   if (view === 'privacy') return <PrivacyPolicy locale={locale} />;
+  if (view === 'community') return <CommunityPage locale={locale} />;
+  if (view === 'join') return <JoinPage locale={locale} pathname={resolvedPath} />;
 
   return (
     <div className="site-page">
@@ -694,6 +712,7 @@ export function App({ pathname }) {
         <p className="footer-copy">{t['footer.company']}</p>
         <div className="footer-links">
           <a href={`${prefix}/updates`}>{t['nav.updates']}</a>
+          <a href={`${prefix}/community`}>{t['nav.community']}</a>
           <a href={`${prefix}/about`}>{t['nav.about']}</a>
           <a href={`${prefix}/privacy`}>{t['footer.privacy']}</a>
           <a href={APP_STORE_URL} target="_blank" rel="noreferrer">{t['footer.store']}</a>

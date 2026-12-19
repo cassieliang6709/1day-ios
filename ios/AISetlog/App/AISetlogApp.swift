@@ -7,7 +7,7 @@ struct AISetlogApp: App {
     @UIApplicationDelegateAdaptor(NotificationAppDelegate.self) private var appDelegate
     @State private var account: AccountStore
     @State private var store: ChallengeStore
-    @State private var drafts = ClipDraftStore()
+    @State private var drafts: ClipDraftStore
     @State private var moods: MoodStore
     @State private var promptMetrics = PromptSuggestionMetrics()
     @Environment(\.scenePhase) private var scenePhase
@@ -19,6 +19,7 @@ struct AISetlogApp: App {
         Perf.markLaunchStarted()
         let account = AccountStore()
         let store = ChallengeStore()
+        let drafts = ClipDraftStore()
         store.account = account
         let moods = MoodStore()
         store.myRoomProfile = { [weak moods] in
@@ -29,6 +30,14 @@ struct AISetlogApp: App {
         }
         store.forgetAvatar = { AvatarStore.shared.remove() }
         store.forgetMoods = { [weak moods] in moods?.forgetAccount() }
+        store.onFriendInteractionReceived = { [weak store, weak drafts] in
+            guard let store, let drafts else { return }
+            ReviewPromptCoordinator.shared.recordPositiveMoment(
+                .friendInteractionReceived,
+                challenges: store.challenges,
+                drafts: drafts.drafts)
+        }
+        _drafts = State(initialValue: drafts)
         _moods = State(initialValue: moods)
         ReminderService.reconcile(for: store.challenges)
         SharedActivityNotificationService.reconcileSubscriptions(for: store.challenges)
@@ -189,27 +198,35 @@ struct RootView: View {
         }
         #endif
         .onOpenURL { url in
-            #if DEBUG
-            if url.host == "debug" {
-                if let link = DebugDeepLink(url) {
-                    handle(link)
-                } else {
-                    Log.debug.error("unknown link \(url.absoluteString, privacy: .public)")
-                }
-                return
-            }
-            #endif
-            if GIDSignIn.sharedInstance.handle(url) { return }
-            guard let code = InviteCode.fromDeepLink(url) else {
-                Log.app.notice(
-                    "unhandled url scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host ?? "", privacy: .public)"
-                )
-                return
-            }
-            Log.app.info("join link")
-            hasCompletedOnboarding = true
-            pendingJoinCode = code
+            handleIncomingURL(url)
         }
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            guard let url = activity.webpageURL else { return }
+            handleIncomingURL(url)
+        }
+    }
+
+    private func handleIncomingURL(_ url: URL) {
+        #if DEBUG
+        if url.host == "debug" {
+            if let link = DebugDeepLink(url) {
+                handle(link)
+            } else {
+                Log.debug.error("unknown link \(url.absoluteString, privacy: .public)")
+            }
+            return
+        }
+        #endif
+        if GIDSignIn.sharedInstance.handle(url) { return }
+        guard let code = InviteCode.fromDeepLink(url) else {
+            Log.app.notice(
+                "unhandled url scheme=\(url.scheme ?? "", privacy: .public) host=\(url.host ?? "", privacy: .public)"
+            )
+            return
+        }
+        Log.app.info("join link")
+        hasCompletedOnboarding = true
+        pendingJoinCode = code
     }
 }
 

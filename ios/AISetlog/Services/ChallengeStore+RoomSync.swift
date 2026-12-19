@@ -191,6 +191,7 @@ extension ChallengeStore {
     ) {
         guard let ci = challenges.firstIndex(where: { $0.id == id }) else { return }
         let myID = account?.account?.id
+        var friendKeys: Set<String> = []
         for cardIdx in challenges[ci].cards.indices {
             let day = challenges[ci].cards[cardIdx].day
 
@@ -200,6 +201,9 @@ extension ChallengeStore {
                     ClipReaction(
                         emoji: $0.emoji, authorID: $0.authorID, authorName: $0.authorName, createdAt: $0.createdAt)
                 }
+            for reaction in reactions where reaction.authorID != myID {
+                friendKeys.insert("r:\(day):\(reaction.authorID):\(reaction.emoji)")
+            }
             for mine in challenges[ci].cards[cardIdx].reactions where mine.authorID == myID {
                 if !reactions.contains(where: { $0.id == mine.id }) { reactions.append(mine) }
             }
@@ -213,10 +217,23 @@ extension ChallengeStore {
                         id: uuid, text: rc.text, authorID: rc.authorID, authorName: rc.authorName,
                         createdAt: rc.createdAt)
                 }
+            for comment in comments where comment.authorID != myID {
+                friendKeys.insert("c:\(day):\(comment.id.uuidString)")
+            }
             for mine in challenges[ci].cards[cardIdx].comments where mine.authorID == myID {
                 if !comments.contains(where: { $0.id == mine.id }) { comments.append(mine) }
             }
             challenges[ci].cards[cardIdx].comments = comments.sorted { $0.createdAt < $1.createdAt }
+        }
+        // Only treat friend interactions arriving after the initial room sync as a live positive moment,
+        // so cold-launch syncs never trigger a review prompt.
+        if let previous = observedFriendInteractions[id] {
+            observedFriendInteractions[id] = friendKeys
+            if !friendKeys.subtracting(previous).isEmpty {
+                onFriendInteractionReceived()
+            }
+        } else {
+            observedFriendInteractions[id] = friendKeys
         }
     }
 }

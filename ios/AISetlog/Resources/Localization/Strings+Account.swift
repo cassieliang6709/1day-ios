@@ -5,6 +5,15 @@ extension Strings {
     static var signedInWithApple: String {
         lang == .chinese ? "已用 Apple ID 登录" : "Signed in with Apple"
     }
+    static var signedInWithGoogle: String {
+        lang == .chinese ? "已用 Google 登录" : "Signed in with Google"
+    }
+    static func signedInWith(provider: AuthService.Provider) -> String {
+        switch provider {
+        case .apple: signedInWithApple
+        case .google: signedInWithGoogle
+        }
+    }
     static var statStories: String { lang == .chinese ? "选题" : "Topics" }
     static var statMoments: String { lang == .chinese ? "瞬间" : "Moments" }
     static var statFinished: String { lang == .chinese ? "拍完了" : "Finished" }

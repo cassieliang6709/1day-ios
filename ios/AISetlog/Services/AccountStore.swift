@@ -12,6 +12,9 @@ final class AccountStore {
         var displayName: String
 
         var name: String? { displayName.isEmpty ? nil : displayName }
+        var provider: AuthService.Provider {
+            id.hasPrefix(AccountStore.googlePrefix) ? .google : .apple
+        }
     }
 
     nonisolated private static let key = "account.v1"

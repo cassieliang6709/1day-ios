@@ -29,6 +29,8 @@ struct FilmView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.roomPreviewMediaScope) private var previewMedia
+    @Environment(ChallengeStore.self) private var store
+    @Environment(ClipDraftStore.self) private var drafts
     @Environment(AccountStore.self) private var account
 
     @State private var exportURL: URL?
@@ -335,6 +337,8 @@ struct FilmView: View {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             isSaved = true
             saveMessage = Strings.savedToPhotos
+            ReviewPromptCoordinator.shared.recordPositiveMoment(
+                .vlogSaved, challenges: store.challenges, drafts: drafts.drafts)
         } catch {
             Log.media.error("film: save to Photos failed: \(String(describing: error))")
             saveMessage = Strings.saveFailed

@@ -47,6 +47,7 @@ targets:
       properties:
         aps-environment: $(APS_ENVIRONMENT)
         com.apple.developer.applesignin: [Default]
+        com.apple.developer.associated-domains: ["applinks:1day.cassieliang.com"]
         com.apple.developer.background-tasks.continued-processing.gpu: true
     info:
       path: AISetlog/Info.plist
@@ -58,7 +59,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSCameraUsageDescription: "To film the moments of your day."
         NSMicrophoneUsageDescription: "So your clips have sound."
-        NSSpeechRecognitionUsageDescription: "用来把你说的话转成心情日记里的文字。"
+        NSSpeechRecognitionUsageDescription: "To turn your voice into mood journal text."
         NSPhotoLibraryAddUsageDescription: "To save your finished film to Photos."
         NSRemindersFullAccessUsageDescription: "To copy your reminders into today's list."
         ITSAppUsesNonExemptEncryption: false

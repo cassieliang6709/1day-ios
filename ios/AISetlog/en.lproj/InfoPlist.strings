@@ -1,4 +1,5 @@
 "NSCameraUsageDescription" = "To film. Photos for your avatar are never uploaded.";
 "NSMicrophoneUsageDescription" = "So your clips have sound.";
+"NSSpeechRecognitionUsageDescription" = "To turn your voice into mood journal text.";
 "NSPhotoLibraryAddUsageDescription" = "To save your finished film to Photos.";
 "NSRemindersFullAccessUsageDescription" = "To copy your reminders into today's list. Read only; your reminders stay as they are.";
