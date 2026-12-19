@@ -130,9 +130,68 @@ final class InviteCodeTests: XCTestCase {
     func testTheBlurbAndItsLinkAgree() {
         let code = InviteCode.make()
         let blurb = Strings.shareMessageInvite(title: "A perfect day", code: code)
+        XCTAssertTrue(blurb.contains("https://1day.cassieliang.com/join/\(code)"))
         XCTAssertEqual(InviteCode.extract(from: blurb), code)
-        if let link = InviteCode.extract(from: blurb).map({ URL(string: "oneday://join?code=\($0)")! }) {
+        if let link = InviteCode.universalLink(for: code) {
             XCTAssertEqual(InviteCode.fromDeepLink(link), code)
+        } else {
+            XCTFail("Expected valid universal link for \(code)")
         }
+    }
+
+    func testCustomSchemePathVariantYieldsCode() {
+        XCTAssertEqual(
+            InviteCode.fromDeepLink(URL(string: "oneday://join/KPADC7")!), "KPADC7")
+        XCTAssertEqual(
+            InviteCode.fromDeepLink(URL(string: "ONEDAY://JOIN/kpadc7/")!), "KPADC7")
+        XCTAssertNil(
+            InviteCode.fromDeepLink(URL(string: "oneday://join/KPADC7/extra")!))
+    }
+
+    func testUniversalLinksParsePathAndQueryVariants() {
+        XCTAssertEqual(
+            InviteCode.fromDeepLink(URL(string: "https://1day.cassieliang.com/join/KPADC7")!),
+            "KPADC7")
+        XCTAssertEqual(
+            InviteCode.fromDeepLink(URL(string: "https://1DAY.CASSIELIANG.COM/JOIN/kpadc7/")!),
+            "KPADC7")
+        XCTAssertEqual(
+            InviteCode.fromDeepLink(
+                URL(string: "https://1day.cassieliang.com/join?code=KPADC7")!),
+            "KPADC7")
+        XCTAssertEqual(
+            InviteCode.fromDeepLink(
+                URL(string: "https://1day.cassieliang.com/join/?from=wechat&code=%20kpadc7%20")!),
+            "KPADC7")
+        XCTAssertEqual(
+            InviteCode.fromDeepLink(
+                URL(string: "https://1day.cassieliang.com/zh/join/KPADC7")!),
+            "KPADC7")
+    }
+
+    func testInvalidUniversalLinksAreRejected() {
+        XCTAssertNil(
+            InviteCode.fromDeepLink(URL(string: "https://example.com/join/KPADC7")!))
+        XCTAssertNil(
+            InviteCode.fromDeepLink(URL(string: "http://1day.cassieliang.com/join/KPADC7")!))
+        XCTAssertNil(
+            InviteCode.fromDeepLink(URL(string: "https://1day.cassieliang.com/about/KPADC7")!))
+        XCTAssertNil(
+            InviteCode.fromDeepLink(URL(string: "https://1day.cassieliang.com/join/")!))
+        XCTAssertNil(
+            InviteCode.fromDeepLink(URL(string: "https://1day.cassieliang.com/join/AB0DEF")!))
+        XCTAssertNil(
+            InviteCode.fromDeepLink(URL(string: "https://1day.cassieliang.com/join/KPADC7/extra")!))
+    }
+
+    func testUniversalLinkBuilderNormalizesAndRejectsInvalidCodes() {
+        XCTAssertEqual(
+            InviteCode.universalLink(for: " kpadc7 ")?.absoluteString,
+            "https://1day.cassieliang.com/join/KPADC7")
+        XCTAssertNil(InviteCode.universalLink(for: "AB0DEF"))
+        XCTAssertNil(InviteCode.universalLink(for: "SHORT"))
+        XCTAssertEqual(
+            InviteCode.extract(from: "ABCDEF 邀请你 https://1day.cassieliang.com/join/KPADC7"),
+            "KPADC7")
     }
 }

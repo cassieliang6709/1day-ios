@@ -3,14 +3,16 @@ import Foundation
 extension Strings {
     static var friend: String { lang == .chinese ? "朋友" : "Friend" }
     static func shareMessageCaptured(first: String, title: String, code: String) -> String {
-        lang == .chinese
-            ? "来 1Day 和我一起拍「\(title)」。邀请码 \(code)\noneday://join?code=\(code)"
-            : "Film “\(title)” with me on 1Day. Code \(code)\noneday://join?code=\(code)"
+        let link = InviteCode.universalLinkString(for: code)
+        return lang == .chinese
+            ? "来 1Day 和我一起拍「\(title)」。邀请码 \(code)\n\(link)"
+            : "Film “\(title)” with me on 1Day. Code \(code)\n\(link)"
     }
     static func shareMessageInvite(title: String, code: String) -> String {
-        lang == .chinese
-            ? "来 1Day 和我一起拍「\(title)」。邀请码 \(code)\noneday://join?code=\(code)"
-            : "Film “\(title)” with me on 1Day. Code \(code)\noneday://join?code=\(code)"
+        let link = InviteCode.universalLinkString(for: code)
+        return lang == .chinese
+            ? "来 1Day 和我一起拍「\(title)」。邀请码 \(code)\n\(link)"
+            : "Film “\(title)” with me on 1Day. Code \(code)\n\(link)"
     }
     static func recordedProgress(
         _ recorded: Int,

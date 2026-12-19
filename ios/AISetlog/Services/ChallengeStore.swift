@@ -24,6 +24,8 @@ final class ChallengeStore {
     var adoptAvatar: @MainActor (URL) -> Void = { _ in }
     var forgetAvatar: @MainActor () -> Void = {}
     var forgetMoods: @MainActor () -> Void = {}
+    var onFriendInteractionReceived: @MainActor () -> Void = {}
+    @ObservationIgnored var observedFriendInteractions: [UUID: Set<String>] = [:]
 
     let roomSync: RoomSyncService
 

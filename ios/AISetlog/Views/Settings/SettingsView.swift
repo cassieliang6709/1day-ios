@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var retakeAfterPreview = false
     @State private var avatarPreviewHeight: CGFloat = 420
     @State private var showSignOutConfirmation = false
+    @State private var feedbackCategory: FeedbackCategory?
     @State private var draftName = ""
     @FocusState private var nameFocused: Bool
 
@@ -34,6 +35,9 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 16) {
                         identityHeader
                         group(Strings.displayAndLanguage, rows: displayRows)
+                        group(
+                            Strings.helpAndFeedback,
+                            rows: SettingsHelpRows { feedbackCategory = $0 })
                         if account.isSignedIn {
                             group(Strings.account, rows: accountRows)
                         }
@@ -55,6 +59,9 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showSignIn) {
                 SignInView { showSignIn = false }
+            }
+            .sheet(item: $feedbackCategory) { category in
+                FeedbackSheet(initialCategory: category)
             }
             .sheet(
                 isPresented: $showAvatarPreview,
@@ -130,48 +137,8 @@ struct SettingsView: View {
             }
             .padding(.vertical, 4)
         } else {
-            signedOutCard
+            SettingsSignedOutCard(signInError: $signInError)
         }
-    }
-
-    private var signedOutCard: some View {
-        VStack(spacing: 0) {
-            Image("OneDayMascotCream")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 64, height: 64)
-                .padding(.bottom, 10)
-                .accessibilityHidden(true)
-            Text(Strings.signedOutTitle)
-                .font(.system(size: 17, weight: .heavy, design: .rounded))
-                .foregroundStyle(OneDay.ink)
-                .padding(.bottom, 14)
-            AppleSignInButton(height: 46) {
-                signInError = nil
-            } onError: {
-                signInError = $0
-            }
-            .clipShape(Capsule())
-            .accessibilityIdentifier("settings-sign-in")
-            GoogleAccountButton(height: 46) {
-                signInError = nil
-            } onError: {
-                signInError = $0
-            }
-            .padding(.top, 10)
-            if let signInError {
-                Text(signInError)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 8)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 16)
-        .padding(.top, 18)
-        .padding(.bottom, 16)
-        .glassSurface(radius: 22)
     }
 
     private var avatarPreview: some View {
@@ -276,6 +243,11 @@ struct SettingsView: View {
                 .foregroundStyle(OneDay.brandText)
             Text("·")
             Text(Self.versionString)
+            Text("·")
+            Button(Strings.feedbackLink) { feedbackCategory = .bug }
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(OneDay.brandText)
+                .accessibilityIdentifier("settings-footer-feedback")
         }
         .font(.system(size: 12, weight: .semibold, design: .rounded))
         .foregroundStyle(OneDay.inkFaint)
@@ -325,7 +297,8 @@ struct SettingsView: View {
             SettingsButtonRow(
                 symbol: "checkmark.seal.fill",
                 accent: .oneDayMint,
-                title: Strings.signedInWithApple,
+                title: account.account.map { Strings.signedInWith(provider: $0.provider) }
+                    ?? Strings.signedInWithApple,
                 caption: nil,
                 action: nil)
             rowDivider
@@ -369,6 +342,14 @@ struct SettingsView: View {
         AppLanguage.effective == .chinese
             ? URL(string: "https://1day.cassieliang.com/zh/privacy")!
             : URL(string: "https://1day.cassieliang.com/privacy")!
+    }
+
+    // 字面量地址，格式固定，解析不会失败。
+    // swift-format-ignore: NeverForceUnwrap
+    static var communityURL: URL {
+        AppLanguage.effective == .chinese
+            ? URL(string: "https://1day.cassieliang.com/zh/community")!
+            : URL(string: "https://1day.cassieliang.com/community")!
     }
 
     private static var versionString: String {

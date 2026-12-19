@@ -126,6 +126,50 @@ struct SettingsButtonRow: View {
     }
 }
 
+struct SettingsSignedOutCard: View {
+    @Binding var signInError: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Image("OneDayMascotCream")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 64, height: 64)
+                .padding(.bottom, 10)
+                .accessibilityHidden(true)
+            Text(Strings.signedOutTitle)
+                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                .foregroundStyle(OneDay.ink)
+                .padding(.bottom, 14)
+            AppleSignInButton(height: 46) {
+                signInError = nil
+            } onError: {
+                signInError = $0
+            }
+            .clipShape(Capsule())
+            .accessibilityIdentifier("settings-sign-in")
+            GoogleAccountButton(height: 46) {
+                signInError = nil
+            } onError: {
+                signInError = $0
+            }
+            .padding(.top, 10)
+            if let signInError {
+                Text(signInError)
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 8)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
+        .padding(.top, 18)
+        .padding(.bottom, 16)
+        .glassSurface(radius: 22)
+    }
+}
+
 #if DEBUG
 struct DebugTestRoomRows: View {
     @Environment(ChallengeStore.self) private var store
