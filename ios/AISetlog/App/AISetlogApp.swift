@@ -58,16 +58,23 @@ struct AISetlogApp: App {
                     NotificationPermissionService.registerForRemoteNotificationsIfNeeded()
                     Task {
                         await store.reconcileAccountRooms()
+                        SharedActivityNotificationService.reconcileSubscriptions(
+                            for: store.challenges)
                         await store.syncSharedRooms()
                         await store.publishMyProfileToAllRooms()
                     }
                 }
                 .onChange(of: account.account?.id, initial: true) { previousID, id in
-                    if previousID != id { BackgroundFilmExport.shared.resetForAccountChange() }
+                    if previousID != id {
+                        BackgroundFilmExport.shared.resetForAccountChange()
+                        SharedActivityNotificationService.resetRegistrationCache()
+                    }
                     store.roomSync.reconcileCacheAccount()
                     guard id != nil else { return }
                     Task {
                         await store.reconcileAccountRooms()
+                        SharedActivityNotificationService.reconcileSubscriptions(
+                            for: store.challenges)
                         await store.syncSharedRooms()
                     }
                 }

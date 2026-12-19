@@ -9,6 +9,7 @@ struct StoryTimelineView: View {
     @Environment(\.roomPreviewMediaScope) var previewMedia
     @Environment(\.reservesTabBarClearance) var reservesTabBarClearance
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.scenePhase) var scenePhase
 
     @State var sheet: TimelineSheet?
     @State var showFilm = false
@@ -26,6 +27,8 @@ struct StoryTimelineView: View {
     @State var roomPerson: String?
     @State var nudgeShareCode: String?
     @State var celebrate = false
+    @State var refreshPolicy = RoomRefreshPolicy()
+    @State var refreshTick = 0
 
     @AppStorage(AppLanguage.storageKey) var appLanguage: AppLanguage = .system
 
@@ -178,15 +181,18 @@ struct StoryTimelineView: View {
         }
         .sensoryFeedback(.success, trigger: challenge.recordedCount)
         .refreshable {
-            if challenge.isShared { await store.syncRoom(challengeID) }
-        }
-        .task(id: challengeID) {
-            offerShareIfRoomIsStillEmpty()
-            guard challenge.isShared else { return }
-            while !Task.isCancelled {
-                await store.syncRoom(challengeID)
-                do { try await Task.sleep(for: .seconds(10)) } catch { break }
+            if challenge.isShared {
+                refreshPolicy.noteActivity()
+                await store.syncRoom(challengeID, full: true)
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .roomActivityArrived)) { note in
+            guard note.userInfo?["roomCode"] as? String == challenge.roomCode else { return }
+            refreshPolicy.noteActivity()
+            refreshTick &+= 1
+        }
+        .task(id: "\(challengeID.uuidString):\(scenePhase == .active):\(refreshTick)") {
+            await runRoomRefreshLoop(challenge)
         }
         .navigationDestination(item: $personPage) { id in
             if let column = RoomFeed.columns(clips: unlockedClips, members: members, myID: myID)

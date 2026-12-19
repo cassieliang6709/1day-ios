@@ -11,6 +11,10 @@ final class RoomSyncService {
     private(set) var syncing: Set<String> = []
     @ObservationIgnored private var uploading: Set<String> = []
     @ObservationIgnored var roomGenerations: [String: UUID] = [:]
+    @ObservationIgnored var clipsCursor: [String: Int64] = [:]
+    @ObservationIgnored var membersCursor: [String: Int64] = [:]
+    @ObservationIgnored var interactionsCursor: [String: Int64] = [:]
+    @ObservationIgnored var lastSyncChanged: [String: Bool] = [:]
     private(set) var lastError: [String: String] = [:]
 
     let fileStore: ClipFileStore
@@ -68,8 +72,16 @@ final class RoomSyncService {
         remoteComments[code] = nil
         remoteMembers[code] = nil
         lastError[code] = nil
+        resetCursors(for: code)
         forgetPublishedProfile(code: code)
         if pendingRoomTitles[code] != nil { setPendingRoomTitle(nil, code: code) }
+    }
+
+    func resetCursors(for code: String) {
+        clipsCursor[code] = nil
+        membersCursor[code] = nil
+        interactionsCursor[code] = nil
+        lastSyncChanged[code] = nil
     }
 
     func syncClips(code: String) async -> [RoomAPIClient.RemoteClip]? {
@@ -98,22 +110,40 @@ final class RoomSyncService {
         syncing.insert(code)
         defer { syncing.remove(code) }
         do {
-            var clips = try await transport.fetchClips(
-                code, fileStore.remoteCacheDir(roomCode: code)
-            ) { [weak self] partial in
+            var clips: [RoomAPIClient.RemoteClip]
+            let onProgress: @MainActor @Sendable ([RoomAPIClient.RemoteClip]) -> Void = { [weak self] partial in
                 guard let self, self.roomGenerations[code] == generation,
                     self.cacheAccountID() == accountID, !Task.isCancelled
                 else { return }
                 self.remoteClips[code] = partial
             }
+            var changed = true
+            if let fetchIncremental = transport.fetchClipsIncremental {
+                let existing = remoteClips[code] ?? []
+                let since = existing.isEmpty ? nil : RoomRefreshPolicy.sinceCursor(from: clipsCursor[code])
+                let page = try await fetchIncremental(
+                    code, since, existing, fileStore.remoteCacheDir(roomCode: code), onProgress)
+                guard roomGenerations[code] == generation, cacheAccountID() == accountID,
+                    !Task.isCancelled
+                else { return nil }
+                clips = page.clips
+                changed = page.changed
+                clipsCursor[code] = RoomRefreshPolicy.advanceCursor(clipsCursor[code], serverTime: page.serverTime)
+            } else {
+                clips = try await transport.fetchClips(
+                    code, fileStore.remoteCacheDir(roomCode: code), onProgress)
+            }
             #if DEBUG
-            clips += await DebugFakeFriends.clips(for: code)
+            if changed { clips += await DebugFakeFriends.clips(for: code) }
             #endif
             guard roomGenerations[code] == generation, cacheAccountID() == accountID,
                 !Task.isCancelled
             else { return nil }
-            try? RoomContentCache.saveClips(clips, in: remoteCacheDir(for: code), accountID: accountID)
-            remoteClips[code] = clips
+            if changed {
+                try? RoomContentCache.saveClips(clips, in: remoteCacheDir(for: code), accountID: accountID)
+                remoteClips[code] = clips
+                lastSyncChanged[code] = true
+            }
             lastError[code] = nil
             return clips
         } catch {
@@ -136,16 +166,78 @@ final class RoomSyncService {
         restoreCachedContent(code: code)
         let generation = roomGenerations[code]
         let accountID = cacheAccountID()
+        let directory = remoteCacheDir(for: code)
+        if let fetchIncremental = transport.fetchInteractionsIncremental {
+            let hasExisting = remoteReactions[code] != nil || remoteComments[code] != nil
+            let since = hasExisting ? RoomRefreshPolicy.sinceCursor(from: interactionsCursor[code]) : nil
+            guard let page = try? await fetchIncremental(code, since) else { return nil }
+            guard roomGenerations[code] == generation, cacheAccountID() == accountID,
+                !Task.isCancelled
+            else { return nil }
+            interactionsCursor[code] = RoomRefreshPolicy.advanceCursor(
+                interactionsCursor[code], serverTime: page.serverTime)
+            let saved = RoomContentCache.loadInteractions(in: directory, accountID: accountID) ?? .init()
+            let merged = Self.mergeInteractions(code: code, saved: saved, page: page)
+            if !page.isIncremental || !page.reactions.isEmpty || !page.comments.isEmpty
+                || !page.deletedReactionIDs.isEmpty || !page.deletedCommentIDs.isEmpty
+            {
+                try? RoomContentCache.saveInteractions(merged, in: directory, accountID: accountID)
+                if page.isIncremental { lastSyncChanged[code] = true }
+            }
+            return (merged.reactions, merged.comments)
+        }
         let fetched = try? await transport.fetchInteractions(code)
         guard roomGenerations[code] == generation, cacheAccountID() == accountID,
             !Task.isCancelled
         else { return nil }
         guard let fetched else { return nil }
-        let directory = remoteCacheDir(for: code)
         let saved = RoomContentCache.loadInteractions(in: directory, accountID: accountID) ?? .init()
         let merged = saved.refreshing(with: .init(reactions: fetched.reactions, comments: fetched.comments))
         try? RoomContentCache.saveInteractions(merged, in: directory, accountID: accountID)
         return (merged.reactions, merged.comments)
+    }
+
+    static func mergeInteractions(
+        code: String,
+        saved: RoomContentCache.Interactions,
+        page: RoomAPIClient.InteractionsPage,
+        now: Date = .now
+    ) -> RoomContentCache.Interactions {
+        guard page.isIncremental else {
+            return saved.refreshing(
+                with: .init(reactions: page.reactions, comments: page.comments), now: now)
+        }
+        let deletedReactions = Set(page.deletedReactionIDs)
+        var reactions = saved.reactions.filter { r in
+            let id = RoomAPIClient.reactionRecordName(
+                code: code, targetAuthorID: r.targetAuthorID,
+                authorID: r.authorID, day: r.day, emoji: r.emoji)
+            return !deletedReactions.contains(id)
+        }
+        for incoming in page.reactions {
+            let id = RoomAPIClient.reactionRecordName(
+                code: code, targetAuthorID: incoming.targetAuthorID,
+                authorID: incoming.authorID, day: incoming.day, emoji: incoming.emoji)
+            guard !deletedReactions.contains(id) else { continue }
+            reactions.removeAll {
+                $0.day == incoming.day && $0.authorID == incoming.authorID
+                    && $0.targetAuthorID == incoming.targetAuthorID && $0.emoji == incoming.emoji
+            }
+            reactions.append(incoming)
+        }
+
+        let deletedComments = Set(page.deletedCommentIDs)
+        var commentsByID = Dictionary(
+            saved.comments.filter { !deletedComments.contains($0.id) }.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest })
+        for comment in page.comments where !deletedComments.contains(comment.id) {
+            commentsByID[comment.id] = comment
+        }
+        let comments = commentsByID.values.sorted {
+            if $0.createdAt != $1.createdAt { return $0.createdAt < $1.createdAt }
+            return $0.id < $1.id
+        }
+        return saved.refreshing(with: .init(reactions: reactions, comments: comments), now: now)
     }
 
     func uploadClip(

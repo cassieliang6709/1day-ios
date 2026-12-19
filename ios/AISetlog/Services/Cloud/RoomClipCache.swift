@@ -60,6 +60,18 @@ enum RoomClipCache {
         return next
     }
 
+    static func incrementalManifest(
+        after plan: Plan, remote: [RemoteEntry], downloaded: Set<String>,
+        removed: Set<String>, previous: Manifest
+    ) -> Manifest {
+        var next = Manifest(versions: previous.versions.filter { !removed.contains($0.key) })
+        let current = Set(plan.reuse).union(downloaded)
+        for entry in remote where current.contains(entry.recordName) {
+            next.versions[entry.recordName] = entry.version
+        }
+        return next
+    }
+
     static func loadManifest(in dir: URL) -> Manifest {
         let url = dir.appendingPathComponent(manifestFileName)
         guard let data = try? Data(contentsOf: url),

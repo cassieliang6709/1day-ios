@@ -14,6 +14,8 @@ GOOGLE_AUDIENCES = "513162743274-5p1dgi8km91pchmbh9q2l6piiesuouug.apps.googleuse
 
 APNS_TEAM_ID = "M7BPQ88622"
 APNS_KEY_ID = "C9YZCT5TTX"
+# Uncomment once the R2 custom domain is connected to bucket "oneday-media" in Cloudflare:
+# MEDIA_PUBLIC_BASE_URL = "https://media.liangyue.site"
 
 [[d1_databases]]
 binding = "DB"

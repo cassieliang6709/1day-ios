@@ -40,7 +40,7 @@ extension RoomAPIClient {
         let moodDay: Date?
     }
 
-    struct RemoteMember: Equatable {
+    struct RemoteMember: Equatable, Sendable {
         let userID: String
         let displayName: String
         let avatarURL: URL?
@@ -48,6 +48,13 @@ extension RoomAPIClient {
         let moodDay: Date?
         var roomTitle: String? = nil
         var roomTitleAt: Date? = nil
+    }
+
+    struct MembersPage: Equatable, Sendable {
+        let members: [RemoteMember]
+        var deletedMemberIDs: [String] = []
+        var serverTime: Int64? = nil
+        var isIncremental: Bool = false
     }
 
     static func saveMemberProfile(_ write: MemberProfileWrite) async throws {
@@ -87,11 +94,23 @@ extension RoomAPIClient {
     }
 
     static func fetchMembers(code: String, into cacheDir: URL) async throws -> [RemoteMember] {
+        try await fetchMembersPage(code: code, since: nil, into: cacheDir).members
+    }
+
+    static func fetchMembersPage(
+        code: String, since: Int64?, into cacheDir: URL
+    ) async throws -> MembersPage {
         try Task.checkCancellation()
-        struct Body: Decodable { let members: [MemberBody] }
-        let members = try await mapped(.networkUnavailable) {
-            try await api.get(Body.self, ["rooms", code, "members"]).members
+        struct Body: Decodable {
+            let members: [MemberBody]
+            let deletedMemberIDs: [String]?
+            let serverTime: Int64?
         }
+        let query = since.map { [URLQueryItem(name: "since", value: String($0))] } ?? []
+        let body = try await mapped(.networkUnavailable) {
+            try await api.get(Body.self, ["rooms", code, "members"], query: query)
+        }
+        let members = body.members
         try Task.checkCancellation()
         let fm = FileManager.default
         try? fm.createDirectory(at: cacheDir, withIntermediateDirectories: true)
@@ -125,7 +144,11 @@ extension RoomAPIClient {
                 roomTitle: m.roomTitle,
                 roomTitleAt: m.roomTitleAt.map(Date.init(apiMillis:)))
         }
-        return out
+        return MembersPage(
+            members: out,
+            deletedMemberIDs: body.deletedMemberIDs ?? [],
+            serverTime: body.serverTime,
+            isIncremental: since != nil)
     }
 
     static func memberAvatarFileName(userID: String) -> String {

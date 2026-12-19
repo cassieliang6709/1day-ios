@@ -11,6 +11,7 @@ final class RoomChatSession: ObservableObject {
     private let archive: RoomChatArchive
     private let transport: any RoomChatTransport
     private var refreshing = false
+    private(set) var syncCursor: Int64?
     private let identityIsCurrent: () -> Bool
 
     init(
@@ -128,35 +129,48 @@ final class RoomChatSession: ObservableObject {
         } catch { self.error = .storage }
     }
 
-    func refresh() async {
-        guard validateIdentity(), !refreshing, let scope = state?.scope else { return }
+    @discardableResult
+    func refresh(full: Bool = false) async -> Bool {
+        guard validateIdentity(), !refreshing, let scope = state?.scope else { return false }
         refreshing = true
         defer { refreshing = false }
         let candidates = Set(state?.entries.filter { $0.delivery == .sent }.map(\.id) ?? [])
-        let messages: [RoomChatMessage]
+        let since = full ? nil : RoomRefreshPolicy.sinceCursor(from: syncCursor)
+        let page: RoomChatPage
         let missing: Set<UUID>
         do {
-            messages = try await transport.fetch(roomCode: scope.roomCode)
-            guard validateIdentity() else { return }
-            let absent = candidates.subtracting(messages.map(\.id))
-            missing = absent.isEmpty ? [] : try await transport.confirmedMissing(absent, roomCode: scope.roomCode)
+            page = try await transport.fetchPage(roomCode: scope.roomCode, since: since)
+            guard validateIdentity() else { return false }
+            if page.isIncremental {
+                missing = page.deletedIDs
+            } else {
+                let absent = candidates.subtracting(page.messages.map(\.id))
+                missing = absent.isEmpty ? [] : try await transport.confirmedMissing(absent, roomCode: scope.roomCode)
+            }
             try Task.checkCancellation()
-        } catch is CancellationError { return } catch {
+        } catch is CancellationError { return false } catch {
             if validateIdentity() { self.error = .fetch }
-            return
+            return false
         }
-        guard validateIdentity(), var next = state, next.scope == scope else { return }
+        guard validateIdentity(), var next = state, next.scope == scope else { return false }
+        let previousEntries = next.entries
+        let previousDeleted = next.deletedIDs
         do {
-            try next.mergeSuccessfulFetch(messages)
+            try next.mergeSuccessfulFetch(page.messages)
             next.confirmDeleted(missing.intersection(candidates))
         } catch {
             self.error = .fetch
-            return
+            return false
         }
         do {
             try archive.save(next)
             state = next
+            syncCursor = RoomRefreshPolicy.advanceCursor(syncCursor, serverTime: page.serverTime)
             if error == .fetch { error = nil }
-        } catch { self.error = .storage }
+            return next.entries != previousEntries || next.deletedIDs != previousDeleted
+        } catch {
+            self.error = .storage
+            return false
+        }
     }
 }

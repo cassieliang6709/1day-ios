@@ -6,7 +6,7 @@ struct AuthService {
         case apple, google
     }
 
-    struct Session: Codable, Equatable {
+    struct Session: Codable, Equatable, Sendable {
         let token: String
         let userId: String
         let expiresAt: Date

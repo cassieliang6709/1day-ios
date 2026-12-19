@@ -1,7 +1,7 @@
 import Foundation
 
 extension RoomAPIClient {
-    struct RemoteClip: Identifiable {
+    struct RemoteClip: Identifiable, Sendable {
         let id: String
         let day: Int
         let authorID: String
@@ -15,6 +15,12 @@ extension RoomAPIClient {
         var captions: [Caption] {
             Caption.fromCloud(json: captionsJSON, overlayText: overlayText, sticker: captionSticker)
         }
+    }
+
+    struct ClipsPage: Sendable {
+        let clips: [RemoteClip]
+        var serverTime: Int64? = nil
+        var changed: Bool = true
     }
 
     static func clipRecordName(code: String, authorID: String, day: Int, takeID: UUID? = nil) -> String {
@@ -100,16 +106,34 @@ extension RoomAPIClient {
 
     private static let parallelDownloads = 4
 
-    /// `onProgress` gets the clip list again every time one more video lands on disk,
-    /// so covers show up one by one instead of after the whole room has downloaded.
     static func fetchClips(
         code: String, into cacheDir: URL,
         onProgress: @escaping @MainActor @Sendable ([RemoteClip]) -> Void = { _ in }
     ) async throws -> [RemoteClip] {
+        try await fetchClipsPage(
+            code: code, since: nil, existing: [], into: cacheDir, onProgress: onProgress
+        ).clips
+    }
+
+    static func fetchClipsPage(
+        code: String, since: Int64?, existing: [RemoteClip], into cacheDir: URL,
+        onProgress: @escaping @MainActor @Sendable ([RemoteClip]) -> Void = { _ in }
+    ) async throws -> ClipsPage {
         try Task.checkCancellation()
-        struct Body: Decodable { let clips: [ClipBody] }
-        let clips = try await mapped(.networkUnavailable) {
-            try await api.get(Body.self, ["rooms", code, "clips"]).clips
+        struct Body: Decodable {
+            let clips: [ClipBody]
+            let deletedClipIDs: [String]?
+            let serverTime: Int64?
+        }
+        let query = since.map { [URLQueryItem(name: "since", value: String($0))] } ?? []
+        let body = try await mapped(.networkUnavailable) {
+            try await api.get(Body.self, ["rooms", code, "clips"], query: query)
+        }
+        let clips = body.clips
+        let deleted = Set(body.deletedClipIDs ?? [])
+        let isIncremental = since != nil
+        if isIncremental, clips.isEmpty, deleted.isEmpty {
+            return ClipsPage(clips: existing, serverTime: body.serverTime, changed: false)
         }
         try Task.checkCancellation()
         try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
@@ -131,7 +155,7 @@ extension RoomAPIClient {
 
         func list(_ downloaded: Set<String>) -> [RemoteClip] {
             let available = Set(plan.reuse).union(downloaded)
-            return clips.compactMap { c in
+            let resolved: [RemoteClip] = clips.compactMap { c in
                 guard available.contains(c.id) else { return cached[c.id] }
                 return RemoteClip(
                     id: c.id,
@@ -144,6 +168,16 @@ extension RoomAPIClient {
                     captionSticker: c.captionSticker.flatMap(CaptionSticker.init(cloudValue:)),
                     captionsJSON: c.captionsJSON)
             }
+            guard isIncremental else { return resolved }
+            return Self.mergeClips(existing: existing, updates: resolved, deletedIDs: deleted)
+        }
+
+        func updatedManifest(_ done: Set<String>) -> RoomClipCache.Manifest {
+            if isIncremental {
+                return RoomClipCache.incrementalManifest(
+                    after: plan, remote: remote, downloaded: done, removed: deleted, previous: previous)
+            }
+            return RoomClipCache.manifest(after: plan, remote: remote, downloaded: done, previous: previous)
         }
 
         let recordedAt = Dictionary(clips.map { ($0.id, $0.recordedAt) }, uniquingKeysWith: { a, _ in a })
@@ -151,18 +185,29 @@ extension RoomAPIClient {
             coverFirst(plan.download, recordedAt: recordedAt), keys: keys, into: cacheDir
         ) { done in
             // Save after every file so a quit mid-sync doesn't re-download what already landed.
-            try? RoomClipCache.saveManifest(
-                RoomClipCache.manifest(after: plan, remote: remote, downloaded: done, previous: previous),
-                in: cacheDir)
+            try? RoomClipCache.saveManifest(updatedManifest(done), in: cacheDir)
             await onProgress(list(done))
         }
         try Task.checkCancellation()
-        RoomClipCache.removeFiles(plan.remove, in: cacheDir)
-        try? RoomClipCache.saveManifest(
-            RoomClipCache.manifest(
-                after: plan, remote: remote, downloaded: downloaded, previous: previous),
-            in: cacheDir)
-        return list(downloaded)
+        RoomClipCache.removeFiles(isIncremental ? Array(deleted) : plan.remove, in: cacheDir)
+        try? RoomClipCache.saveManifest(updatedManifest(downloaded), in: cacheDir)
+        return ClipsPage(clips: list(downloaded), serverTime: body.serverTime, changed: true)
+    }
+
+    static func mergeClips(
+        existing: [RemoteClip], updates: [RemoteClip], deletedIDs: Set<String>
+    ) -> [RemoteClip] {
+        var byID = Dictionary(
+            existing.filter { !deletedIDs.contains($0.id) }.map { ($0.id, $0) },
+            uniquingKeysWith: { _, latest in latest })
+        for clip in updates where !deletedIDs.contains(clip.id) {
+            byID[clip.id] = clip
+        }
+        return byID.values.sorted {
+            if $0.day != $1.day { return $0.day < $1.day }
+            if $0.recordedAt != $1.recordedAt { return $0.recordedAt < $1.recordedAt }
+            return $0.id < $1.id
+        }
     }
 
     /// Room cards use the newest clip as cover, story rows the oldest; fetch those two first,

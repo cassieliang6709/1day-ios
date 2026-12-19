@@ -27,10 +27,32 @@ extension RoomSyncService {
 
     private func pullMembers(code: String, generation: UUID?) async {
         do {
-            let members = try await transport.fetchMembers(code, membersDir(code))
-            guard roomGenerations[code] == generation, !Task.isCancelled else { return }
-            remoteMembers[code] = Dictionary(members.map { ($0.userID, $0) }, uniquingKeysWith: { a, _ in a })
-            saveCachedMembers(members, code: code)
+            if let fetchIncremental = transport.fetchMembersIncremental {
+                let hasExisting = !(remoteMembers[code] ?? [:]).isEmpty
+                let since = hasExisting ? RoomRefreshPolicy.sinceCursor(from: membersCursor[code]) : nil
+                let page = try await fetchIncremental(code, since, membersDir(code))
+                guard roomGenerations[code] == generation, !Task.isCancelled else { return }
+                membersCursor[code] = RoomRefreshPolicy.advanceCursor(
+                    membersCursor[code], serverTime: page.serverTime)
+                if page.isIncremental {
+                    guard !page.members.isEmpty || !page.deletedMemberIDs.isEmpty else { return }
+                    var merged = remoteMembers[code] ?? [:]
+                    for id in page.deletedMemberIDs { merged.removeValue(forKey: id) }
+                    for member in page.members { merged[member.userID] = member }
+                    remoteMembers[code] = merged
+                    saveCachedMembers(Array(merged.values), code: code)
+                    lastSyncChanged[code] = true
+                } else {
+                    remoteMembers[code] = Dictionary(
+                        page.members.map { ($0.userID, $0) }, uniquingKeysWith: { a, _ in a })
+                    saveCachedMembers(page.members, code: code)
+                }
+            } else {
+                let members = try await transport.fetchMembers(code, membersDir(code))
+                guard roomGenerations[code] == generation, !Task.isCancelled else { return }
+                remoteMembers[code] = Dictionary(members.map { ($0.userID, $0) }, uniquingKeysWith: { a, _ in a })
+                saveCachedMembers(members, code: code)
+            }
         } catch {
             guard roomGenerations[code] == generation, !Task.isCancelled else { return }
             Log.sync.error("room: member fetch failed: \(String(describing: error))")

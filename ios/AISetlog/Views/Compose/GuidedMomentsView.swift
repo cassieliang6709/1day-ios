@@ -276,6 +276,8 @@ struct GuidedMomentsView: View {
                 suggestedName = suggestion.title ?? IntentStoryName.derive(from: sentence)
             } catch PromptSuggestionError.rateLimited {
                 suggestionNote = Strings.suggestRateLimited
+            } catch PromptSuggestionError.unauthorized {
+                suggestionNote = Strings.suggestSignInRequired
             } catch {
                 suggestionNote = Strings.suggestFailed
             }

@@ -1,1 +1,3 @@
 SESSION_SECRET=
+# Optional: set once R2 custom domain is enabled in Cloudflare (e.g. https://media.liangyue.site)
+MEDIA_PUBLIC_BASE_URL=

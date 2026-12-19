@@ -38,6 +38,7 @@ extension ChallengeStore {
         await roomSync.recordMembership(
             code: room.code, authorID: me.id, displayName: me.displayName)
         await publishMyProfile(toRoom: room.code)
+        effects.requestNotificationPermissionIfNeeded()
         return challenge
     }
 
@@ -175,6 +176,7 @@ extension ChallengeStore {
         try Task.checkCancellation()
         guard isCurrentAccount(me.id, revision: revision), self.challenge(challenge.id) != nil
         else { throw CancellationError() }
+        effects.requestNotificationPermissionIfNeeded()
         Task { @MainActor [weak self] in
             guard let self, self.isCurrentAccount(me.id, revision: revision) else { return }
             self.roomSync.forgetPublishedProfile(code: room.code)

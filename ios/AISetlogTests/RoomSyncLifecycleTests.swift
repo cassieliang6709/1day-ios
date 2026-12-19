@@ -113,7 +113,7 @@ final class RoomSyncLifecycleTests: XCTestCase {
         await fulfillment(of: [response.started], timeout: 2)
         store.signOut()
         response.resume([])
-        await sync.value
+        _ = await sync.value
         // Clips are fetched alongside members, so that one request may already be out before
         // sign-out; no refetch may follow it.
         XCTAssertLessThanOrEqual(clipRequests, 1)
