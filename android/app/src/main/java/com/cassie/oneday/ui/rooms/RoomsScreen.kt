@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.cassie.oneday.ui.design.OneDayCanvas
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.data.rooms.ClipThumbnails
 import com.cassie.oneday.data.rooms.RoomRepository
@@ -114,44 +115,46 @@ fun RoomsScreen(nav: NavController) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp, top = 8.dp, bottom = OneDaySpace.tabBarClearance + 20.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item(span = { GridItemSpan(2) }) { GreetingRow(onAvatar = { nav.navigate(Routes.SETTINGS) }) }
-            item(span = { GridItemSpan(2) }) {
-                FriendsHeader(
-                    onJoin = { whenSignedIn { showJoin = true } },
-                    onNew = { whenSignedIn { nav.navigate(Routes.CREATE) } },
+    OneDayCanvas(seed = 0) {
+        Box(Modifier.fillMaxSize()) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(
+                    start = 20.dp, end = 20.dp, top = 8.dp, bottom = OneDaySpace.tabBarClearance + 20.dp,
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                item(span = { GridItemSpan(2) }) { GreetingRow(onAvatar = { nav.navigate(Routes.SETTINGS) }) }
+                item(span = { GridItemSpan(2) }) {
+                    FriendsHeader(
+                        onJoin = { whenSignedIn { showJoin = true } },
+                        onNew = { whenSignedIn { nav.navigate(Routes.CREATE) } },
+                    )
+                }
+                if (!signedIn && rooms.isNotEmpty()) {
+                    item(span = { GridItemSpan(2) }) { SignedOutBanner(onSignIn = { nav.navigate(Routes.SIGN_IN) }) }
+                }
+                item { PersonalTile(onOpen = { nav.navigate(Routes.MINE) }) }
+                items(sorted, key = { it.code }) { room ->
+                    val latest = latestByRoom[room.code]
+                    val mine = latest?.authorID == account.authorId
+                    RoomCard(
+                        room, latest, myAuthorId = account.authorId,
+                        hasNew = RoomSeen.hasNew(seen[room.code], latest?.recordedAt, mine),
+                        onOpen = { nav.navigate(Routes.room(room.code)) },
+                        onLongPress = { leaving = room },
+                    )
+                }
+                if (rooms.isEmpty()) item(span = { GridItemSpan(2) }) { FriendsEmptyState() }
+            }
+            if (joinJob != null) {
+                JoiningOverlay(
+                    onCancel = { joinJob?.cancel(); joinJob = null },
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
-            if (!signedIn && rooms.isNotEmpty()) {
-                item(span = { GridItemSpan(2) }) { SignedOutBanner(onSignIn = { nav.navigate(Routes.SIGN_IN) }) }
-            }
-            item { PersonalTile(onOpen = { nav.navigate(Routes.MINE) }) }
-            items(sorted, key = { it.code }) { room ->
-                val latest = latestByRoom[room.code]
-                val mine = latest?.authorID == account.authorId
-                RoomCard(
-                    room, latest, myAuthorId = account.authorId,
-                    hasNew = RoomSeen.hasNew(seen[room.code], latest?.recordedAt, mine),
-                    onOpen = { nav.navigate(Routes.room(room.code)) },
-                    onLongPress = { leaving = room },
-                )
-            }
-            if (rooms.isEmpty()) item(span = { GridItemSpan(2) }) { FriendsEmptyState() }
-        }
-        if (joinJob != null) {
-            JoiningOverlay(
-                onCancel = { joinJob?.cancel(); joinJob = null },
-                modifier = Modifier.align(Alignment.Center),
-            )
         }
     }
 

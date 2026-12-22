@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
+import com.cassie.oneday.ui.design.OneDayCanvas
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.data.rooms.RoomRepository
 import com.cassie.oneday.i18n.Strings
@@ -95,18 +96,21 @@ fun ChatScreen(code: String, nav: NavController) {
 @Composable
 fun ChatConversation(code: String, moment: Int?, onDone: () -> Unit, onOpenMoment: ((Int) -> Unit)? = null) {
     val session by OneDayApp.instance.account.session.collectAsState()
-    Column(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
-        ChatTopBar(onDone)
-        if (session == null) {
-            Column(
-                Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
-            ) {
-                Text(Strings.chatSignInToJoin, style = OneDayType.body, color = OneDay.colors.ink, textAlign = TextAlign.Center)
-                TextButton(onClick = onDone) { Text(Strings.done, color = OneDay.colors.brandText) }
+    OneDayCanvas(seed = 4) {
+        Column(Modifier.fillMaxSize()) {
+            // iOS RoomChatView's signed-out branch has no nav bar; its own Done is the only way out.
+            if (session != null) ChatTopBar(onDone)
+            if (session == null) {
+                Column(
+                    Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
+                ) {
+                    Text(Strings.chatSignInToJoin, style = OneDayType.body, color = OneDay.colors.ink, textAlign = TextAlign.Center)
+                    TextButton(onClick = onDone) { Text(Strings.done, color = OneDay.colors.brandText) }
+                }
+            } else {
+                ChatBody(code, moment, onOpenMoment)
             }
-        } else {
-            ChatBody(code, moment, onOpenMoment)
         }
     }
 }

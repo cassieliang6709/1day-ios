@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.cassie.oneday.ui.rooms.glassSurface
+import com.cassie.oneday.ui.design.glassSurface
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayRadius
 import com.cassie.oneday.ui.theme.OneDaySpace
@@ -106,7 +106,7 @@ fun SettingsGroup(title: String, content: @Composable () -> Unit) {
             title.uppercase(), color = OneDay.colors.inkSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             letterSpacing = 0.9.sp, modifier = Modifier.padding(start = 4.dp),
         )
-        Column(Modifier.fillMaxWidth().glassSurface(18.dp)) { content() }
+        Column(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))) { content() }
     }
 }
 

@@ -72,9 +72,9 @@ import com.cassie.oneday.i18n.signIn
 import com.cassie.oneday.i18n.signedOutRoomBody
 import com.cassie.oneday.i18n.todayLabel
 import com.cassie.oneday.i18n.watchTheFilm
-import com.cassie.oneday.ui.rooms.glassSurface
-import com.cassie.oneday.ui.rooms.oneDayGlow
-import com.cassie.oneday.ui.rooms.oneDaySoftShadow
+import com.cassie.oneday.ui.design.glassSurface
+import com.cassie.oneday.ui.design.oneDayGlow
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayRadius
 import com.cassie.oneday.ui.theme.OneDayType
@@ -177,7 +177,7 @@ fun RoomTitleRow(
 @Composable
 fun RoomSignedOutLine(onSignIn: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().glassSurface(16.dp).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(16.dp)).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(Icons.Outlined.Lock, null, Modifier.size(14.dp), tint = OneDay.colors.inkFaint)

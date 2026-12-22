@@ -44,7 +44,7 @@ import com.cassie.oneday.i18n.chatAbout
 import com.cassie.oneday.i18n.chatPlaceholder
 import com.cassie.oneday.i18n.chatRemoveContext
 import com.cassie.oneday.i18n.chatSend
-import com.cassie.oneday.ui.rooms.oneDayGlow
+import com.cassie.oneday.ui.design.oneDayGlow
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayType
 
@@ -73,7 +73,7 @@ fun ChatComposer(
                 maxLines = 5,
                 textStyle = OneDayType.body.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium, color = OneDay.colors.ink),
                 cursorBrush = SolidColor(OneDay.colors.brand),
-                modifier = Modifier.weight(1f).oneDayGlow(fieldShape, 0.45f).clip(fieldShape)
+                modifier = Modifier.weight(1f).oneDayGlow(fieldShape, strength = 0.45f).clip(fieldShape)
                     .background(OneDay.colors.surface)
                     .border(1.5.dp, OneDay.colors.brand.copy(alpha = 0.3f), fieldShape),
                 decorationBox = { inner ->
@@ -92,7 +92,7 @@ fun ChatComposer(
             val label = Strings.chatSend
             Box(
                 Modifier.size(44.dp)
-                    .then(if (canSend) Modifier.oneDayGlow(CircleShape, 0.8f) else Modifier)
+                    .then(if (canSend) Modifier.oneDayGlow(CircleShape, strength = 0.8f) else Modifier)
                     .clip(CircleShape)
                     .background(if (canSend) OneDay.colors.brandHorizontal else SolidColor(OneDay.colors.surfaceSoft))
                     .clickable(enabled = canSend, onClick = onSend)

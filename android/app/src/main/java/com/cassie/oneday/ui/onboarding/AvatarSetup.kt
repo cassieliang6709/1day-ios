@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.cassie.oneday.ui.design.OneDayCanvas
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.R
 import com.cassie.oneday.data.avatar.AvatarMaker
@@ -73,7 +74,7 @@ import com.cassie.oneday.i18n.avatarSkip
 import com.cassie.oneday.i18n.avatarUploadHeadline
 import com.cassie.oneday.i18n.avatarUseBuddy
 import com.cassie.oneday.ui.design.PrimaryActionButton
-import com.cassie.oneday.ui.rooms.oneDaySoftShadow
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayRadius
 import kotlinx.coroutines.Dispatchers
@@ -117,17 +118,19 @@ fun AvatarSetup(onFinish: () -> Unit) {
     }
     fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
 
-    Column(
-        Modifier.fillMaxSize().background(OneDay.colors.canvas).systemBarsPadding().padding(horizontal = 28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
-        when (step) {
-            AvatarStep.UPLOAD -> UploadStep(error, onPick = ::pick, onBuddy = { scope.launch { accept(buddyPng(context)) } }, onSkip = onFinish)
-            AvatarStep.GENERATING -> GeneratingStep(photo)
-            AvatarStep.CONFIRM -> ConfirmStep(
-                result, onAccept = { result?.let(::accept) }, onNewPhoto = { result = null; step = AvatarStep.UPLOAD },
-            )
+    OneDayCanvas(seed = 3) {
+        Column(
+            Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
+            when (step) {
+                AvatarStep.UPLOAD -> UploadStep(error, onPick = ::pick, onBuddy = { scope.launch { accept(buddyPng(context)) } }, onSkip = onFinish)
+                AvatarStep.GENERATING -> GeneratingStep(photo)
+                AvatarStep.CONFIRM -> ConfirmStep(
+                    result, onAccept = { result?.let(::accept) }, onNewPhoto = { result = null; step = AvatarStep.UPLOAD },
+                )
+            }
         }
     }
 }

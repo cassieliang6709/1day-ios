@@ -30,7 +30,7 @@ import com.cassie.oneday.i18n.joinTimedOut
 import com.cassie.oneday.i18n.joining
 import com.cassie.oneday.i18n.ok
 import com.cassie.oneday.model.RoomBody
-import com.cassie.oneday.ui.rooms.glassSurface
+import com.cassie.oneday.ui.design.glassSurface
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayType
 import kotlinx.coroutines.TimeoutCancellationException

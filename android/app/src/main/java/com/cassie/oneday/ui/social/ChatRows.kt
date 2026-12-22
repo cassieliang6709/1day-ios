@@ -48,7 +48,7 @@ import com.cassie.oneday.i18n.chatDeleting
 import com.cassie.oneday.i18n.chatFailedRetry
 import com.cassie.oneday.i18n.chatSending
 import com.cassie.oneday.i18n.thisMoment
-import com.cassie.oneday.ui.rooms.oneDaySoftShadow
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayType
 import java.time.Instant

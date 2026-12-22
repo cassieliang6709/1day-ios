@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -35,6 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.ui.design.oneDaySoftShadow
+import com.cassie.oneday.ui.design.oneDayGlow
+import com.cassie.oneday.ui.design.glassSurface
 import com.cassie.oneday.i18n.enterInviteCode
 import com.cassie.oneday.i18n.greeting
 import com.cassie.oneday.i18n.joinShort
@@ -111,7 +115,7 @@ fun FriendsHeader(onJoin: () -> Unit, onNew: () -> Unit) {
         }
         Spacer(Modifier.width(11.dp))
         Row(
-            Modifier.oneDayGlow(CircleShape, 0.5f).clip(CircleShape).background(OneDay.colors.brandHorizontal)
+            Modifier.oneDayGlow(CircleShape, strength = 0.5f).clip(CircleShape).background(OneDay.colors.brandHorizontal)
                 .clickable(onClick = onNew).padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
@@ -126,7 +130,7 @@ private val HeaderButtonText = OneDayType.caption.copy(fontSize = 12.5.sp, fontW
 @Composable
 fun SignedOutBanner(onSignIn: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().glassSurface(18.dp).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+        Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(18.dp)).padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

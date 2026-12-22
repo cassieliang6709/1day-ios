@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.cassie.oneday.ui.design.OneDayCanvas
 import com.cassie.oneday.BuildConfig
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.R
@@ -85,7 +87,7 @@ import com.cassie.oneday.i18n.skinTitle
 import com.cassie.oneday.i18n.yourNamePlaceholder
 import com.cassie.oneday.ui.avatar.MyAvatarPicker
 import com.cassie.oneday.ui.rooms.OneDayMint
-import com.cassie.oneday.ui.rooms.glassSurface
+import com.cassie.oneday.ui.design.glassSurface
 import com.cassie.oneday.ui.shell.Routes
 import com.cassie.oneday.ui.theme.AppSkin
 import com.cassie.oneday.ui.theme.OneDay
@@ -111,74 +113,76 @@ fun SettingsScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     fun restart() { (context as? Activity)?.recreate() }
 
-    Box(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            SettingsTopBar(onDone = { nav.popBackStack() })
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (signedIn) {
-                    IdentityRow(displayName) { account.setDisplayName(it) }
-                } else {
-                    SignedOutCard(onEmail = { nav.navigate(Routes.EMAIL_SIGN_IN) })
-                }
+    OneDayCanvas(seed = 5) {
+        Box(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+                SettingsTopBar(onDone = { nav.popBackStack() })
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    if (signedIn) {
+                        IdentityRow(displayName) { account.setDisplayName(it) }
+                    } else {
+                        SignedOutCard(onEmail = { nav.navigate(Routes.EMAIL_SIGN_IN) })
+                    }
 
-                SettingsGroup(Strings.displayAndLanguage) {
-                    SettingsOptionRow(
-                        Icons.Filled.Contrast, Strings.appearance, appearance.displayName(),
-                        AppAppearance.entries, { it.displayName() },
-                    ) {
-                        appearance = it
-                        saveAppearance(context, it)
-                        restart()
-                    }
-                    SettingsRowDivider()
-                    SettingsOptionRow(
-                        Icons.Outlined.Palette, Strings.skinTitle, skin.displayName(),
-                        AppSkin.entries, { it.displayName() },
-                    ) {
-                        skin = it
-                        saveSkin(context, it)
-                        restart()
-                    }
-                    SettingsRowDivider()
-                    SettingsOptionRow(
-                        Icons.Filled.Language, Strings.language, language.displayName(),
-                        AppLanguage.entries, { it.displayName() },
-                    ) {
-                        language = it
-                        saveLanguage(context, it)
-                        restart()
-                    }
-                }
-
-                if (signedIn) {
-                    SettingsGroup(Strings.account) {
-                        SettingsStaticRow(Icons.Filled.Verified, signedInLabel(session?.userId), OneDayMint)
+                    SettingsGroup(Strings.displayAndLanguage) {
+                        SettingsOptionRow(
+                            Icons.Filled.Contrast, Strings.appearance, appearance.displayName(),
+                            AppAppearance.entries, { it.displayName() },
+                        ) {
+                            appearance = it
+                            saveAppearance(context, it)
+                            restart()
+                        }
                         SettingsRowDivider()
-                        SettingsButtonRow(
-                            Icons.AutoMirrored.Filled.Logout, Strings.signOut,
-                            onClick = { showSignOutConfirm = true }, accent = OneDay.colors.ink,
-                        )
+                        SettingsOptionRow(
+                            Icons.Outlined.Palette, Strings.skinTitle, skin.displayName(),
+                            AppSkin.entries, { it.displayName() },
+                        ) {
+                            skin = it
+                            saveSkin(context, it)
+                            restart()
+                        }
                         SettingsRowDivider()
-                        SettingsButtonRow(
-                            Icons.Filled.Delete, Strings.deleteAccount,
-                            onClick = { showDeleteConfirm = true }, accent = Color.Red, destructive = true, enabled = !deleting,
-                        )
+                        SettingsOptionRow(
+                            Icons.Filled.Language, Strings.language, language.displayName(),
+                            AppLanguage.entries, { it.displayName() },
+                        ) {
+                            language = it
+                            saveLanguage(context, it)
+                            restart()
+                        }
                     }
-                }
 
-                SmallPrint(uriHandler)
+                    if (signedIn) {
+                        SettingsGroup(Strings.account) {
+                            SettingsStaticRow(Icons.Filled.Verified, signedInLabel(session?.userId), OneDayMint)
+                            SettingsRowDivider()
+                            SettingsButtonRow(
+                                Icons.AutoMirrored.Filled.Logout, Strings.signOut,
+                                onClick = { showSignOutConfirm = true }, accent = OneDay.colors.ink,
+                            )
+                            SettingsRowDivider()
+                            SettingsButtonRow(
+                                Icons.Filled.Delete, Strings.deleteAccount,
+                                onClick = { showDeleteConfirm = true }, accent = Color.Red, destructive = true, enabled = !deleting,
+                            )
+                        }
+                    }
+
+                    SmallPrint(uriHandler)
+                }
             }
-        }
 
-        if (deleting) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircularProgressIndicator(color = OneDay.colors.inkSoft)
-                    Text(Strings.deletingAccount, color = OneDay.colors.inkSoft, fontSize = 15.sp)
+            if (deleting) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CircularProgressIndicator(color = OneDay.colors.inkSoft)
+                        Text(Strings.deletingAccount, color = OneDay.colors.inkSoft, fontSize = 15.sp)
+                    }
                 }
             }
         }
@@ -262,7 +266,7 @@ private fun IdentityRow(displayName: String, onCommit: (String) -> Unit) {
 private fun SignedOutCard(onEmail: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     Column(
-        Modifier.fillMaxWidth().glassSurface(22.dp).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
+        Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(22.dp)).padding(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Image(painterResource(R.drawable.mascot_cream), null, Modifier.size(64.dp))

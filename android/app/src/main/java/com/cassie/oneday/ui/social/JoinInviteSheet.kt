@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -60,6 +59,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.ui.design.oneDayGlow
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.i18n.cancel
 import com.cassie.oneday.i18n.enterInviteCode
 import com.cassie.oneday.i18n.inviteCodeFormatHint
@@ -140,7 +141,7 @@ private fun Header() {
         val shape = RoundedCornerShape(24.dp)
         Box(
             Modifier.size(86.dp, 70.dp)
-                .shadow(10.dp, shape, ambientColor = OneDay.colors.brand.copy(alpha = 0.15f), spotColor = OneDay.colors.brand.copy(alpha = 0.15f))
+                .oneDayGlow(shape, strength = 0.27f)
                 .clip(shape).background(OneDay.colors.surface.copy(alpha = 0.9f)),
             contentAlignment = Alignment.Center,
         ) {
@@ -195,7 +196,7 @@ internal fun CodeSlot(character: String?, active: Boolean) {
     val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier.size(44.dp, 54.dp)
-            .shadow(4.dp, shape, ambientColor = Color.Black.copy(alpha = 0.04f), spotColor = Color.Black.copy(alpha = 0.04f))
+            .oneDaySoftShadow(shape, 0.25f)
             .clip(shape).background(OneDay.colors.surface.copy(alpha = 0.94f))
             .border(
                 if (active) 2.dp else 1.dp,

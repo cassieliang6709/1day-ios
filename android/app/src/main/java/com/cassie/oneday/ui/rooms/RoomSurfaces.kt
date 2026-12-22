@@ -24,10 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,35 +35,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.i18n.roomHasNew
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayRadius
 import com.cassie.oneday.ui.theme.OneDayType
 import java.io.File
-
-// Local copies of iOS oneDaySoftShadow / oneDayGlow / glassSurface. They belong in the shared
-// design package; listed in the hand-over note so the lead can lift them.
-private val ShadowNavy = Color(0xFF0F2E6B)
-
-@Composable
-fun Modifier.oneDaySoftShadow(shape: Shape, strength: Float = 1f): Modifier {
-    val color = if (OneDay.colors.isDark) Color.Black.copy(alpha = 0.32f * strength)
-    else ShadowNavy.copy(alpha = 0.07f * strength)
-    return shadow((9 * strength).dp, shape, clip = false, ambientColor = color, spotColor = color)
-}
-
-@Composable
-fun Modifier.oneDayGlow(shape: Shape, strength: Float = 1f, color: Color = OneDay.colors.brand): Modifier {
-    val c = color.copy(alpha = 0.28f * strength)
-    return shadow((9 * strength).dp, shape, clip = false, ambientColor = c, spotColor = c)
-}
-
-@Composable
-fun Modifier.glassSurface(radius: androidx.compose.ui.unit.Dp = OneDayRadius.card): Modifier {
-    val shape = RoundedCornerShape(radius)
-    return oneDaySoftShadow(shape).clip(shape).background(OneDay.colors.surface)
-        .border(1.dp, OneDay.colors.hairline, shape)
-}
 
 // iOS StoryCoverPlaceholder: tinted bed with a faint camera glyph, shown before any clip exists.
 @Composable

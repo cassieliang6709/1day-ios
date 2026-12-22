@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import com.cassie.oneday.ui.design.OneDayCanvas
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.data.LocalClip
 import com.cassie.oneday.data.rooms.RoomRepository
@@ -93,7 +94,9 @@ fun RoomScreen(code: String, nav: NavController) {
             syncing = true
             RoomRepository.refreshRoom(code)
             syncing = false
-            if (members.size <= 1 && RoomShareNudgeStore.shouldOffer(context, code)) {
+            // iOS only offers once the room exists and I can actually invite: signed in, nobody else yet.
+            val offer = account.session.value != null && RoomRepository.room(code).value != null && members.size <= 1
+            if (offer && RoomShareNudgeStore.shouldOffer(context, code)) {
                 RoomShareNudgeStore.markOffered(context, code)
                 nudge = true
             }
@@ -161,61 +164,63 @@ fun RoomScreen(code: String, nav: NavController) {
         avatarFor = { id -> if (id == myId) myAvatar else members.firstOrNull { it.userId == id }?.avatarFile },
     )
 
-    Column(Modifier.fillMaxSize().background(OneDay.colors.canvas).navigationBarsPadding().imePadding()) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            RoomNavBar(
-                canMakeVlog = peek.visible(dayClips).isNotEmpty(), syncFailed = false,
-                onBack = { nav.popBackStack() }, onMakeVlog = ::makeVlog,
-                onLeave = { leaving = true }, onRetrySync = { scope.launch { RoomRepository.refreshRoom(code) } },
-            )
-            RoomTitleRow(
-                title = room?.title.orEmpty(), syncing = syncing && room == null, showsToday = showsBackToToday,
-                monthLabel = monthLabel(anchor), monthOpen = monthOpen,
-                onToday = ::backToToday, onToggleMonth = { monthOpen = !monthOpen },
-                onRename = if (signedIn) ::rename else null,
-            )
-        }
-        PullToRefreshBox(
-            isRefreshing = pulling,
-            onRefresh = {
-                pulling = true
-                scope.launch { RoomRepository.refreshRoom(code); pulling = false }
-            },
-            modifier = Modifier.weight(1f),
-        ) {
-            Column(
-                Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+    OneDayCanvas(seed = 2) {
+        Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
+            Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                RoomNavBar(
+                    canMakeVlog = peek.visible(dayClips).isNotEmpty(), syncFailed = false,
+                    onBack = { nav.popBackStack() }, onMakeVlog = ::makeVlog,
+                    onLeave = { leaving = true }, onRetrySync = { scope.launch { RoomRepository.refreshRoom(code) } },
+                )
+                RoomTitleRow(
+                    title = room?.title.orEmpty(), syncing = syncing && room == null, showsToday = showsBackToToday,
+                    monthLabel = monthLabel(anchor), monthOpen = monthOpen,
+                    onToday = ::backToToday, onToggleMonth = { monthOpen = !monthOpen },
+                    onRename = if (signedIn) ::rename else null,
+                )
+            }
+            PullToRefreshBox(
+                isRefreshing = pulling,
+                onRefresh = {
+                    pulling = true
+                    scope.launch { RoomRepository.refreshRoom(code); pulling = false }
+                },
+                modifier = Modifier.weight(1f),
             ) {
-                if (!signedIn) RoomSignedOutLine(onSignIn = { nav.navigate(Routes.SIGN_IN) })
-                RoomDateStrip(
-                    selected = selectedDay, anchor = anchor, expanded = monthOpen,
-                    hasClips = { it in filmedDays },
-                    onSelect = { selectedDay = it; filterPerson = null; monthOpen = false },
-                    onAnchorChange = { anchor = it },
-                )
-                RoomPeopleRow(
-                    columns = columns, isToday = isToday, canFilm = isToday, signedOut = !signedIn,
-                    selected = filterPerson, hasPoked = { it in poked.value },
-                    onSelect = { id -> filterPerson = if (filterPerson == id) null else id },
-                    onOpenPerson = { nav.navigate(Routes.person(code, it)) },
-                    onFilm = ::film, onPoke = ::poke,
-                    onInvite = if (room != null) ::share else null,
-                )
-                filterPerson?.let { id -> SeeAllLink { nav.navigate(Routes.person(code, id)) } }
-                if (everyoneFilmedToday(columns, today, zone)) EveryoneFilmedCard(::makeVlog)
-                if (dayClips.isEmpty()) {
-                    if (isToday && signedIn) FilmTodaySlot(::film)
-                    Spacer(Modifier.weight(1f))
-                } else {
-                    RoomClipGrid(code, shownColumns, room?.orientation == "landscape", actions, Modifier.weight(1f))
+                Column(
+                    Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (!signedIn) RoomSignedOutLine(onSignIn = { nav.navigate(Routes.SIGN_IN) })
+                    RoomDateStrip(
+                        selected = selectedDay, anchor = anchor, expanded = monthOpen,
+                        hasClips = { it in filmedDays },
+                        onSelect = { selectedDay = it; filterPerson = null; monthOpen = false },
+                        onAnchorChange = { anchor = it },
+                    )
+                    RoomPeopleRow(
+                        columns = columns, isToday = isToday, canFilm = isToday, signedOut = !signedIn,
+                        selected = filterPerson, hasPoked = { it in poked.value },
+                        onSelect = { id -> filterPerson = if (filterPerson == id) null else id },
+                        onOpenPerson = { nav.navigate(Routes.person(code, it)) },
+                        onFilm = ::film, onPoke = ::poke,
+                        onInvite = if (room != null) ::share else null,
+                    )
+                    filterPerson?.let { id -> SeeAllLink { nav.navigate(Routes.person(code, id)) } }
+                    if (everyoneFilmedToday(columns, today, zone)) EveryoneFilmedCard(::makeVlog)
+                    if (dayClips.isEmpty()) {
+                        if (isToday && signedIn) FilmTodaySlot(::film)
+                        Spacer(Modifier.weight(1f))
+                    } else {
+                        RoomClipGrid(code, shownColumns, room?.orientation == "landscape", actions, Modifier.weight(1f))
+                    }
                 }
             }
-        }
-        if (signedIn) {
-            RoomChatBar(draft, { draft = it }, ::sendChat, onChat = {
-                nav.navigate(Routes.chat(code))
-            })
+            if (signedIn) {
+                RoomChatBar(draft, { draft = it }, ::sendChat, onChat = {
+                    nav.navigate(Routes.chat(code))
+                })
+            }
         }
     }
 
