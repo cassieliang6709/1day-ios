@@ -1,6 +1,6 @@
 # 安卓版差距清单（对照 iOS 源码）
 
-2026-12-23 夜间写。iOS（`ios/AISetlog/`）是参照，`DESIGN.md` 是规范。工人按自己负责的那块从 P0 往下改。
+2026-12-23 夜间写。iOS（`ios/AISetlog/`）是参照，`DESIGN.md` 是规范。工程师按自己负责的那块从 P0 往下改。
 
 - **P0**：坏了，或者一眼看上去就是坏的
 - **P1**：明显跟 iOS 不一样，用户会注意到
@@ -11,10 +11,10 @@
 | 谁 | 管哪些 |
 |---|---|
 | 总负责（feat/android-app） | 第 1 节共享层：`ui/theme/`、`ui/design/`、`ui/shell/`、截图测试 |
-| 工人 A | 第 2 节：拍摄、回看、片段播放、「我的」、成片 |
-| 工人 B | 第 3 节：房间列表、房间页、聊天、个人页、建房、加入、设置、登录、引导 |
+| 工程师 A | 第 2 节：拍摄、回看、片段播放、「我的」、成片 |
+| 工程师 B | 第 3 节：房间列表、房间页、聊天、个人页、建房、加入、设置、登录、引导 |
 
-工人不改第 1 节的文件。需要共享组件改动，写进报告，由总负责来改。
+工程师不改第 1 节的文件。需要共享组件改动，写进报告，由总负责来改。
 
 ## 0. 看图：不开模拟器的截图测试
 
@@ -22,7 +22,7 @@
 cd android && ./gradlew recordRoborazziDebug --tests '*ScreensTest*' --max-workers=2
 ```
 
-图会输出到 `android/screenshots/`（git 不追踪）。页面清单在 `app/src/test/java/com/cassie/oneday/screens/ScreensTest.kt`，新页面加一行 `Page(...)`。当前截图里的数据都是空的（没登录、没片段），只能看布局和样式，看不出有数据时的样子。
+图会输出到 `android/screenshots/`（git 不追踪）。第一次跑时 Robolectric 要用一个 207MB 的安卓运行时，已经通过代理下载好，放在 `~/.m2` 里，三个 worktree 共用；如果测试卡在 `testDebugUnitTest` 不动，先查这个 jar 在不在。页面清单在 `app/src/test/java/com/cassie/oneday/screens/ScreensTest.kt`，新页面加一行 `Page(...)`。当前截图里的数据都是空的（没登录、没片段），只能看布局和样式，看不出有数据时的样子。
 
 ---
 
@@ -30,14 +30,15 @@ cd android && ./gradlew recordRoborazziDebug --tests '*ScreensTest*' --max-worke
 
 | 级别 | 问题 | iOS 怎么做 | 改法 |
 |---|---|---|---|
+| ✅ 已做 | `ui/design/Depth.kt`：`oneDaySoftShadow`、`oneDayGlow`、`glassSurface`、`overVideoControl`、`OneDayCanvas` 可以直接用 | | 页面要用景深效果时，调这几个，不要自己写 `shadow()` |
 | P1 | 整个 App 看着发平：没有景深 | `OneDayCanvas` 背景有模糊光斑（`DesignSystem/OneDaySurfaces.swift:3-45`）；`glassSurface`、材质毛玻璃（同文件 `:61-104`）；卡片和按钮带 `oneDaySoftShadow` / `oneDayGlow`（`Resources/Theme.swift:247-269`） | 加共享的 `Modifier.oneDaySoftShadow()`、`oneDayGlow()`、`glassSurface()` 和 `OneDayCanvas` 背景，再给共享组件补上 |
-| P1 | `SoftActionButton` 底色用错 | `SoftActionStyle` 是 `surface`（白）+ 1pt `hairline` 描边 + 软阴影 0.6（`OneDayControls.swift:39-52`） | Android 用的是 `surfaceSoft`，没描边也没阴影（`Components.kt:95-101`）。登录页、房间页都用它，改一处全改 |
-| P1 | `PrimaryActionButton` 没有光晕 | 主按钮带 `oneDayGlow`（`OneDayControls.swift:18-36`） | 加 glow |
-| P1 | `IconBubble` 是一个扁平圆 | 材质模糊 + 白色 55% 描边 + 阴影（`OneDayControls.swift:99-142`） | 跟着 glassSurface 一起改 |
+| ✅ 已修 | `SoftActionButton` 底色用错 | `SoftActionStyle` 是 `surface`（白）+ 1pt `hairline` 描边 + 软阴影 0.6（`OneDayControls.swift:39-52`） | Android 用的是 `surfaceSoft`，没描边也没阴影（`Components.kt:95-101`）。登录页、房间页都用它，改一处全改 |
+| ✅ 已修 | `PrimaryActionButton` 没有光晕 | 主按钮带 `oneDayGlow`（`OneDayControls.swift:18-36`） | 加 glow |
+| ✅ 已修 | `IconBubble` 是一个扁平圆（新参数 `overVideo = true` 用在视频上面） | 材质模糊 + 白色 55% 描边 + 阴影（`OneDayControls.swift:99-142`） | 跟着 glassSurface 一起改 |
 | P1 | 字体不是圆体 | 每个字号都是 `design: .rounded` | SF Rounded 不能打包进 Android。换成可以免费打包的圆体（Nunito / Quicksand，OFL 授权），只管西文和数字，中文回退系统字体 |
-| P1 | 底部 tab 切换时胶囊直接跳过去 | `matchedGeometryEffect` 让胶囊滑过去，切换时有触感反馈（`FloatingTabBar.swift:20-54`） | 用 `animateDpAsState` 让指示胶囊滑动；切换时触感反馈 |
+| ✅ 已修 | 底部 tab 切换时胶囊直接跳过去 | `matchedGeometryEffect` 让胶囊滑过去，切换时有触感反馈（`FloatingTabBar.swift:20-54`） | 用 `animateDpAsState` 让指示胶囊滑动；切换时触感反馈 |
 | P1 | 设置、登录、加入房间全是整页推进 | 都是 sheet：半屏或大屏，能下拉关掉 | `ui/shell` 给这三个加 `ModalBottomSheet` 的入口；页面内容不用改 |
-| P2 | 关闭按钮的样式各页不统一 | 一律用 `IconBubble(xmark)` | 共享一个 `CloseBubble`，工人各自换上 |
+| P2 | 关闭按钮的样式各页不统一 | 一律用 `IconBubble(xmark)` | 共享一个 `CloseBubble`，工程师各自换上 |
 | P2 | 底部 tab 栏的底色 | `.regularMaterial` | 跟 glassSurface 一起改 |
 | P2 | 头像颜色和 iOS 的 `Identity.tint` 色值不一样 | `Theme.swift:114-121` | 用同一组 8 个色值 |
 | P2 | 蓝色皮肤的 `brandLight` 是写死的 4D93FF | iOS 按 HSB 从品牌色算（`Theme.swift:66-82`） | 用同样的算法 |
@@ -46,7 +47,12 @@ cd android && ./gradlew recordRoborazziDebug --tests '*ScreensTest*' --max-worke
 
 ---
 
-## 2. 工人 A：拍摄、回看、播放、我的、成片
+## 2. 工程师 A：拍摄、回看、播放、我的、成片
+
+### 截图里一眼能看到的
+
+- **P0** 拍摄 tab 没有权限时，显示「相机 / 通知」那一页，主按钮「好的」被底部 tab 栏盖住，点不到（截图 `03-camera.png`；Cassie 的录屏里也是这样）。`CameraScreen.kt` 里的权限页底部要留出 `OneDaySpace.tabBarClearance`。这一页本身也太空了，可以对照 iOS `PermissionPrimerView.swift` 改。
+- **P1** 成片页在没有片段时，把异常信息「no clips」原样显示在页面上（`05-film.png`，来源是 `FilmMaker.kt:41` 的 `StitchFailed`）。改成双语的空状态，或者在没有片段时直接不让进这个页面。
 
 ### 片段播放
 
@@ -86,7 +92,7 @@ cd android && ./gradlew recordRoborazziDebug --tests '*ScreensTest*' --max-worke
 
 ---
 
-## 3. 工人 B：房间、朋友、聊天、设置、登录、引导
+## 3. 工程师 B：房间、朋友、聊天、设置、登录、引导
 
 ### 房间页
 

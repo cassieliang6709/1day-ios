@@ -31,6 +31,8 @@ data class OneDayColors(
     val surface: Color,
     val surfaceSoft: Color,
     val hairline: Color,
+    val sky: Color,
+    val cyan: Color,
     val isDark: Boolean,
 ) {
     val brandGradient: Brush get() = Brush.linearGradient(listOf(brand, brandLight))
@@ -57,8 +59,16 @@ fun oneDayColors(skin: AppSkin, dark: Boolean): OneDayColors {
         surfaceSoft = pick(0xFFF1CC, 0x3A2F22, 0xDCEBFF, 0x22304D),
         hairline = if (dark) Color.White.copy(alpha = 0.16f)
         else (if (cream) hex(0x3A2B1B) else hex(0x1677FF)).copy(alpha = 0.10f),
+        sky = if (cream) hex(0xFFD98A) else hex(0x7FB4FF),
+        cyan = if (cream) hex(0xFFB86B) else hex(0x38B6FF),
         isDark = dark,
     )
+}
+
+object OneDayPalette {
+    val lavender = hex(0xB3A4FF)
+    val mint = hex(0x5FD6B4)
+    val identityNavy = hex(0x0F2E6B)
 }
 
 object OneDayRadius {
