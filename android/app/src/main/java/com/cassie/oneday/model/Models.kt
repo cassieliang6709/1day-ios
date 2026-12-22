@@ -186,3 +186,12 @@ data class MediaKey(val key: String)
 
 @Serializable
 data class IdentityTokenBody(val identityToken: String)
+
+@Serializable
+data class EmailStartBody(val email: String, val language: String)
+
+@Serializable
+data class EmailVerifyBody(val email: String, val code: String)
+
+@Serializable
+data class EmailErrorBody(val error: String = "", val retryAfter: Int? = null, val attemptsLeft: Int? = null)

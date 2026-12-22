@@ -1,6 +1,7 @@
 package com.cassie.oneday
 
 import android.app.Application
+import com.cassie.oneday.api.EmailAuth
 import com.cassie.oneday.api.OneDayApi
 import com.cassie.oneday.api.RoomApi
 import com.cassie.oneday.api.SessionStore
@@ -11,6 +12,8 @@ class OneDayApp : Application() {
     lateinit var sessions: SessionStore
         private set
     lateinit var api: OneDayApi
+        private set
+    lateinit var emailAuth: EmailAuth
         private set
     lateinit var rooms: RoomApi
         private set
@@ -25,6 +28,7 @@ class OneDayApp : Application() {
         com.cassie.oneday.ui.settings.applySavedLanguage(this)
         sessions = SessionStore(this)
         api = OneDayApi(sessions)
+        emailAuth = EmailAuth(api, sessions, OneDayApi.defaultClient())
         rooms = RoomApi(api)
         account = AccountStore(this, sessions)
         library = ClipLibrary(this)

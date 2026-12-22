@@ -55,6 +55,7 @@ import com.cassie.oneday.R
 import com.cassie.oneday.i18n.AppLanguage
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.ui.design.GoogleSignInButton
+import com.cassie.oneday.ui.design.TextActionButton
 import com.cassie.oneday.ui.shell.Routes
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayRadius
@@ -102,7 +103,7 @@ fun SettingsScreen(nav: NavController) {
                 if (signedIn) {
                     IdentityRow(displayName) { account.setDisplayName(it) }
                 } else {
-                    SignedOutCard { nav.navigate(Routes.SIGN_IN) }
+                    SignedOutCard(onSignIn = { nav.navigate(Routes.SIGN_IN) }, onEmail = { nav.navigate(Routes.EMAIL_SIGN_IN) })
                 }
 
                 SettingsGroup(Strings.pick("显示与语言", "Display & Language")) {
@@ -128,7 +129,7 @@ fun SettingsScreen(nav: NavController) {
                 if (signedIn) {
                     SettingsGroup(Strings.pick("账号", "Account")) {
                         SettingsStaticRow(
-                            Icons.Filled.CheckCircle, Strings.pick("已用 Google 登录", "Signed in with Google"),
+                            Icons.Filled.CheckCircle, signedInLabel(session?.userId),
                             OneDay.colors.brandText,
                         )
                         SettingsRowDivider()
@@ -195,7 +196,7 @@ private fun IdentityRow(displayName: String, onCommit: (String) -> Unit) {
 }
 
 @Composable
-private fun SignedOutCard(onSignIn: () -> Unit) {
+private fun SignedOutCard(onSignIn: () -> Unit, onEmail: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(OneDay.colors.surface, RoundedCornerShape(OneDayRadius.card))
             .padding(horizontal = OneDaySpace.l, vertical = OneDaySpace.xl),
@@ -206,6 +207,7 @@ private fun SignedOutCard(onSignIn: () -> Unit) {
         Text(Strings.pick("还没登录", "Not signed in"), style = OneDayType.headline, color = OneDay.colors.ink)
         Spacer(Modifier.height(OneDaySpace.m))
         GoogleSignInButton(onClick = onSignIn, height = 46)
+        TextActionButton(Strings.pick("用邮箱登录", "Continue with email"), onClick = onEmail)
     }
 }
 
@@ -225,3 +227,10 @@ private fun SmallPrint(uriHandler: UriHandler) {
         Text(version, style = OneDayType.caption, color = OneDay.colors.inkFaint)
     }
 }
+
+private fun signedInLabel(userId: String?): String =
+    if (userId?.startsWith("email:") == true) {
+        Strings.pick("已用邮箱登录", "Signed in with email")
+    } else {
+        Strings.pick("已用 Google 登录", "Signed in with Google")
+    }

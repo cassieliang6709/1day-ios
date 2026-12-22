@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,13 +29,15 @@ import androidx.navigation.NavController
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.ui.design.GoogleSignInButton
+import com.cassie.oneday.ui.design.SoftActionButton
+import com.cassie.oneday.ui.shell.Routes
 import com.cassie.oneday.ui.design.TextActionButton
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
 import com.cassie.oneday.ui.theme.OneDayType
 import kotlinx.coroutines.launch
 
-// Ports Views/Settings/SignInView.swift (Google only: no AppleSignInButton, no DEBUG test identity).
+// Ports Views/Settings/SignInView.swift (Google and email: no AppleSignInButton, no DEBUG test identity).
 @Composable
 fun SignInScreen(nav: NavController) {
     val context = LocalContext.current
@@ -92,6 +95,13 @@ fun SignInScreen(nav: NavController) {
             },
             height = 50,
         )
+        Spacer(Modifier.height(OneDaySpace.s))
+        SoftActionButton(
+            Strings.pick("用邮箱登录", "Continue with email"),
+            onClick = { nav.navigate(Routes.EMAIL_SIGN_IN) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(OneDaySpace.s))
 
         TextActionButton(Strings.pick("先不了", "Not now"), onClick = { nav.popBackStack() })
     }

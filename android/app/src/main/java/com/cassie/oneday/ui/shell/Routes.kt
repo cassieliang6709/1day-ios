@@ -10,6 +10,7 @@ object Routes {
     fun person(code: String, author: String) = "person/$code/${android.net.Uri.encode(author)}"
     const val SETTINGS = "settings"
     const val SIGN_IN = "signin"
+    const val EMAIL_SIGN_IN = "signin/email"
     const val MINE = "mine"
     const val FILM = "film"
     const val JOIN = "join?code={code}"

@@ -29,6 +29,13 @@ android {
         buildConfigField("String", "PICK_URL", "\"https://oneday-api.liangyue.site/api/pick-clips\"")
     }
 
+    buildTypes {
+        debug {
+            // local.properties can point a debug build at `wrangler dev` (http://10.0.2.2:8787 from the emulator).
+            localProps.getProperty("apiBaseUrl")?.let { buildConfigField("String", "API_BASE_URL", "\"$it\"") }
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

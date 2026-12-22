@@ -96,6 +96,7 @@ fun SoftActionButton(text: String, onClick: () -> Unit, modifier: Modifier = Mod
     Box(
         modifier.clip(CircleShape).background(OneDay.colors.surfaceSoft).clickable(onClick = onClick)
             .padding(horizontal = OneDaySpace.xl, vertical = 15.dp),
+        contentAlignment = Alignment.Center,
     ) { Text(text, style = OneDayType.callout, color = OneDay.colors.brandText) }
 }
 

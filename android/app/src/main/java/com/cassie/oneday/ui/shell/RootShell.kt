@@ -26,6 +26,7 @@ import com.cassie.oneday.ui.mine.MineScreen
 import com.cassie.oneday.ui.room.RoomScreen
 import com.cassie.oneday.ui.rooms.RoomsScreen
 import com.cassie.oneday.ui.settings.SettingsScreen
+import com.cassie.oneday.ui.settings.EmailSignInScreen
 import com.cassie.oneday.ui.settings.SignInScreen
 import com.cassie.oneday.ui.social.ChatScreen
 import com.cassie.oneday.ui.social.CreateRoomScreen
@@ -55,6 +56,7 @@ fun RootShell(pendingJoin: String?, onJoinHandled: () -> Unit) {
         }
         composable(Routes.SETTINGS) { SettingsScreen(nav) }
         composable(Routes.SIGN_IN) { SignInScreen(nav) }
+        composable(Routes.EMAIL_SIGN_IN) { EmailSignInScreen(nav) }
         composable(Routes.MINE) { MineScreen(nav) }
         composable(Routes.FILM) { FilmScreen(nav) }
         composable("join") { JoinRoomScreen(null, nav) }
