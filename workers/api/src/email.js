@@ -111,7 +111,12 @@ async function startEmail(request, env) {
     .run();
 
   const sent = await deliver(env, email, code, body.language === 'zh');
-  if (!sent) return json({ error: 'unavailable' }, 503);
+  if (!sent) {
+    // The mail never left, so don't make the user wait out the resend gap or leave a live code behind.
+    // The daily send count stays, so a broken mailer still can't be hammered.
+    await env.DB.prepare('UPDATE email_codes SET sent_at = 0, expires_at = 0 WHERE email = ?').bind(email).run();
+    return json({ error: 'unavailable' }, 503);
+  }
   return json({ ok: true, expiresIn: CODE_TTL_S });
 }
 
