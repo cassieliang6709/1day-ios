@@ -16,7 +16,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.decodeFromJsonElement
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -92,15 +91,11 @@ class MoodStore(context: Context) {
         }
     }
 
-    // RoomApi.MoodPage types entries as raw JsonElement; decode each row defensively like iOS's Lossy<Row>.
     private suspend fun fetchChanges(rooms: com.cassie.oneday.api.RoomApi) {
         var cursor = prefs.getLong(cursorKey(), 0)
         repeat(50) {
             val page = rooms.moods(cursor)
-            val rows = page.entries.mapNotNull { element ->
-                runCatching { json.decodeFromJsonElement(MoodRow.serializer(), element) }.getOrNull()
-            }
-            merge(rows)
+            merge(page.entries)
             cursor = page.cursor
             prefs.edit().putLong(cursorKey(), cursor).apply()
             if (!page.more) return

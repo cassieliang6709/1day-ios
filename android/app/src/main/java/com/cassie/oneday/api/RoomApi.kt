@@ -18,7 +18,6 @@ import com.cassie.oneday.model.ReactionWrite
 import com.cassie.oneday.model.RoomBody
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.JsonElement
 import java.io.File
 
 class RoomApi(val api: OneDayApi) {
@@ -94,7 +93,14 @@ class RoomApi(val api: OneDayApi) {
         )
     }
 
-    @Serializable data class MoodPage(val entries: List<JsonElement> = emptyList(), val cursor: Long = 0, val more: Boolean = false)
+    object MoodRows : LossyListSerializer<MoodRow>(MoodRow.serializer())
+
+    @Serializable
+    data class MoodPage(
+        @Serializable(with = MoodRows::class) val entries: List<MoodRow> = emptyList(),
+        val cursor: Long = 0,
+        val more: Boolean = false,
+    )
     @Serializable private data class MoodPut(val entries: List<MoodRow>)
 
     suspend fun moods(after: Long): MoodPage = api.get(MoodPage.serializer(), "moods", query = mapOf("after" to after.toString()))
