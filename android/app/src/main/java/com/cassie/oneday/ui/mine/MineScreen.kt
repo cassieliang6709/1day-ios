@@ -24,6 +24,8 @@ import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.data.LocalClip
 import com.cassie.oneday.film.FilmSelectionHolder
 import com.cassie.oneday.ui.shell.Routes
+import com.cassie.oneday.ui.shell.Tab
+import com.cassie.oneday.ui.shell.openTab
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
 import java.time.LocalDate
@@ -103,7 +105,7 @@ fun MineScreen(nav: NavController) {
                                 playing = clip
                             }
                         },
-                        onFilmToday = { nav.popBackStack() },
+                        onFilmToday = { nav.openTab(Tab.CAMERA) },
                     )
                 }
             }
