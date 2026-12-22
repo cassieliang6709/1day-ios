@@ -51,27 +51,11 @@ fun SignInGate(nav: NavController, message: String, content: @Composable () -> U
     }
 }
 
-// iOS Identity.tint(for:) 按作者名哈希取色；这里简化成同样思路的固定色板，保证同一个名字颜色稳定。
-private val TintPalette = listOf(
-    Color(0xFFE0735C), Color(0xFF5CA8E0), Color(0xFF5CC296), Color(0xFFC79B4B),
-    Color(0xFF9B7FE0), Color(0xFFE05C9B), Color(0xFF4BAFC7), Color(0xFFA3B35C),
-)
-
-fun identityTint(name: String): Color {
-    if (name.isEmpty()) return TintPalette[0]
-    val hash = name.fold(0) { acc, c -> acc * 31 + c.code }
-    return TintPalette[hash.mod(TintPalette.size)]
-}
+fun identityTint(name: String): Color = com.cassie.oneday.ui.rooms.identityTint(name)
 
 @Composable
-fun AvatarDot(name: String, size: Dp, modifier: Modifier = Modifier) {
-    val initial = name.trim().firstOrNull()?.uppercase() ?: "?"
-    Box(
-        modifier.size(size).clip(CircleShape).background(identityTint(name).copy(alpha = 0.22f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(initial, style = OneDayType.caption, color = identityTint(name))
-    }
+fun AvatarDot(name: String, size: Dp, modifier: Modifier = Modifier, avatarFile: java.io.File? = null) {
+    com.cassie.oneday.ui.rooms.RoomAvatar(name.ifEmpty { null }, avatarFile, size, modifier)
 }
 
 private val clockFormatter = DateTimeFormatter.ofPattern("HH:mm")
