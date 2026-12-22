@@ -4,6 +4,7 @@ import {
   userIdFor,
   verifyIdentityToken,
 } from './auth.js';
+import { EMAIL_SIGN_IN } from './email.js';
 import { caller, HttpError, json } from './http.js';
 import { mediaRoutes } from './media.js';
 import { moodRoutes } from './moods.js';
@@ -72,6 +73,7 @@ const SIGN_IN = {
   '/auth/apple': (request, env) => signIn('apple', request, env),
   '/auth/google': (request, env) => signIn('google', request, env),
   '/auth/refresh': refresh,
+  ...EMAIL_SIGN_IN,
 };
 
 const API_HEADS = new Set([

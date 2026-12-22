@@ -1,1 +1,4 @@
 SESSION_SECRET=
+# Email sign-in. Without RESEND_API_KEY, set EMAIL_DEV_LOG=1 locally to print codes to the console.
+RESEND_API_KEY=
+EMAIL_DEV_LOG=
