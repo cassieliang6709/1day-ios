@@ -55,6 +55,14 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.cassie.oneday.data.rooms.ClipThumbnails
+import com.cassie.oneday.data.rooms.RoomRepository
+import com.cassie.oneday.ui.rooms.RoomAvatar
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val AvatarSize = 26.dp
 val OneDayLavender = Color(0xFFB3A4FF)
@@ -84,6 +92,7 @@ fun ChatBubble(
     startsRun: Boolean,
     isMyLatest: Boolean,
     deleting: Boolean,
+    avatarFile: File?,
     quoteLabel: (Int) -> String,
     onOpenMoment: ((Int) -> Unit)?,
     onLongPress: () -> Unit,
@@ -94,7 +103,7 @@ fun ChatBubble(
             Spacer(Modifier.weight(1f).width(40.dp))
         } else {
             Box(Modifier.padding(top = if (namesAuthor) 19.dp else 0.dp).size(AvatarSize)) {
-                if (startsRun) AvatarDot(entry.message.authorName, AvatarSize)
+                if (startsRun) RoomAvatar(entry.message.authorName, avatarFile, AvatarSize)
             }
         }
         Column(
@@ -174,10 +183,16 @@ private fun Quote(label: String, mine: Boolean, onOpen: (() -> Unit)?) {
 
 // iOS clipRow: "Alex filmed a clip · moment" over a 116×154 scrimmed thumbnail with a big clock.
 @Composable
-fun ChatClipRow(event: ClipEventUi, onOpen: () -> Unit) {
+fun ChatClipRow(code: String, event: ClipEventUi, onOpen: () -> Unit) {
     val mine = event.isMine
-    val file by produceState<java.io.File?>(initialValue = null, event.clip.id) {
-        value = runCatching { downloadClip("chat", event.clip) }.getOrNull()
+    // iOS ClipTile reads the room's own cached video, so the chat reuses the room page's cover
+    // instead of downloading every clip a second time.
+    val cover by produceState<File?>(initialValue = null, event.clip.id) {
+        value = withContext(Dispatchers.IO) {
+            val cached = RoomRepository.clipFile(code, event.clip).takeIf { it.exists() }
+            val video = cached ?: runCatching { downloadClip("chat", event.clip) }.getOrNull()
+            video?.let { runCatching { ClipThumbnails.ensure(it) }.getOrNull() }
+        }
     }
     val label = Strings.chatClipEvent(event.displayName, event.momentTitle)
     val clock = formatClock(event.clip.recordedAt)
@@ -194,7 +209,9 @@ fun ChatClipRow(event: ClipEventUi, onOpen: () -> Unit) {
                 Modifier.size(116.dp, 154.dp).clip(shape).border(1.dp, OneDay.colors.hairline, shape)
                     .clickable(onClick = onOpen).semantics { contentDescription = "$label, $clock" },
             ) {
-                ClipThumbnail(file, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                    cover?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+                }
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)))
                 val shadow = Shadow(Color.Black.copy(alpha = 0.35f), blurRadius = 6f)
                 Icon(

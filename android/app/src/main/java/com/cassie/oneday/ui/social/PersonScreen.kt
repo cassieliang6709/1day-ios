@@ -54,6 +54,13 @@ import java.time.LocalDate
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.io.File
+import coil3.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.cassie.oneday.data.rooms.ClipThumbnails
+import com.cassie.oneday.data.rooms.RoomRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.cassie.oneday.ui.rooms.RoomAvatar
 
 @Composable
 fun PersonScreen(code: String, authorId: String, nav: NavController) {
@@ -75,6 +82,8 @@ private fun PersonScreenBody(code: String, authorId: String, nav: NavController)
     var loading by remember { mutableStateOf(true) }
     var poked by remember { mutableStateOf(false) }
     var playingClip by remember { mutableStateOf<ClipBody?>(null) }
+    val members by RoomRepository.members(code).collectAsState()
+    val avatarFile = members.firstOrNull { it.userId == authorId }?.avatarFile
 
     LaunchedEffect(code, authorId) {
         loading = true
@@ -107,7 +116,7 @@ private fun PersonScreenBody(code: String, authorId: String, nav: NavController)
             } else {
                 Column(Modifier.fillMaxSize().padding(horizontal = OneDaySpace.xl)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AvatarDot(displayName, 44.dp)
+                        RoomAvatar(displayName, avatarFile, 44.dp)
                         Spacer(Modifier.size(OneDaySpace.m))
                         Text(displayName, style = OneDayType.title, color = OneDay.colors.ink, modifier = Modifier.weight(1f))
                         if (!mine) {
@@ -135,7 +144,7 @@ private fun PersonScreenBody(code: String, authorId: String, nav: NavController)
                             contentPadding = PaddingValues(bottom = OneDaySpace.tabBarClearance),
                         ) {
                             items(clips, key = { it.id }) { clip ->
-                                PersonClipTile(clip, momentTitle(momentTitles, clip.day)) {
+                                PersonClipTile(code, clip, momentTitle(momentTitles, clip.day)) {
                                     playingClip = clip
                                 }
                             }
@@ -172,15 +181,21 @@ private fun PokeButton(poked: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PersonClipTile(clip: ClipBody, title: String?, onOpen: () -> Unit) {
-    val file by produceState<File?>(initialValue = null, clip.id) {
-        value = runCatching { downloadClip("person", clip) }.getOrNull()
+private fun PersonClipTile(code: String, clip: ClipBody, title: String?, onOpen: () -> Unit) {
+    val cover by produceState<File?>(initialValue = null, clip.id) {
+        value = withContext(Dispatchers.IO) {
+            val cached = RoomRepository.clipFile(code, clip).takeIf { it.exists() }
+            val video = cached ?: runCatching { downloadClip("person", clip) }.getOrNull()
+            video?.let { runCatching { ClipThumbnails.ensure(it) }.getOrNull() }
+        }
     }
     Box(
         Modifier.fillMaxWidth().aspectRatio(3f / 4f).clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onOpen),
     ) {
-        ClipThumbnail(file, Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            cover?.let { AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        }
         Icon(
             Icons.Filled.PlayArrow, contentDescription = null, tint = Color.White.copy(alpha = 0.9f),
             modifier = Modifier.align(Alignment.Center).size(28.dp),

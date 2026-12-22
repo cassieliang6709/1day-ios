@@ -135,6 +135,8 @@ private fun ChatBody(code: String, initialMoment: Int?, onOpenMoment: ((Int) -> 
     val scope = rememberCoroutineScope()
     val room by RoomRepository.room(code).collectAsState()
     val roomClips by RoomRepository.clips(code).collectAsState()
+    val members by RoomRepository.members(code).collectAsState()
+    val avatars = remember(members) { members.associate { it.userId to it.avatarFile } }
     var moment by remember { mutableStateOf(initialMoment) }
 
     val clipEvents = remember(roomClips, room, myId) {
@@ -206,6 +208,7 @@ private fun ChatBody(code: String, initialMoment: Int?, onOpenMoment: ((Int) -> 
                         is MsgItem -> ChatBubble(
                             entry = item.entry,
                             mine = item.entry.message.authorId == myId,
+                            avatarFile = avatars[item.entry.message.authorId],
                             namesAuthor = namesAuthor(item.entry),
                             startsRun = startsRun(index),
                             isMyLatest = item.entry.id == myLatestId,
@@ -215,7 +218,7 @@ private fun ChatBody(code: String, initialMoment: Int?, onOpenMoment: ((Int) -> 
                             onLongPress = { deletionCandidate = item.entry.id },
                             onRetry = { scope.launch { chat.retry(item.entry.id) } },
                         )
-                        is ClipItem -> ChatClipRow(item.event) {
+                        is ClipItem -> ChatClipRow(code, item.event) {
                             val open = onOpenMoment
                             if (open != null) open(item.event.clip.day)
                             else playingClip = item.event.clip
