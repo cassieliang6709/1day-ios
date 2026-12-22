@@ -1,7 +1,10 @@
 package com.cassie.oneday.ui.shell
 
+import androidx.navigation.NavController
+
 object Routes {
     const val TABS = "tabs"
+    const val TAB_REQUEST = "tab"
     const val ROOM = "room/{code}"
     fun room(code: String) = "room/$code"
     const val CHAT = "chat/{code}"
@@ -19,3 +22,10 @@ object Routes {
 }
 
 enum class Tab { CAMERA, ROOMS }
+
+// Pages pushed on top of the tabs (room, mine) need to land on a specific tab, not just whichever
+// one was showing before; the request rides on the tabs entry's saved state so it survives the pop.
+fun NavController.openTab(tab: Tab) {
+    getBackStackEntry(Routes.TABS).savedStateHandle[Routes.TAB_REQUEST] = tab.name
+    popBackStack(Routes.TABS, inclusive = false)
+}

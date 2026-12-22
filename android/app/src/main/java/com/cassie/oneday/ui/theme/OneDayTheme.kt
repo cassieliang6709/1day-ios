@@ -1,6 +1,7 @@
 package com.cassie.oneday.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.darkColorScheme
@@ -109,11 +110,33 @@ object OneDay {
         @Composable get() = LocalOneDayColors.current
 }
 
+// Material reads its own slots for dialogs, menus, switches and text fields. Left at defaults they
+// paint a lavender container with brand-yellow buttons, which is unreadable; brandText is the
+// brand colour that passes contrast on surface.
+private fun materialScheme(c: OneDayColors): ColorScheme {
+    val base = if (c.isDark) darkColorScheme() else lightColorScheme()
+    return base.copy(
+        primary = c.brandText,
+        onPrimary = c.surface,
+        background = c.canvas,
+        onBackground = c.ink,
+        surface = c.surface,
+        onSurface = c.ink,
+        onSurfaceVariant = c.inkSoft,
+        surfaceContainerLowest = c.surface,
+        surfaceContainerLow = c.surface,
+        surfaceContainer = c.surface,
+        surfaceContainerHigh = c.surface,
+        surfaceContainerHighest = c.surfaceSoft,
+        outline = c.inkFaint,
+        outlineVariant = c.hairline,
+    )
+}
+
 @Composable
 fun OneDayTheme(skin: AppSkin = AppSkin.CREAM, dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
     val colors = oneDayColors(skin, dark)
-    val scheme = if (dark) darkColorScheme(primary = colors.brand, background = colors.canvas, surface = colors.surface)
-    else lightColorScheme(primary = colors.brand, background = colors.canvas, surface = colors.surface)
+    val scheme = materialScheme(colors)
     CompositionLocalProvider(LocalOneDayColors provides colors) {
         MaterialTheme(colorScheme = scheme, content = content)
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -55,7 +57,7 @@ fun RootShell(
         startDestination = Routes.TABS,
         modifier = Modifier.fillMaxSize().background(OneDay.colors.canvas).statusBarsPadding(),
     ) {
-        composable(Routes.TABS) { Tabs(nav, startTab) }
+        composable(Routes.TABS) { Tabs(nav, startTab, it.savedStateHandle) }
         composable(Routes.ROOM) { RoomScreen(it.arguments?.getString("code").orEmpty(), nav) }
         composable(Routes.CHAT) { ChatScreen(it.arguments?.getString("code").orEmpty(), nav) }
         composable(Routes.PERSON) {
@@ -73,8 +75,15 @@ fun RootShell(
 }
 
 @Composable
-private fun Tabs(nav: NavHostController, startTab: Tab) {
+private fun Tabs(nav: NavHostController, startTab: Tab, state: SavedStateHandle) {
     var tab by rememberSaveable { mutableStateOf(startTab) }
+    val requested by state.getStateFlow<String?>(Routes.TAB_REQUEST, null).collectAsState()
+    LaunchedEffect(requested) {
+        requested?.let {
+            tab = Tab.valueOf(it)
+            state[Routes.TAB_REQUEST] = null
+        }
+    }
     var hideBar by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
         when (tab) {

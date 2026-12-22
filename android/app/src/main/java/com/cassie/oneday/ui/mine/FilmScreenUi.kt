@@ -33,7 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.FileProvider
+import com.cassie.oneday.ui.design.SharedFiles
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -173,7 +173,7 @@ private fun saveToGallery(context: android.content.Context, file: File): Uri? {
 
 private fun shareFilm(context: android.content.Context, file: File) {
     val uri = runCatching {
-        FileProvider.getUriForFile(context, "com.cassie.oneday.film.fileprovider", file)
+        SharedFiles.uri(context, file)
     }.getOrNull() ?: return
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "video/mp4"
