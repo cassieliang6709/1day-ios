@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.mutableStateOf
 import com.cassie.oneday.api.Ids
 import androidx.compose.foundation.isSystemInDarkTheme
+import com.cassie.oneday.ui.onboarding.FirstRunGate
 import com.cassie.oneday.ui.settings.AppAppearance
 import com.cassie.oneday.ui.settings.savedAppearance
 import com.cassie.oneday.ui.settings.savedSkin
@@ -29,7 +30,9 @@ class MainActivity : ComponentActivity() {
                 AppAppearance.SYSTEM -> isSystemInDarkTheme()
             }
             OneDayTheme(skin = savedSkin(this), dark = dark) {
-                RootShell(pendingJoin = pendingJoin.value, onJoinHandled = { pendingJoin.value = null })
+                FirstRunGate {
+                    RootShell(pendingJoin = pendingJoin.value, onJoinHandled = { pendingJoin.value = null })
+                }
             }
         }
     }

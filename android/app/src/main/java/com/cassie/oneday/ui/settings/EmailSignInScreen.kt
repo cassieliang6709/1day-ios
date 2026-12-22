@@ -69,6 +69,17 @@ private const val RESEND_GAP_SECONDS = 60
 
 @Composable
 fun EmailSignInScreen(nav: NavController) {
+    EmailSignInContent(
+        onCancel = { nav.popBackStack() },
+        onSignedIn = {
+            nav.popBackStack()
+            if (nav.currentDestination?.route == Routes.SIGN_IN) nav.popBackStack()
+        },
+    )
+}
+
+@Composable
+fun EmailSignInContent(onCancel: () -> Unit, onSignedIn: () -> Unit) {
     val scope = rememberCoroutineScope()
     val auth = OneDayApp.instance.emailAuth
     var email by remember { mutableStateOf("") }
@@ -111,8 +122,7 @@ fun EmailSignInScreen(nav: NavController) {
         scope.launch {
             try {
                 auth.verify(address, digits)
-                nav.popBackStack()
-                if (nav.currentDestination?.route == Routes.SIGN_IN) nav.popBackStack()
+                onSignedIn()
             } catch (e: EmailAuthFailure) {
                 code = ""
                 error = message(e)
@@ -123,7 +133,7 @@ fun EmailSignInScreen(nav: NavController) {
     }
 
     Column(Modifier.fillMaxSize().background(OneDay.colors.canvas).statusBarsPadding().navigationBarsPadding().imePadding()) {
-        EmailTopBar(onCancel = { nav.popBackStack() })
+        EmailTopBar(onCancel = onCancel)
         Column(
             Modifier.padding(horizontal = OneDaySpace.xl).padding(top = OneDaySpace.l),
             horizontalAlignment = Alignment.CenterHorizontally,

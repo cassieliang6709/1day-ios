@@ -40,10 +40,19 @@ import com.cassie.oneday.ui.theme.OneDay
 // Ports Views/Settings/SignInView.swift (Google and email: no AppleSignInButton, no DEBUG test identity).
 @Composable
 fun SignInScreen(nav: NavController) {
+    SignInContent(
+        onSignedIn = { nav.popBackStack() }, onNotNow = { nav.popBackStack() },
+        onEmail = { nav.navigate(Routes.EMAIL_SIGN_IN) },
+    )
+}
+
+// Also shown as a sheet by first-run onboarding, which runs before the nav host exists.
+@Composable
+fun SignInContent(onSignedIn: () -> Unit, onNotNow: () -> Unit, onEmail: () -> Unit, modifier: Modifier = Modifier.fillMaxSize()) {
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
-        Modifier.fillMaxSize().background(OneDay.colors.canvas).navigationBarsPadding().padding(24.dp),
+        modifier.background(OneDay.colors.canvas).navigationBarsPadding().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
@@ -59,10 +68,10 @@ fun SignInScreen(nav: NavController) {
         Spacer(Modifier.weight(1f))
 
         errorMessage?.let { Text(it, color = Color.Red, fontSize = 13.sp, textAlign = TextAlign.Center) }
-        GoogleCapsuleButton(50.dp, onSignedIn = { nav.popBackStack() }, onError = { errorMessage = it })
-        EmailCapsuleButton(50.dp) { nav.navigate(Routes.EMAIL_SIGN_IN) }
+        GoogleCapsuleButton(50.dp, onSignedIn = onSignedIn, onError = { errorMessage = it })
+        EmailCapsuleButton(50.dp, onEmail)
         Box(
-            Modifier.defaultMinSize(minHeight = 44.dp).clickable { nav.popBackStack() }.padding(horizontal = 12.dp),
+            Modifier.defaultMinSize(minHeight = 44.dp).clickable(onClick = onNotNow).padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(Strings.notNow, color = OneDay.colors.brandText, fontSize = 15.sp)
