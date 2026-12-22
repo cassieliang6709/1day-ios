@@ -210,12 +210,12 @@ const PRIVACY_SECTIONS = {
 
 const ABOUT_SECTIONS = {
   en: [
-    ['Company', `1Day is built and operated by ${COMPANY_EN}, founded in April 2024 and registered in Hangzhou, China.`],
+    ['Company', `1Day is built and operated by ${COMPANY_EN}, founded in April 2024 and registered in Hangzhou, China. In December 2026, the company joined NVIDIA Inception, NVIDIA's program for startups.`],
     ['What we make', '1Day is an iOS video diary app. People film a few seconds a day, keep the clips for themselves or share them in a room with friends, then pick their favorites and turn them into a vlog.'],
     ['Technology', 'The iOS app is written in Swift and SwiftUI, and capture, editing, and rendering happen on the phone. Our cloud service runs on Cloudflare Workers and uses a large language model to suggest daily filming prompts and help pick clips. On our roadmap, we plan to use vision-language models to understand video clips directly and automate highlight selection and ordering.'],
   ],
   zh: [
-    ['公司', `1Day 由${COMPANY_ZH}开发和运营。公司成立于 2024 年 4 月，注册在中国杭州。`],
+    ['公司', `1Day 由${COMPANY_ZH}开发和运营。公司成立于 2024 年 4 月，注册在中国杭州。2026 年 12 月，公司加入 NVIDIA 初创加速计划（NVIDIA Inception）。`],
     ['我们在做什么', '1Day 是一款 iOS 视频日记 App。用户每天拍几秒片段，可以留给自己，也可以分享到和朋友共用的房间，最后挑出喜欢的片段拼成一支 vlog。'],
     ['技术', 'iOS 端用 Swift 和 SwiftUI 开发，视频的拍摄、剪辑和合成都在手机上完成。云端服务跑在 Cloudflare Workers 上，用大语言模型生成每日拍摄提示，并帮用户挑选片段。研发规划中，我们计划引入视觉语言模型，直接理解视频画面并自动挑选与排序片段。'],
   ],
