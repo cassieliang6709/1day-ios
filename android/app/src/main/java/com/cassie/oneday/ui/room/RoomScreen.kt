@@ -52,6 +52,8 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import com.cassie.oneday.ui.shell.openTab
+import com.cassie.oneday.ui.shell.Tab
 
 // iOS StoryTimelineView, shared-room branch (StoryTimelineView+Room.swift): nav bar and title row,
 // date strip, people row with Invite, the day's frames (or a film-today slot), and the reply bar.
@@ -126,7 +128,7 @@ fun RoomScreen(code: String, nav: NavController) {
     }
     // Android has no record-into-room camera: filming happens on the Camera tab and is sent here
     // from the review screen, so "film" returns to the tabs (see hand-over note for the lead).
-    fun film() { nav.popBackStack(Routes.TABS, inclusive = false) }
+    fun film() = nav.openTab(Tab.CAMERA)
     fun sendChat() {
         val text = draft.trim()
         if (text.isEmpty()) return
