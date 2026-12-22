@@ -1,11 +1,8 @@
 package com.cassie.oneday.ui.mine
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,7 +22,6 @@ import androidx.navigation.NavController
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.data.LocalClip
 import com.cassie.oneday.film.FilmSelectionHolder
-import com.cassie.oneday.ui.design.EmptyShootTile
 import com.cassie.oneday.ui.shell.Routes
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
@@ -44,7 +40,7 @@ fun MineScreen(nav: NavController) {
     val picked = remember { mutableStateListOf<String>() }
     var isPicking by remember { mutableStateOf(false) }
     var aiTitle by remember { mutableStateOf<String?>(null) }
-    var playingDay by remember { mutableStateOf<List<LocalClip>?>(null) }
+    var playing by remember { mutableStateOf<LocalClip?>(null) }
 
     fun startSelecting() {
         val today = groups.firstOrNull { it.day == LocalDate.now() }?.clips.orEmpty()
@@ -97,31 +93,21 @@ fun MineScreen(nav: NavController) {
                         group = group, isSelecting = isSelecting, picked = picked,
                         onToggleDay = { newIds -> picked.clear(); picked += newIds },
                     )
-                    if (group.clips.isEmpty()) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xs)) {
-                            EmptyShootTile(
-                                onClick = { if (!isSelecting) nav.popBackStack() },
-                                modifier = Modifier.weight(1f),
-                            )
-                            Spacer(Modifier.weight(1f))
-                            Spacer(Modifier.weight(1f))
-                        }
-                    } else {
-                        ClipGridRow(
-                            clips = group.clips, isSelecting = isSelecting, picked = picked,
-                            onTap = { clip ->
-                                if (isSelecting) {
-                                    if (!picked.remove(clip.id)) picked += clip.id
-                                } else {
-                                    playingDay = group.clips
-                                }
-                            },
-                        )
-                    }
+                    ClipGrid(
+                        clips = group.clips, isSelecting = isSelecting, picked = picked,
+                        onTap = { clip ->
+                            if (isSelecting) {
+                                if (!picked.remove(clip.id)) picked += clip.id
+                            } else {
+                                playing = clip
+                            }
+                        },
+                        onFilmToday = { nav.popBackStack() },
+                    )
                 }
             }
         }
     }
 
-    playingDay?.let { dayClips -> DayPlayerOverlay(dayClips, onDismiss = { playingDay = null }) }
+    playing?.let { clip -> MineClipPlayer(clip, onDismiss = { playing = null }) }
 }
