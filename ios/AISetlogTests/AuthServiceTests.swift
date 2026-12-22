@@ -112,6 +112,44 @@ final class AuthServiceTests: XCTestCase {
         XCTAssertNil(keychain.load())
     }
 
+    func testEmailStartPostsTheAddressAndLanguage() async throws {
+        AuthStubProtocol.respond(status: 200, body: #"{"ok":true,"expiresIn":600}"#)
+
+        try await service().startEmailSignIn("a@b.co", language: .chinese)
+
+        XCTAssertEqual(AuthStubProtocol.lastURL?.path, "/auth/email/start")
+        let sent = try JSONDecoder().decode(
+            [String: String].self, from: XCTUnwrap(AuthStubProtocol.lastBody))
+        XCTAssertEqual(sent, ["email": "a@b.co", "language": "zh"])
+    }
+
+    func testEmailVerifyReturnsTheSameSessionShapeAsGoogle() async throws {
+        AuthStubProtocol.respond(
+            status: 200,
+            body: #"{"token":"t","userId":"email:0123456789abcdef0123456789abcdef","expiresAt":1800000000}"#)
+
+        let result = try await service().verifyEmailCode("123456", for: "a@b.co")
+
+        XCTAssertEqual(AuthStubProtocol.lastURL?.path, "/auth/email/verify")
+        XCTAssertEqual(
+            OneDayAPI.authorID(forSessionUser: result.userId), "email:0123456789abcdef0123456789abcdef")
+    }
+
+    func testEmailErrorsKeepWhatTheUserNeedsToKnow() {
+        let cases: [(Int?, String, AuthService.EmailFailure)] = [
+            (400, #"{"error":"bad_email"}"#, .badEmail),
+            (429, #"{"error":"too_soon","retryAfter":42}"#, .tooSoon(retryAfter: 42)),
+            (429, #"{"error":"too_many"}"#, .tooMany),
+            (401, #"{"error":"wrong_code","attemptsLeft":2}"#, .wrongCode(attemptsLeft: 2)),
+            (401, #"{"error":"code_expired"}"#, .expired),
+            (503, #"{"error":"unavailable"}"#, .unavailable),
+            (502, "<html>gateway</html>", .unavailable),
+        ]
+        for (status, body, expected) in cases {
+            XCTAssertEqual(AuthService.emailFailure(status: status, body: Data(body.utf8)), expected, body)
+        }
+    }
+
     private func assertThrows(
         _ expected: AuthService.Failure,
         file: StaticString = #filePath,

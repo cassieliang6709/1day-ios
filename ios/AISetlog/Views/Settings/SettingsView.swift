@@ -159,6 +159,8 @@ struct SettingsView: View {
                 signInError = $0
             }
             .padding(.top, 10)
+            EmailSignInButton(height: 46) { signInError = nil }
+                .padding(.top, 10)
             if let signInError {
                 Text(signInError)
                     .font(.footnote)

@@ -19,7 +19,19 @@ struct AuthService {
 
     // 字面量地址，格式固定，解析不会失败。
     // swift-format-ignore: NeverForceUnwrap
-    static let defaultBaseURL = URL(string: "https://auth.liangyue.site")!
+    static let productionBaseURL = URL(string: "https://auth.liangyue.site")!
+
+    // Debug 包可以用环境变量指到本机的 `wrangler dev`，不碰线上数据库就能走完登录流程。
+    static let defaultBaseURL: URL = {
+        #if DEBUG
+        if let override = ProcessInfo.processInfo.environment["ONEDAY_API_BASE_URL"],
+            let url = URL(string: override)
+        {
+            return url
+        }
+        #endif
+        return productionBaseURL
+    }()
     static let timeout: TimeInterval = 10
 
     var session: URLSession = .shared
@@ -49,6 +61,10 @@ struct AuthService {
             throw Failure.unavailable
         }
 
+        return try Self.session(from: data)
+    }
+
+    static func session(from data: Data) throws -> Session {
         struct Body: Decodable {
             let token: String
             let userId: String

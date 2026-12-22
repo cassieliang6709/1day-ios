@@ -52,6 +52,11 @@ struct SignInView: View {
                 errorMessage = $0
             }
 
+            EmailSignInButton(height: 50) {
+                onSignedIn()
+                dismiss()
+            }
+
             #if DEBUG
             Button("Use a test identity (debug)") {
                 account.signInAsTester()
@@ -141,23 +146,34 @@ struct GoogleAccountButton: View {
                 }
             }
         } label: {
-            HStack(spacing: OneDay.Space.s) {
+            ProviderCapsuleLabel(title: Strings.signInWithGoogle, height: height) {
                 Image("GoogleG")
                     .resizable()
                     .scaledToFit()
                     .frame(width: 18, height: 18)
-                    .accessibilityHidden(true)
-                Text(Strings.signInWithGoogle)
-                    .font(.system(size: height * 0.38, weight: .medium))
-                    .foregroundStyle(Color.black)
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
-            .background(Color.white, in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.black.opacity(0.15), lineWidth: 1))
-            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("google-sign-in")
+    }
+}
+
+struct ProviderCapsuleLabel<Icon: View>: View {
+    let title: String
+    let height: CGFloat
+    @ViewBuilder let icon: Icon
+
+    var body: some View {
+        HStack(spacing: OneDay.Space.s) {
+            icon.accessibilityHidden(true)
+            Text(title)
+                .font(.system(size: height * 0.38, weight: .medium))
+        }
+        .foregroundStyle(Color.black)
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .background(Color.white, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.black.opacity(0.15), lineWidth: 1))
+        .contentShape(Capsule())
     }
 }

@@ -86,7 +86,7 @@ final class AccountStore {
         #if DEBUG
         if userID.hasPrefix(Self.testerPrefix) { return }
         #endif
-        if userID.hasPrefix(Self.googlePrefix) { return }
+        if userID.hasPrefix(Self.googlePrefix) || userID.hasPrefix(Self.emailPrefix) { return }
         ASAuthorizationAppleIDProvider().getCredentialState(forUserID: userID) { [weak self] state, _ in
             guard Self.signsOut(on: state) else { return }
             Task { @MainActor in self?.signOut() }
@@ -169,6 +169,27 @@ final class AccountStore {
         guard OneDayAPI.authorID(forSessionUser: session.userId) == acct.id else {
             throw SignInError.unexpectedCredential
         }
+        adopt(session, for: acct)
+    }
+
+    static let emailPrefix = "email:"
+
+    func signInWithEmail(_ email: String, code: String) async throws {
+        let revision = Self.identityRevision
+        let session = try await AuthService().verifyEmailCode(code, for: email)
+        guard Self.identityRevision == revision else { throw CancellationError() }
+        let id = OneDayAPI.authorID(forSessionUser: session.userId)
+        guard id.hasPrefix(Self.emailPrefix) else { throw SignInError.unexpectedCredential }
+        let name = account?.id == id ? account?.displayName ?? "" : ""
+        let acct = Account(id: id, displayName: name)
+        guard defaults != nil else {
+            persist(acct)
+            return
+        }
+        adopt(session, for: acct)
+    }
+
+    private func adopt(_ session: AuthService.Session, for acct: Account) {
         persist(acct)
         SessionKeychain.standard.save(session)
         hasSession = true
