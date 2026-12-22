@@ -1,5 +1,6 @@
 package com.cassie.oneday.data.rooms
 
+import android.content.Context
 import android.util.Log
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.api.Ids
@@ -12,6 +13,9 @@ import com.cassie.oneday.model.InteractionsBody
 import com.cassie.oneday.model.MemberWrite
 import com.cassie.oneday.model.ReactionBody
 import com.cassie.oneday.model.RoomBody
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -31,10 +35,15 @@ import java.util.concurrent.ConcurrentHashMap
 // person page, camera upload) read it only through the StateFlows and suspend functions below:
 // rooms, room(code), members(code), clips(code), interactions(code), refresh(), refreshRoom(code).
 object RoomRepository {
+    private const val TAG = "RoomRepository"
     private val app get() = OneDayApp.instance
     private val roomsApi: RoomApi get() = app.rooms
     private val accountId: String? get() = app.account.authorId
     private val root: File by lazy { File(app.filesDir, "rooms").apply { mkdirs() } }
+    private val pending get() = RoomPendingWrites(app.getSharedPreferences("oneday.rooms.pending", Context.MODE_PRIVATE))
+
+    // Leaving is started from a page that closes right away; the server delete must outlive it.
+    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _rooms = MutableStateFlow<List<RoomBody>>(emptyList())
     val rooms: StateFlow<List<RoomBody>> = _rooms.asStateFlow()
@@ -75,9 +84,11 @@ object RoomRepository {
     /** Refreshes the signed-in user's room list: owned rooms plus one fetch per joined room code. */
     suspend fun refresh() {
         val body = runCatching { roomsApi.myRooms() }.getOrNull() ?: return
+        val me = accountId
+        val left = me?.let { pending.left(it) }.orEmpty()
         _myDisplayName.value = body.displayName
-        val known = body.owned.associateBy { it.code }.toMutableMap()
-        val toFetch = body.memberCodes.filterNot { known.containsKey(it) }
+        val known = body.owned.filterNot { it.code in left }.associateBy { it.code }.toMutableMap()
+        val toFetch = body.memberCodes.filterNot { known.containsKey(it) || it in left }
         val fetched = coroutineScope {
             toFetch.map { code -> async { runCatching { roomsApi.fetchRoom(code) }.getOrNull() } }.awaitAll()
         }.filterNotNull()
@@ -87,10 +98,15 @@ object RoomRepository {
         _rooms.value = titled
         titled.forEach { roomFlow(it.code).value = it }
         runCatching { publishAvatar() }
+        if (me != null) {
+            pending.undeleted(me).forEach { background.launch { deleteMine(me, it) } }
+            titled.forEach { publishTitle(it.code, me) }
+        }
     }
 
     /** Pulls one room's metadata, members (with avatars), clips (with cover-first video download) and interactions. */
     suspend fun refreshRoom(code: String) = lockFor(code).withLock {
+        accountId?.let { publishTitle(code, it) }
         val dir = dirFor(code)
         coroutineScope {
             launch { runCatching { roomsApi.fetchRoom(code) }.onSuccess { roomFlow(code).value = it } }
@@ -115,7 +131,9 @@ object RoomRepository {
     }
 
     private fun withMemberTitle(room: RoomBody): RoomBody {
-        val title = latestRoomTitle(memberFlow(room.code).value) ?: return room
+        // iOS latestRoomTitle: a rename still waiting to upload beats whatever the members say.
+        val waiting = accountId?.let { pending.title(it, room.code) }?.title
+        val title = waiting ?: latestRoomTitle(memberFlow(room.code).value) ?: return room
         return if (title == room.title) room else room.copy(title = title)
     }
 
@@ -131,17 +149,28 @@ object RoomRepository {
         val me = accountId ?: return
         if (name.isEmpty() || name == room.title) return
         val at = System.currentTimeMillis()
-        val myName = app.account.displayName.value.ifBlank { null }
+        pending.setTitle(me, code, PendingTitle(name, at))
+        val myName = app.account.displayName.value
         val others = memberFlow(code).value.filterNot { it.userId == me }
-        val mine = memberFlow(code).value.firstOrNull { it.userId == me } ?: MemberInfo(me, myName.orEmpty())
+        val mine = memberFlow(code).value.firstOrNull { it.userId == me } ?: MemberInfo(me, myName)
         memberFlow(code).value = others + mine.copy(roomTitle = name, roomTitleAtMillis = at)
         replaceRoom(room.copy(title = name))
-        runCatching { roomsApi.writeMember(code, MemberWrite(displayName = myName, roomTitle = name, roomTitleAt = at)) }
-            .onFailure { Log.w("RoomRepository", "room title failed", it) }
+        publishTitle(code, me)
+    }
+
+    // iOS RoomSyncService.publishRoomTitle: the title stays pending until the server has it, and
+    // every later refresh tries again.
+    private suspend fun publishTitle(code: String, me: String) {
+        val title = pending.title(me, code) ?: return
+        val myName = app.account.displayName.value.ifBlank { null }
+        runCatching { roomsApi.writeMember(code, MemberWrite(displayName = myName, roomTitle = title.title, roomTitleAt = title.at)) }
+            .onSuccess { pending.clearTitleIf(me, code, title) }
+            .onFailure { Log.w(TAG, "room title failed", it) }
     }
 
     suspend fun createRoom(title: String, ownerName: String): RoomBody {
         val room = roomsApi.createRoom(title, ownerName)
+        accountId?.let { pending.rejoined(it, room.code) }
         _rooms.value = listOf(room) + _rooms.value.filterNot { it.code == room.code }
         roomFlow(room.code).value = room
         return room
@@ -150,6 +179,7 @@ object RoomRepository {
     suspend fun joinRoom(code: String, displayName: String): RoomBody {
         val room = roomsApi.fetchRoom(code)
         roomsApi.writeMember(code, MemberWrite(displayName = displayName.ifBlank { null }, joinedAt = System.currentTimeMillis()))
+        accountId?.let { pending.rejoined(it, code) }
         _rooms.value = listOf(room) + _rooms.value.filterNot { it.code == code }
         roomFlow(code).value = room
         return room
@@ -170,8 +200,28 @@ object RoomRepository {
         }
     }
 
-    suspend fun leaveRoom(code: String) {
+    // iOS ChallengeStore.delete + RoomSyncService.clearRoom/leaveRemotely: the room is gone here at
+    // once, and my clips, reactions, comments, pokes and member record are deleted on the server.
+    fun leaveRoom(code: String) {
         _rooms.value = _rooms.value.filterNot { it.code == code }
+        roomFlows.remove(code)
+        memberFlows.remove(code)
+        clipFlows.remove(code)
+        interactionFlows.remove(code)
+        File(root, code).deleteRecursively()
+        val me = accountId ?: return
+        pending.setTitle(me, code, null)
+        pending.markLeft(me, code)
+        background.launch { deleteMine(me, code) }
+    }
+
+    private suspend fun deleteMine(me: String, code: String) {
+        runCatching {
+            val names = roomsApi.myRecordNames(code, me)
+            roomsApi.deleteRecords(names).containsAll(names)
+        }.onSuccess { done ->
+            if (done) pending.markDeleted(me, code) else Log.w(TAG, "leave left records behind in $code")
+        }.onFailure { Log.w(TAG, "leave failed", it) }
     }
 
     suspend fun setReaction(

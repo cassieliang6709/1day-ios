@@ -86,6 +86,19 @@ class RoomApi(val api: OneDayApi) {
         api.sendEmpty("DELETE", "comments", id)
     }
 
+    // iOS RoomAPIClient.myRecordNames: my member record is added locally too, so leaving still
+    // drops it even if the server's list comes back without it.
+    suspend fun myRecordNames(code: String, authorId: String): Set<String> =
+        api.get(RecordNames.serializer(), "rooms", code, "mine").names.toSet() + "${code}_$authorId"
+
+    suspend fun deleteRecords(names: Set<String>): Set<String> = names.sorted().chunked(500).flatMap { chunk ->
+        val text = api.send("POST", listOf("records", "delete"), RecordNames.serializer(), RecordNames(chunk))
+        api.decode(Confirmed.serializer(), text).confirmed
+    }.toSet()
+
+    @Serializable private data class RecordNames(val names: List<String> = emptyList())
+    @Serializable private data class Confirmed(val confirmed: List<String> = emptyList())
+
     suspend fun poke(code: String, authorId: String, authorName: String, targetAuthorId: String, dayStamp: String) {
         api.send(
             "PUT", listOf("pokes", Ids.poke(code, authorId, targetAuthorId, dayStamp)), PokeWrite.serializer(),
