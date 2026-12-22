@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -29,7 +28,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -54,6 +52,7 @@ import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.R
 import com.cassie.oneday.i18n.AppLanguage
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.ui.avatar.MyAvatarPicker
 import com.cassie.oneday.ui.design.GoogleSignInButton
 import com.cassie.oneday.ui.design.TextActionButton
 import com.cassie.oneday.ui.shell.Routes
@@ -172,10 +171,7 @@ fun SettingsScreen(nav: NavController) {
 private fun IdentityRow(displayName: String, onCommit: (String) -> Unit) {
     var draft by remember(displayName) { mutableStateOf(displayName) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OneDaySpace.m)) {
-        Box(
-            Modifier.size(54.dp).background(OneDay.colors.surfaceSoft, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.Filled.Person, null, Modifier.size(28.dp), tint = OneDay.colors.brandText) }
+        MyAvatarPicker(54.dp)
         BasicTextField(
             value = draft,
             onValueChange = { draft = it },

@@ -1,5 +1,9 @@
 package com.cassie.oneday.ui.mine
 
+import com.cassie.oneday.ui.avatar.MyAvatarImage
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -77,15 +80,16 @@ fun MineSelectingHeader(
     }
 }
 
-// AccountStore has no AvatarStore yet (not built by this slice); initials stand in until one lands.
 @Composable
 private fun AvatarBubble(account: AccountStore, onClick: () -> Unit) {
     val name by account.displayName.collectAsState()
     val initial = name.trim().firstOrNull()?.uppercase() ?: "1"
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).background(OneDay.colors.brand.copy(alpha = 0.3f)).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) { Text(initial, style = OneDayType.headline, color = OneDay.colors.brandText) }
+    val label = Strings.pick("设置", "Settings")
+    MyAvatarImage(48.dp, Modifier.semantics { contentDescription = label }.clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxSize().background(OneDay.colors.brand.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
+            Text(initial, style = OneDayType.headline, color = OneDay.colors.brandText)
+        }
+    }
 }
 
 @Composable

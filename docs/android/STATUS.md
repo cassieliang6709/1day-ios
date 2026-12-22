@@ -20,8 +20,8 @@ Install: `cd android && ./gradlew installDebug` (an emulator or a phone with USB
 ## Known gaps compared with iOS
 - Film: black bars instead of blurred background fill; hard cuts with no transitions.
 - Camera-style metadata can't be written to the file (Media3 limitation), so an Android clip in an iOS film may get a second date stamp.
-- No dual-camera recording, no landscape recording, no avatar upload, no peek lock.
+- No dual-camera recording, no landscape recording.
+- Avatar: a round centre crop of the picked photo. iOS cuts the head out on device; Android would need ML Kit for that.
 - Calendar view and chat grouping are simplified.
 - Clip playback uses Media3's stock controls, not the iOS look.
 - 12 strings still mention iCloud, iPhone, Apple, or Photos and need a decision.
-- Some icon buttons (for example the rooms avatar) have no accessibility label.

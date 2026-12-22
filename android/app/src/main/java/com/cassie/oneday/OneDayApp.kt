@@ -21,6 +21,8 @@ class OneDayApp : Application() {
         private set
     lateinit var library: ClipLibrary
         private set
+    lateinit var avatar: com.cassie.oneday.data.avatar.AvatarStore
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -32,6 +34,7 @@ class OneDayApp : Application() {
         rooms = RoomApi(api)
         account = AccountStore(this, sessions)
         library = ClipLibrary(this)
+        avatar = com.cassie.oneday.data.avatar.AvatarStore(this)
     }
 
     companion object {

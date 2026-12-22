@@ -1,5 +1,7 @@
 package com.cassie.oneday.ui.rooms
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -127,7 +129,13 @@ private fun GreetingRow(onAvatar: () -> Unit) {
         now.format(DateTimeFormatter.ofPattern(pattern, locale))
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-        RoomAvatar(name.ifBlank { null }, null, 42.dp, Modifier.clickable(onClick = onAvatar))
+        val avatar = OneDayApp.instance.avatar
+        val avatarVersion by avatar.version.collectAsState()
+        val settingsLabel = Strings.pick("设置", "Settings")
+        RoomAvatar(
+            name.ifBlank { null }, avatar.file.takeIf { avatarVersion != null }, 42.dp,
+            Modifier.semantics { contentDescription = settingsLabel }.clickable(onClick = onAvatar),
+        )
         Column {
             Text(greeting, style = OneDayType.headline, color = OneDay.colors.ink, maxLines = 1)
             Spacer(Modifier.height(3.dp))

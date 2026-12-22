@@ -3,6 +3,7 @@ package com.cassie.oneday.data.rooms
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.api.Ids
 import com.cassie.oneday.api.RoomApi
+import com.cassie.oneday.data.avatar.AvatarPublish
 import com.cassie.oneday.model.ClipBody
 import com.cassie.oneday.model.CommentBody
 import com.cassie.oneday.model.CommentWrite
@@ -83,6 +84,7 @@ object RoomRepository {
         val list = known.values.sortedByDescending { it.startDate ?: 0L }
         _rooms.value = list
         list.forEach { roomFlow(it.code).value = it }
+        runCatching { publishAvatar() }
     }
 
     /** Pulls one room's metadata, members (with avatars), clips (with cover-first video download) and interactions. */
@@ -122,6 +124,21 @@ object RoomRepository {
         _rooms.value = listOf(room) + _rooms.value.filterNot { it.code == code }
         roomFlow(code).value = room
         return room
+    }
+
+    // Keyed by account so a second account on this phone still sends its avatar. Uploads the avatar once and points every room that hasn't seen this version at the same key.
+    suspend fun publishAvatar() {
+        val me = accountId ?: return
+        val store = app.avatar
+        val version = store.version.value ?: return
+        val codes = AvatarPublish.roomsNeedingUpload(_rooms.value.map { it.code }, version) { store.publishedVersion("$me/$it") }
+        if (codes.isEmpty()) return
+        val key = roomsApi.api.upload(store.file, "image/png")
+        val name = app.account.displayName.value.ifBlank { null }
+        codes.forEach { code ->
+            runCatching { roomsApi.writeMember(code, MemberWrite(displayName = name, avatarKey = key)) }
+                .onSuccess { store.markPublished("$me/$code", version) }
+        }
     }
 
     suspend fun leaveRoom(code: String) {
