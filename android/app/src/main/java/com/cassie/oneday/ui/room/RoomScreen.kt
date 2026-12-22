@@ -1,7 +1,6 @@
 package com.cassie.oneday.ui.room
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,7 +44,6 @@ import com.cassie.oneday.ui.rooms.LeaveRoomDialog
 import com.cassie.oneday.ui.rooms.RoomSeen
 import com.cassie.oneday.ui.shell.Routes
 import com.cassie.oneday.ui.social.momentTitle
-import com.cassie.oneday.ui.social.shareInviteIntent
 import com.cassie.oneday.ui.theme.OneDay
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -54,6 +52,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import com.cassie.oneday.ui.shell.openTab
 import com.cassie.oneday.ui.shell.Tab
+import com.cassie.oneday.ui.social.InviteCardContent
+import com.cassie.oneday.ui.social.shareInviteCard
 
 // iOS StoryTimelineView, shared-room branch (StoryTimelineView+Room.swift): nav bar and title row,
 // date strip, people row with Invite, the day's frames (or a film-today slot), and the reply bar.
@@ -73,6 +73,7 @@ fun RoomScreen(code: String, nav: NavController) {
     val interactions by RoomRepository.interactions(code).collectAsState()
     val myAvatarVersion by OneDayApp.instance.avatar.version.collectAsState()
     val scope = rememberCoroutineScope()
+    val colors = OneDay.colors
 
     val today = LocalDate.now()
     var selectedDay by rememberSaveable { mutableStateOf(today) }
@@ -144,7 +145,8 @@ fun RoomScreen(code: String, nav: NavController) {
     fun share() {
         val r = room ?: return
         val text = Strings.shareMessageInvite(r.title, code)
-        context.startActivity(Intent.createChooser(shareInviteIntent(text), null))
+        val card = InviteCardContent(r.title, code, displayName, myAvatar)
+        scope.launch { shareInviteCard(context, card, text, colors) }
     }
     fun makeVlog() {
         FilmSelectionHolder.clips = peek.visible(dayClips).sortedBy { it.recordedAt }.mapNotNull { asLibraryClip(code, it, room) }

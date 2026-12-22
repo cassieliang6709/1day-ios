@@ -1,6 +1,5 @@
 package com.cassie.oneday.ui.social
 
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,12 +100,6 @@ fun extractInviteCode(text: String): String? {
     }
     return null
 }
-
-fun shareInviteIntent(text: String): Intent =
-    Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
 
 fun inviteShareText(title: String, code: String): String =
     Strings.pick(

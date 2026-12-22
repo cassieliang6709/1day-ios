@@ -50,6 +50,7 @@ fun CreateRoomScreen(nav: NavController) {
 private fun CreateRoomScreenBody(nav: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val colors = OneDay.colors
     var title by remember { mutableStateOf(Strings.pick("一起的日常", "Our everyday")) }
     var creating by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
@@ -80,8 +81,10 @@ private fun CreateRoomScreenBody(nav: NavController) {
         InviteCodeStep(
             room = room,
             onShare = {
-                val intent = android.content.Intent.createChooser(shareInviteIntent(inviteShareText(room.title, room.code)), null)
-                context.startActivity(intent)
+                val account = OneDayApp.instance.account.displayName.value
+                val avatar = OneDayApp.instance.avatar.let { a -> a.file.takeIf { a.version.value != null } }
+                val card = InviteCardContent(room.title, room.code, account, avatar)
+                scope.launch { shareInviteCard(context, card, inviteShareText(room.title, room.code), colors) }
             },
             onEnterRoom = { nav.navigate(Routes.room(room.code)) { popUpTo(Routes.TABS) { inclusive = false } } },
         )
