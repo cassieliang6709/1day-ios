@@ -191,7 +191,7 @@ private fun CodeEntry(code: String, focus: FocusRequester, onChange: (String) ->
 }
 
 @Composable
-private fun CodeSlot(character: String?, active: Boolean) {
+internal fun CodeSlot(character: String?, active: Boolean) {
     val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier.size(44.dp, 54.dp)

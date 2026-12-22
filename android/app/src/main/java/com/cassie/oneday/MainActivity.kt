@@ -10,6 +10,7 @@ import com.cassie.oneday.api.Ids
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.cassie.oneday.ui.settings.AppAppearance
 import com.cassie.oneday.ui.settings.savedAppearance
+import com.cassie.oneday.ui.settings.savedSkin
 import com.cassie.oneday.ui.shell.RootShell
 import com.cassie.oneday.ui.theme.OneDayTheme
 
@@ -27,7 +28,7 @@ class MainActivity : ComponentActivity() {
                 AppAppearance.DARK -> true
                 AppAppearance.SYSTEM -> isSystemInDarkTheme()
             }
-            OneDayTheme(dark = dark) {
+            OneDayTheme(skin = savedSkin(this), dark = dark) {
                 RootShell(pendingJoin = pendingJoin.value, onJoinHandled = { pendingJoin.value = null })
             }
         }
