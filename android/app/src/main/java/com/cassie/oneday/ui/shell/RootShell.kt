@@ -35,8 +35,15 @@ import com.cassie.oneday.ui.social.PersonScreen
 import com.cassie.oneday.ui.theme.OneDay
 
 @Composable
-fun RootShell(pendingJoin: String?, onJoinHandled: () -> Unit) {
+fun RootShell(
+    pendingJoin: String?,
+    onJoinHandled: () -> Unit,
+    startTab: Tab = Tab.ROOMS,
+    openOnStart: String? = null,
+) {
     val nav = rememberNavController()
+    // Screenshot tests land on one page without tapping through the app.
+    LaunchedEffect(openOnStart) { openOnStart?.let { nav.navigate(it) } }
     LaunchedEffect(pendingJoin) {
         if (pendingJoin != null) {
             nav.navigate(Routes.join(pendingJoin))
@@ -48,7 +55,7 @@ fun RootShell(pendingJoin: String?, onJoinHandled: () -> Unit) {
         startDestination = Routes.TABS,
         modifier = Modifier.fillMaxSize().background(OneDay.colors.canvas).statusBarsPadding(),
     ) {
-        composable(Routes.TABS) { Tabs(nav) }
+        composable(Routes.TABS) { Tabs(nav, startTab) }
         composable(Routes.ROOM) { RoomScreen(it.arguments?.getString("code").orEmpty(), nav) }
         composable(Routes.CHAT) { ChatScreen(it.arguments?.getString("code").orEmpty(), nav) }
         composable(Routes.PERSON) {
@@ -66,8 +73,8 @@ fun RootShell(pendingJoin: String?, onJoinHandled: () -> Unit) {
 }
 
 @Composable
-private fun Tabs(nav: NavHostController) {
-    var tab by rememberSaveable { mutableStateOf(Tab.ROOMS) }
+private fun Tabs(nav: NavHostController, startTab: Tab) {
+    var tab by rememberSaveable { mutableStateOf(startTab) }
     var hideBar by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
         when (tab) {
