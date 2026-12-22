@@ -213,14 +213,12 @@ extension ChallengeStore {
     ) -> Bool {
         guard let room = challenge(roomID), room.isShared, let last = room.cards.last?.day else { return false }
         if let day = ClipFiling.targetDay(in: room) {
-            saveClip(
+            return saveClip(
                 from: url, day: day, challengeID: roomID, overlayText: overlayText,
                 captions: captions, recordedAt: recordedAt)
-        } else {
-            saveClip(
-                from: url, day: last, challengeID: roomID, overlayText: overlayText,
-                captions: captions, recordedAt: recordedAt, take: .append)
         }
-        return true
+        return saveClip(
+            from: url, day: last, challengeID: roomID, overlayText: overlayText,
+            captions: captions, recordedAt: recordedAt, take: .append)
     }
 }

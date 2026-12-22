@@ -262,6 +262,29 @@ final class ClipDraftStoreTests: XCTestCase {
         XCTAssertEqual(card.moreTakes.count, 1, "the second clip is a second take, not an overwrite")
         XCTAssertEqual(ClipFiling.rooms(in: store.challenges).map(\.id), [room.id])
     }
+
+    // Callers delete the draft or temp file when this returns true, so a failed copy must not report success.
+    @MainActor
+    func testSendToRoomReportsFailureWhenTheClipCannotBeStored() throws {
+        let suiteName = "ClipDraftStoreTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let fileStore = DiskClipFileStore()
+        let store = ChallengeStore(
+            repository: UserDefaultsChallengeRepository(defaults: defaults, fileStore: fileStore),
+            fileStore: fileStore, effects: .isolated)
+        let room = Challenge(
+            id: UUID(), title: "房间", startDate: .now, cards: [DayCard(day: 1)],
+            roomCode: "ABCDEF", ownerName: "Leo", ownerID: "owner-1")
+        store.challenges = [room]
+        defer { fileStore.deleteClips(challengeID: room.id) }
+
+        let missing = FileManager.default.temporaryDirectory
+            .appendingPathComponent("missing-\(UUID().uuidString).mov")
+        XCTAssertFalse(store.sendToRoom(from: missing, roomID: room.id))
+        XCTAssertNil(store.challenge(room.id)?.cards.first?.clipFileName)
+    }
 }
 
 private final class InMemoryDraftRepository: ClipDraftRepository {
