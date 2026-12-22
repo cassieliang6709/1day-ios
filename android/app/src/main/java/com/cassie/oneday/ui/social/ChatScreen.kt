@@ -32,8 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import com.cassie.oneday.ui.design.OneDayCanvas
 import com.cassie.oneday.OneDayApp
@@ -55,10 +53,10 @@ import com.cassie.oneday.i18n.retry
 import com.cassie.oneday.i18n.thisMoment
 import com.cassie.oneday.i18n.youLabel
 import com.cassie.oneday.model.ClipBody
+import com.cassie.oneday.ui.room.RoomClipViewer
 import com.cassie.oneday.ui.room.RoomPeek
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayType
-import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.delay
@@ -164,7 +162,7 @@ private fun ChatBody(code: String, initialMoment: Int?, onOpenMoment: ((Int) -> 
     val others = remember(entries, myId) { entries.filter { it.message.authorId != myId }.map { it.message.authorId }.toSet() }
 
     var deletionCandidate by remember { mutableStateOf<String?>(null) }
-    var playingFile by remember { mutableStateOf<File?>(null) }
+    var playingClip by remember { mutableStateOf<ClipBody?>(null) }
     val listState = rememberLazyListState()
     LaunchedEffect(items.size) { if (items.isNotEmpty()) listState.animateScrollToItem(items.size - 1) }
 
@@ -220,7 +218,7 @@ private fun ChatBody(code: String, initialMoment: Int?, onOpenMoment: ((Int) -> 
                         is ClipItem -> ChatClipRow(item.event) {
                             val open = onOpenMoment
                             if (open != null) open(item.event.clip.day)
-                            else scope.launch { playingFile = downloadClip("chat", item.event.clip) }
+                            else playingClip = item.event.clip
                         }
                     }
                 }
@@ -248,10 +246,8 @@ private fun ChatBody(code: String, initialMoment: Int?, onOpenMoment: ((Int) -> 
         )
     }
 
-    playingFile?.let { file ->
-        Dialog(onDismissRequest = { playingFile = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            FullscreenClipPlayer(file) { playingFile = null }
-        }
+    playingClip?.let { clip ->
+        RoomClipViewer(code, clip, myId, momentTitle(room?.momentTitles, clip.day)) { playingClip = null }
     }
 }
 

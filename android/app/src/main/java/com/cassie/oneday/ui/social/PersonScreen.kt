@@ -40,21 +40,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.api.Ids
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.model.ClipBody
+import com.cassie.oneday.ui.room.RoomClipViewer
 import com.cassie.oneday.ui.room.RoomPeek
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
 import com.cassie.oneday.ui.theme.OneDayType
-import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 import java.time.ZoneId
+import java.io.File
 
 @Composable
 fun PersonScreen(code: String, authorId: String, nav: NavController) {
@@ -75,7 +74,7 @@ private fun PersonScreenBody(code: String, authorId: String, nav: NavController)
     var momentTitles by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var poked by remember { mutableStateOf(false) }
-    var playingFile by remember { mutableStateOf<File?>(null) }
+    var playingClip by remember { mutableStateOf<ClipBody?>(null) }
 
     LaunchedEffect(code, authorId) {
         loading = true
@@ -137,7 +136,7 @@ private fun PersonScreenBody(code: String, authorId: String, nav: NavController)
                         ) {
                             items(clips, key = { it.id }) { clip ->
                                 PersonClipTile(clip, momentTitle(momentTitles, clip.day)) {
-                                    scope.launch { playingFile = runCatching { downloadClip("person", clip) }.getOrNull() }
+                                    playingClip = clip
                                 }
                             }
                         }
@@ -147,11 +146,8 @@ private fun PersonScreenBody(code: String, authorId: String, nav: NavController)
         }
     }
 
-    playingFile?.let { file ->
-        Dialog(
-            onDismissRequest = { playingFile = null },
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-        ) { FullscreenClipPlayer(file) { playingFile = null } }
+    playingClip?.let { clip ->
+        RoomClipViewer(code, clip, myId, momentTitle(momentTitles, clip.day)) { playingClip = null }
     }
 }
 
