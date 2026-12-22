@@ -27,7 +27,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.i18n.closeCustomZoom
 import com.cassie.oneday.i18n.customZoom
@@ -171,7 +171,7 @@ private fun ZoomSliderRow(zoom: Float, min: Float, max: Float, onClose: () -> Un
             valueRange = min..maxOf(min + 0.01f, max),
             colors = colors,
             thumb = {
-                Box(Modifier.size(24.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape))
+                Box(Modifier.size(24.dp).oneDaySoftShadow(CircleShape, strength = 0.3f).background(Color.White, CircleShape))
             },
             track = { state ->
                 SliderDefaults.Track(

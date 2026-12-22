@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -50,6 +49,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.i18n.pause
 import com.cassie.oneday.i18n.play
@@ -119,7 +119,7 @@ fun VlogPlayer(file: File, aspectRatio: Float, modifier: Modifier = Modifier) {
     Box(
         modifier
             .aspectRatio(aspectRatio)
-            .shadow(14.dp, shape, ambientColor = OneDay.colors.ink.copy(alpha = 0.2f), spotColor = OneDay.colors.ink.copy(alpha = 0.2f))
+            .oneDaySoftShadow(shape)
             .clip(shape)
             .background(Color.Black)
             .border(1.dp, Color.White.copy(alpha = 0.14f), shape)
@@ -139,7 +139,7 @@ fun VlogPlayer(file: File, aspectRatio: Float, modifier: Modifier = Modifier) {
         }
         if (!isPlaying) {
             Box(
-                Modifier.align(Alignment.Center).size(62.dp).shadow(10.dp, CircleShape).clip(CircleShape)
+                Modifier.align(Alignment.Center).size(62.dp).oneDaySoftShadow(CircleShape, strength = 0.6f).clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.78f)).border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)
                     .clickable(onClickLabel = Strings.play) { toggle() },
                 contentAlignment = Alignment.Center,

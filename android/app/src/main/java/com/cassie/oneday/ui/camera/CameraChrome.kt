@@ -34,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -44,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.R
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.i18n.closeCamera
@@ -85,7 +85,7 @@ fun CameraGlassButton(
         Box(
             Modifier
                 .size(38.dp)
-                .shadow(8.dp, CircleShape, ambientColor = Color.Black.copy(alpha = 0.12f), spotColor = Color.Black.copy(alpha = 0.12f))
+                .oneDaySoftShadow(CircleShape, strength = 0.4f)
                 .clip(CircleShape)
                 .background(Color.Black.copy(alpha = 0.32f))
                 .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)

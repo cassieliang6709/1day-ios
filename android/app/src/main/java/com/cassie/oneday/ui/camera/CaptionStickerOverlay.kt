@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.cassie.oneday.ui.design.oneDaySoftShadow
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.model.Caption
 import com.cassie.oneday.model.CaptionSticker
@@ -114,7 +114,7 @@ fun BoxScope.CaptionStickerOverlay(
                     .align(Alignment.TopStart)
                     .offset(x = (-14).dp, y = (-14).dp)
                     .size(28.dp)
-                    .shadow(3.dp, CircleShape)
+                    .oneDaySoftShadow(CircleShape, strength = 0.3f)
                     .background(Color.White, CircleShape)
                     .pointerInput(Unit) { detectTapGestures { onDelete() } },
                 contentAlignment = Alignment.Center,
