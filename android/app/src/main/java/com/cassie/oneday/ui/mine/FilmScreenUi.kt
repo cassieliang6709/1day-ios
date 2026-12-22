@@ -44,6 +44,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,25 +78,26 @@ fun FilmScreen(nav: NavController) {
     val scope = rememberCoroutineScope()
     val c = OneDay.colors
 
-    var includeCaptions by remember { mutableStateOf(true) }
-    var includeMusic by remember { mutableStateOf(false) }
     var outputFile by remember { mutableStateOf<File?>(null) }
+    var mixedFile by remember { mutableStateOf<File?>(null) }
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var isSaving by remember { mutableStateOf(false) }
     var saveMessage by remember { mutableStateOf<String?>(null) }
-    var showAdjust by remember { mutableStateOf(false) }
-    var showReorder by remember { mutableStateOf(false) }
-    var orderedIds by remember { mutableStateOf(clips.map { it.id }) }
+    var showsSound by remember { mutableStateOf(false) }
+    var arranging by remember { mutableStateOf(false) }
+    var order by remember { mutableStateOf(clips) }
     var aspect by remember { mutableFloatStateOf(3f / 4f) }
 
-    LaunchedEffect(orderedIds, includeCaptions, includeMusic, attempt) {
+    // Re-stitches only when the order changes (iOS renderedKey), so leaving the arrange page with
+    // the same order keeps the film and its soundtrack.
+    LaunchedEffect(order.map { it.id }, attempt) {
         outputFile = null
+        mixedFile = null
         failed = false
         saveMessage = null
-        val ordered = orderedIds.mapNotNull { id -> clips.firstOrNull { it.id == id } }
-        if (ordered.isEmpty()) return@LaunchedEffect
-        runCatching { FilmMaker.build(ordered, includeCaptions, includeMusic) }
+        if (order.isEmpty()) return@LaunchedEffect
+        runCatching { FilmMaker.build(order) }
             .onSuccess { file ->
                 aspect = withContext(Dispatchers.IO) { videoAspect(file) } ?: aspect
                 outputFile = file
@@ -103,43 +105,52 @@ fun FilmScreen(nav: NavController) {
             .onFailure { failed = true }
     }
 
-    OneDayCanvas { Column(
-        Modifier.fillMaxSize().padding(OneDaySpace.xl),
-        verticalArrangement = Arrangement.spacedBy(OneDaySpace.l),
-    ) {
-        Row(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.weight(1f))
-            IconBubble(Icons.Filled.Close, Strings.close, { nav.popBackStack() })
+    OneDayCanvas {
+        if (arranging) {
+            FilmArrange(order, aspect) { arranging = false; order = it }
+            return@OneDayCanvas
         }
-        Text(title, style = OneDayType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Column(
+            Modifier.fillMaxSize().padding(OneDaySpace.xl),
+            verticalArrangement = Arrangement.spacedBy(OneDaySpace.l),
+        ) {
+            Row(Modifier.fillMaxWidth()) {
+                Spacer(Modifier.weight(1f))
+                IconBubble(Icons.Filled.Close, Strings.close, { nav.popBackStack() })
+            }
+            Text(title, style = OneDayType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val readyFile = outputFile
-            when {
-                readyFile != null -> VlogPlayer(readyFile, aspect)
-                clips.isEmpty() -> Text(Strings.libraryNothingHere, style = OneDayType.subhead, color = c.inkSoft)
-                failed -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OneDaySpace.m)) {
-                    Text(Strings.vlogFailed, style = OneDayType.subhead, color = c.inkSoft)
-                    PrimaryActionButton(Strings.vlogRetry, { attempt += 1 })
-                }
-                else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OneDaySpace.m)) {
-                    CircularProgressIndicator(color = c.inkSoft)
-                    Text(Strings.vlogMaking, style = OneDayType.subhead, color = c.inkSoft)
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                val readyFile = outputFile
+                when {
+                    readyFile != null -> key(mixedFile ?: readyFile) { VlogPlayer(mixedFile ?: readyFile, aspect) }
+                    clips.isEmpty() -> Text(Strings.libraryNothingHere, style = OneDayType.subhead, color = c.inkSoft)
+                    failed -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OneDaySpace.m)) {
+                        Text(Strings.vlogFailed, style = OneDayType.subhead, color = c.inkSoft)
+                        PrimaryActionButton(Strings.vlogRetry, { attempt += 1 })
+                    }
+                    else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OneDaySpace.m)) {
+                        CircularProgressIndicator(color = c.inkSoft)
+                        Text(Strings.vlogMaking, style = OneDayType.subhead, color = c.inkSoft)
+                    }
                 }
             }
-        }
 
-        val readyFile = outputFile
-        if (readyFile != null) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xxl, Alignment.CenterHorizontally),
-            ) {
-                if (orderedIds.size > 1) {
-                    ToolButton(Icons.Filled.SwapHoriz, Strings.vlogReorderAction, { showReorder = true })
-                }
-                ToolButton(Icons.Filled.Tune, Strings.toolAdjust, { showAdjust = true })
-                ToolButton(Icons.AutoMirrored.Filled.Send, Strings.shareAction, { shareFilm(context, readyFile) })
+            val readyFile = outputFile ?: return@Column
+            val shown = mixedFile ?: readyFile
+            if (showsSound) {
+                val mood = order.firstOrNull()?.let { MoodHolder.store.mood(it.recordedAt)?.mood }
+                FilmSoundPanel(readyFile, mood, onMixed = { next ->
+                    mixedFile?.takeIf { it != next }?.delete()
+                    mixedFile = next
+                })
+            } else {
+                FilmTools(
+                    canReorder = order.size > 1,
+                    onReorder = { arranging = true },
+                    onAdjust = { showsSound = true },
+                    onShare = { shareFilm(context, shown) },
+                )
             }
 
             PrimaryActionButton(
@@ -147,7 +158,7 @@ fun FilmScreen(nav: NavController) {
                 onClick = {
                     scope.launch {
                         isSaving = true
-                        val saved = withContext(Dispatchers.IO) { runCatching { saveToGallery(context, readyFile) }.getOrNull() }
+                        val saved = withContext(Dispatchers.IO) { runCatching { saveToGallery(context, shown) }.getOrNull() }
                         saveMessage = if (saved != null) Strings.savedToPhotos else Strings.saveFailed
                         isSaving = false
                     }
@@ -159,21 +170,17 @@ fun FilmScreen(nav: NavController) {
             }
         }
     }
-    }
+}
 
-    if (showAdjust) {
-        FilmAdjustDialog(
-            includeCaptions, includeMusic,
-            onDismiss = { showAdjust = false },
-            onApply = { captions, music -> includeCaptions = captions; includeMusic = music; showAdjust = false },
-        )
-    }
-    if (showReorder) {
-        FilmReorderDialog(
-            clips = orderedIds.mapNotNull { id -> clips.firstOrNull { it.id == id } },
-            onDismiss = { showReorder = false },
-            onApply = { newOrder -> orderedIds = newOrder.map { it.id }; showReorder = false },
-        )
+@Composable
+private fun FilmTools(canReorder: Boolean, onReorder: () -> Unit, onAdjust: () -> Unit, onShare: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xxl, Alignment.CenterHorizontally),
+    ) {
+        if (canReorder) ToolButton(Icons.Filled.SwapHoriz, Strings.vlogReorderAction, onReorder)
+        ToolButton(Icons.Filled.Tune, Strings.toolAdjust, onAdjust)
+        ToolButton(Icons.AutoMirrored.Filled.Send, Strings.shareAction, onShare)
     }
 }
 

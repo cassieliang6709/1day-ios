@@ -136,7 +136,7 @@ private fun isPortrait(file: File): Boolean {
 }
 
 @Composable
-private fun LoopingClipPlayer(file: File) {
+internal fun LoopingClipPlayer(file: File) {
     val context = LocalContext.current
     val player = remember(file) {
         ExoPlayer.Builder(context).build().apply {
@@ -154,8 +154,11 @@ private fun LoopingClipPlayer(file: File) {
             PlayerView(it).apply {
                 useController = false
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                // Let the thumbnail underneath show until the first frame instead of a black flash.
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                 this.player = player
             }
         },
+        update = { it.player = player },
     )
 }

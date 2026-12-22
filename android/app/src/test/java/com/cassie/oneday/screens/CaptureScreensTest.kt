@@ -2,7 +2,11 @@ package com.cassie.oneday.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,6 +21,9 @@ import com.cassie.oneday.ui.camera.CameraLiveLayout
 import com.cassie.oneday.ui.camera.CameraLoadingView
 import com.cassie.oneday.ui.camera.CameraUnavailableView
 import com.cassie.oneday.ui.camera.ReviewScreen
+import com.cassie.oneday.ui.design.OneDayCanvas
+import com.cassie.oneday.ui.mine.FilmArrange
+import com.cassie.oneday.ui.mine.FilmSoundPanel
 import com.cassie.oneday.ui.mine.MineClipPlayer
 import com.cassie.oneday.ui.shell.RootShell
 import com.cassie.oneday.ui.shell.Routes
@@ -115,6 +122,17 @@ class CaptureScreensTest(private val page: Page) {
             },
             Page("c10-film", seed = true) {
                 RootShell(pendingJoin = null, onJoinHandled = {}, openOnStart = Routes.FILM)
+            },
+            Page("c11-film-sound") {
+                OneDayCanvas {
+                    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.Bottom) {
+                        FilmSoundPanel(File("missing.mp4"), mood = null, onMixed = {})
+                    }
+                }
+            },
+            Page("c12-film-arrange", seed = true) {
+                val clips = OneDayApp.instance.library.clips.collectAsState().value
+                OneDayCanvas { FilmArrange(clips, 3f / 4f, onDone = {}) }
             },
         ).map { arrayOf<Any>(it) }
     }
