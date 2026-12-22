@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
+import com.cassie.oneday.ui.design.OneDayCanvas
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.data.LocalClip
 import com.cassie.oneday.film.FilmSelectionHolder
@@ -50,7 +51,7 @@ fun MineScreen(nav: NavController) {
         isSelecting = true
     }
 
-    Column(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
+    OneDayCanvas { Column(Modifier.fillMaxSize()) {
         if (isSelecting) {
             MineSelectingHeader(
                 pickedCount = picked.size, isPicking = isPicking,
@@ -107,6 +108,7 @@ fun MineScreen(nav: NavController) {
                 }
             }
         }
+    }
     }
 
     playing?.let { clip -> MineClipPlayer(clip, onDismiss = { playing = null }) }

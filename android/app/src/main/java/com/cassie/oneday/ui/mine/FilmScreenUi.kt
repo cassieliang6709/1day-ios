@@ -17,6 +17,7 @@ import com.cassie.oneday.i18n.saveFailed
 import com.cassie.oneday.i18n.savedToPhotos
 import com.cassie.oneday.i18n.shareAction
 import com.cassie.oneday.i18n.toolAdjust
+import com.cassie.oneday.i18n.libraryNothingHere
 import com.cassie.oneday.i18n.vlogFailed
 import com.cassie.oneday.i18n.vlogMaking
 import com.cassie.oneday.i18n.vlogReorderAction
@@ -56,6 +57,7 @@ import androidx.navigation.NavController
 import com.cassie.oneday.film.FilmMaker
 import com.cassie.oneday.film.FilmSelectionHolder
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.ui.design.OneDayCanvas
 import com.cassie.oneday.ui.design.IconBubble
 import com.cassie.oneday.ui.design.PrimaryActionButton
 import com.cassie.oneday.ui.design.ToolButton
@@ -92,6 +94,7 @@ fun FilmScreen(nav: NavController) {
         failed = false
         saveMessage = null
         val ordered = orderedIds.mapNotNull { id -> clips.firstOrNull { it.id == id } }
+        if (ordered.isEmpty()) return@LaunchedEffect
         runCatching { FilmMaker.build(ordered, includeCaptions, includeMusic) }
             .onSuccess { file ->
                 aspect = withContext(Dispatchers.IO) { videoAspect(file) } ?: aspect
@@ -100,8 +103,8 @@ fun FilmScreen(nav: NavController) {
             .onFailure { failed = true }
     }
 
-    Column(
-        Modifier.fillMaxSize().background(c.canvas).padding(OneDaySpace.xl),
+    OneDayCanvas { Column(
+        Modifier.fillMaxSize().padding(OneDaySpace.xl),
         verticalArrangement = Arrangement.spacedBy(OneDaySpace.l),
     ) {
         Row(Modifier.fillMaxWidth()) {
@@ -114,6 +117,7 @@ fun FilmScreen(nav: NavController) {
             val readyFile = outputFile
             when {
                 readyFile != null -> VlogPlayer(readyFile, aspect)
+                clips.isEmpty() -> Text(Strings.libraryNothingHere, style = OneDayType.subhead, color = c.inkSoft)
                 failed -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OneDaySpace.m)) {
                     Text(Strings.vlogFailed, style = OneDayType.subhead, color = c.inkSoft)
                     PrimaryActionButton(Strings.vlogRetry, { attempt += 1 })
@@ -154,6 +158,7 @@ fun FilmScreen(nav: NavController) {
                 Text(it, style = OneDayType.caption, color = c.inkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
+    }
     }
 
     if (showAdjust) {
