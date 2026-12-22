@@ -22,7 +22,13 @@ import com.cassie.oneday.ui.camera.CameraLoadingView
 import com.cassie.oneday.ui.camera.CameraUnavailableView
 import com.cassie.oneday.ui.camera.ReviewScreen
 import com.cassie.oneday.ui.design.OneDayCanvas
+import com.cassie.oneday.model.Mood
+import com.cassie.oneday.ui.mine.DailyCheckIn
+import com.cassie.oneday.ui.mine.DayPicker
 import com.cassie.oneday.ui.mine.FilmArrange
+import com.cassie.oneday.ui.mine.MoodEntry
+import com.cassie.oneday.ui.mine.dayKey
+import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.mine.FilmSoundPanel
 import com.cassie.oneday.ui.mine.MineClipPlayer
 import com.cassie.oneday.ui.shell.RootShell
@@ -133,6 +139,24 @@ class CaptureScreensTest(private val page: Page) {
             Page("c12-film-arrange", seed = true) {
                 val clips = OneDayApp.instance.library.clips.collectAsState().value
                 OneDayCanvas { FilmArrange(clips, 3f / 4f, onDone = {}) }
+            },
+            Page("c13-day-picker", seed = true) {
+                val today = java.time.LocalDate.now()
+                Box(Modifier.fillMaxSize().background(OneDay.colors.surface)) {
+                    DayPicker(
+                        selected = today, today = today,
+                        hasSomething = { it == today || it == today.minusDays(1) || it == today.minusDays(2) },
+                        mood = { day -> if (day == today.minusDays(1)) Mood.CALM else null },
+                        onPick = {},
+                    )
+                }
+            },
+            Page("c14-mood-empty") {
+                Box(Modifier.fillMaxSize().background(OneDay.colors.surface)) { DailyCheckIn(null, {}, {}, {}) }
+            },
+            Page("c15-mood-picked") {
+                val entry = MoodEntry(dayKey(now), Mood.HAPPY, updatedAt = now)
+                Box(Modifier.fillMaxSize().background(OneDay.colors.surface)) { DailyCheckIn(entry, {}, {}, {}) }
             },
         ).map { arrayOf<Any>(it) }
     }
