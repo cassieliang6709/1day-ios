@@ -12,3 +12,9 @@ data class MemberInfo(
     val roomTitle: String? = null,
     val roomTitleAtMillis: Long? = null,
 )
+
+// iOS RoomSyncService.latestRoomTitle: a rename rides on the renamer's member record, and the
+// newest one across members wins, so a rename on any phone reaches everyone.
+fun latestRoomTitle(members: List<MemberInfo>): String? =
+    members.filter { !it.roomTitle.isNullOrBlank() && it.roomTitleAtMillis != null }
+        .maxByOrNull { it.roomTitleAtMillis ?: 0L }?.roomTitle

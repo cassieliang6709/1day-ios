@@ -143,14 +143,13 @@ private fun MaterialBubble(icon: androidx.compose.ui.graphics.vector.ImageVector
 
 // iOS roomTitleRow: 24 pt heavy title, a Today pill once you've wandered off, month toggle.
 @Composable
-fun RoomTitleRow(title: String, syncing: Boolean, showsToday: Boolean, monthLabel: String, monthOpen: Boolean, onToday: () -> Unit, onToggleMonth: () -> Unit) {
+fun RoomTitleRow(
+    title: String, syncing: Boolean, showsToday: Boolean, monthLabel: String, monthOpen: Boolean,
+    onToday: () -> Unit, onToggleMonth: () -> Unit, onRename: ((String) -> Unit)?,
+) {
     Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                title, color = OneDay.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = OneDayType.title.copy(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold),
-                modifier = Modifier.weight(1f, fill = false),
-            )
+            RoomTitleText(title, onRename, Modifier.weight(1f, fill = false))
             if (syncing) {
                 androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), color = OneDay.colors.brand, strokeWidth = 2.dp)
             }

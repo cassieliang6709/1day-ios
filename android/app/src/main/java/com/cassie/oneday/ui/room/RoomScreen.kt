@@ -135,6 +135,7 @@ fun RoomScreen(code: String, nav: NavController) {
         scope.launch { RoomRepository.postComment(code, target.day, text, myId, displayName, target.authorID) }
         draft = ""
     }
+    fun rename(title: String) { scope.launch { RoomRepository.renameRoom(code, title) } }
     fun share() {
         val r = room ?: return
         val text = Strings.shareMessageInvite(r.title, code)
@@ -171,6 +172,7 @@ fun RoomScreen(code: String, nav: NavController) {
                 title = room?.title.orEmpty(), syncing = syncing && room == null, showsToday = showsBackToToday,
                 monthLabel = monthLabel(anchor), monthOpen = monthOpen,
                 onToday = ::backToToday, onToggleMonth = { monthOpen = !monthOpen },
+                onRename = if (signedIn) ::rename else null,
             )
         }
         PullToRefreshBox(

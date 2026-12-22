@@ -1,5 +1,6 @@
 package com.cassie.oneday.data.rooms
 
+import android.util.Log
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.api.Ids
 import com.cassie.oneday.api.RoomApi
@@ -82,8 +83,9 @@ object RoomRepository {
         }.filterNotNull()
         fetched.forEach { known[it.code] = it }
         val list = known.values.sortedByDescending { it.startDate ?: 0L }
-        _rooms.value = list
-        list.forEach { roomFlow(it.code).value = it }
+        val titled = list.map(::withMemberTitle)
+        _rooms.value = titled
+        titled.forEach { roomFlow(it.code).value = it }
         runCatching { publishAvatar() }
     }
 
@@ -109,6 +111,33 @@ object RoomRepository {
                 }.onSuccess { clipFlow(code).value = it }
             }
         }
+        roomFlow(code).value?.let(::withMemberTitle)?.let(::replaceRoom)
+    }
+
+    private fun withMemberTitle(room: RoomBody): RoomBody {
+        val title = latestRoomTitle(memberFlow(room.code).value) ?: return room
+        return if (title == room.title) room else room.copy(title = title)
+    }
+
+    private fun replaceRoom(room: RoomBody) {
+        roomFlow(room.code).value = room
+        _rooms.value = _rooms.value.map { if (it.code == room.code) room else it }
+    }
+
+    // iOS ChallengeStore.renameRoom: shows the new title at once, then publishes it on my member record.
+    suspend fun renameRoom(code: String, title: String) {
+        val name = title.trim()
+        val room = roomFlow(code).value ?: return
+        val me = accountId ?: return
+        if (name.isEmpty() || name == room.title) return
+        val at = System.currentTimeMillis()
+        val myName = app.account.displayName.value.ifBlank { null }
+        val others = memberFlow(code).value.filterNot { it.userId == me }
+        val mine = memberFlow(code).value.firstOrNull { it.userId == me } ?: MemberInfo(me, myName.orEmpty())
+        memberFlow(code).value = others + mine.copy(roomTitle = name, roomTitleAtMillis = at)
+        replaceRoom(room.copy(title = name))
+        runCatching { roomsApi.writeMember(code, MemberWrite(displayName = myName, roomTitle = name, roomTitleAt = at)) }
+            .onFailure { Log.w("RoomRepository", "room title failed", it) }
     }
 
     suspend fun createRoom(title: String, ownerName: String): RoomBody {
