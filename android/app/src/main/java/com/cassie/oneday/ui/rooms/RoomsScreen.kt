@@ -54,6 +54,7 @@ import com.cassie.oneday.ui.social.joinRoomByCode
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -177,7 +178,7 @@ fun RoomsScreen(nav: NavController) {
 }
 
 @Composable
-private fun LeaveRoomDialog(room: RoomBody, onDismiss: () -> Unit) {
+fun LeaveRoomDialog(room: RoomBody, onDismiss: () -> Unit, onLeft: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -185,8 +186,9 @@ private fun LeaveRoomDialog(room: RoomBody, onDismiss: () -> Unit) {
         text = { Text(Strings.leaveRoomWarning) },
         confirmButton = {
             TextButton(onClick = {
-                scope.launch { RoomRepository.leaveRoom(room.code) }
+                scope.launch(start = CoroutineStart.UNDISPATCHED) { RoomRepository.leaveRoom(room.code) }
                 onDismiss()
+                onLeft()
             }) { Text(Strings.leaveRoom, color = Color(0xFFE5484D)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(Strings.cancel) } },
