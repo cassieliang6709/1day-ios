@@ -12,7 +12,7 @@ enabled = true
 APPLE_AUDIENCES = "com.cassie.AISetlog,com.cassie.AISetlog.dev"
 GOOGLE_AUDIENCES = "513162743274-5p1dgi8km91pchmbh9q2l6piiesuouug.apps.googleusercontent.com,513162743274-s9mjujjgqf588097792ctueka46gfkhc.apps.googleusercontent.com,513162743274-4lot45b22m31h0s377titnb0nedv72a9.apps.googleusercontent.com"
 
-EMAIL_FROM = "1Day <hello@liangyue.site>"
+EMAIL_FROM = "1Day <hello@cassieliang.com>"
 
 APNS_TEAM_ID = "M7BPQ88622"
 APNS_KEY_ID = "C9YZCT5TTX"
