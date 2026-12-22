@@ -21,7 +21,7 @@ val Strings.avatarTakePhoto: String
 
 val Strings.avatarPickPhoto: String
     get() =
-    avatar("从相册挑", "Pick from Photos")
+    avatar("从相册挑", "Pick from gallery")
 
 val Strings.avatarSkip: String
     get() =

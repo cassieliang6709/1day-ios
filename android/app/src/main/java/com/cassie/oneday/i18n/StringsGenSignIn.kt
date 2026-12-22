@@ -18,7 +18,7 @@ val Strings.notNow: String
 
 val Strings.errorSignInFirst: String
     get() =
-    pick("先用 Apple 登录，才能和朋友一起拍摄。", "Sign in with Apple first to record with friends.")
+    pick("先登录，才能和朋友一起拍摄。", "Sign in first to record with friends.")
 
 val Strings.errorSignedOut: String
     get() =
@@ -30,7 +30,7 @@ val Strings.errorNoRoom: String
 
 val Strings.errorNetwork: String
     get() =
-    pick("连不上 iCloud，检查一下网络再试。", "Can't reach iCloud. Check your connection and try again.")
+    pick("连不上云端，检查一下网络再试。", "Can't reach the cloud. Check your connection and try again.")
 
 val Strings.errorRoomCreateFailed: String
     get() =

@@ -36,7 +36,7 @@ val Strings.stitching: String
 
 val Strings.photosDenied: String
     get() =
-    pick("没有相册权限", "No Photos access")
+    pick("没有相册权限", "No gallery access")
 
 val Strings.savedToPhotos: String
     get() =
@@ -44,7 +44,7 @@ val Strings.savedToPhotos: String
 
 val Strings.saveFailed: String
     get() =
-    pick("没存进相册，再试一次", "Couldn't save to Photos. Try again.")
+    pick("没存进相册，再试一次", "Couldn't save to the gallery. Try again.")
 
 fun Strings.titleCardSubtitleOneDay(recorded: Int, total: Int, secondsLabel: String): String =
     pick("一日影片 · ${recorded}/${total} 个瞬间 · 每段 ${secondsLabel}", "1-day film · ${recorded} of ${total} ${momentWord(total)} · ${secondsLabel} each")

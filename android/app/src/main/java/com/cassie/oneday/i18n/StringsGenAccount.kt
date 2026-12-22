@@ -10,7 +10,7 @@ val Strings.meTitle: String
 
 val Strings.signedInWithApple: String
     get() =
-    pick("已用 Apple ID 登录", "Signed in with Apple")
+    pick("已登录", "Signed in")
 
 val Strings.statStories: String
     get() =

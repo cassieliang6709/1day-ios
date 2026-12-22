@@ -162,7 +162,7 @@ fun Strings.roomsMuted(count: Int): String =
 
 val Strings.notificationPermissionDenied: String
     get() =
-    pick("系统通知已关闭。请到 iPhone 设置中允许 1Day 通知。", "Notifications are off in iPhone Settings. Allow notifications for 1Day to use this.")
+    pick("系统通知已关闭。请到手机设置中允许 1Day 通知。", "Notifications are off in your phone's Settings. Allow notifications for 1Day to use this.")
 
 val Strings.openSettings: String
     get() =

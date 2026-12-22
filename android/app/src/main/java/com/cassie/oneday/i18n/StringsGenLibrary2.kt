@@ -139,7 +139,7 @@ val Strings.vlogRetry: String
 
 val Strings.saveVlogToPhotos: String
     get() =
-    pick("存到相册", "Save to Photos")
+    pick("存到相册", "Save to gallery")
 
 val Strings.vlogShape: String
     get() =
