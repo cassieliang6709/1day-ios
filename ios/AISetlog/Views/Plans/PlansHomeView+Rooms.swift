@@ -29,13 +29,15 @@ extension PlansHomeView {
     }
 
     var friendsContent: some View {
-        let rooms = sharedStories
+        // Signing out promises the rooms are hidden until the same person signs back in.
+        let roomsHidden = !account.isSignedIn && store.challenges.contains(where: \.isShared)
+        let rooms = account.isSignedIn ? sharedStories : []
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 greetingRow
                     .padding(.horizontal, 20)
                 friendsHeader
-                if !account.isSignedIn, !rooms.isEmpty {
+                if roomsHidden {
                     signedOutBanner
                 }
 
@@ -50,7 +52,7 @@ extension PlansHomeView {
                     }
                     .padding(.horizontal, 20)
                 }
-                if rooms.isEmpty {
+                if rooms.isEmpty, !roomsHidden {
                     friendsEmptyState
                 }
             }

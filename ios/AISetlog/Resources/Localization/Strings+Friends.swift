@@ -7,7 +7,7 @@ extension Strings {
     static var signInWithGoogle: String { zh ? "通过 Google 登录" : "Sign in with Google" }
     static var signedOutRoomsTitle: String { zh ? "没登录" : "Not signed in" }
     static var signedOutRoomsBody: String {
-        zh ? "朋友的新片段不会同步过来" : "Friends' new clips won't come through"
+        zh ? "登录后，房间就回来了" : "Sign in to bring your rooms back"
     }
     static var signedOutRoomBody: String {
         zh ? "没登录，看不到朋友的片段" : "Sign in to see your friends' clips"
