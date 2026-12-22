@@ -189,7 +189,8 @@ private fun ClipFace(code: String, column: RoomColumn, clip: ClipBody, actions: 
                 Row(Modifier.widthIn(max = 260.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     RoomAvatar(c.authorName, actions.avatarFor(c.authorID), 22.dp, isYou = false)
                     Text(
-                        c.text, color = OneDay.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        // The chip is white in both themes, so the dark-mode ink (cream) would vanish on it.
+                        c.text, color = Color(0xFF2A2118), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         style = OneDayType.body.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         modifier = Modifier.clip(CircleShape).background(Color.White.copy(alpha = 0.9f))
                             .padding(horizontal = 10.dp, vertical = 5.dp),

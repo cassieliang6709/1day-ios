@@ -36,6 +36,8 @@ fun RoomVideoFrame(file: File, modifier: Modifier = Modifier, muted: Boolean = t
                 useController = false
                 resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                // The default black shutter hid the cover until the first video frame decoded.
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                 this.player = player
             }
         },
