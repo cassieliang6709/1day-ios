@@ -175,7 +175,7 @@ private fun EmptyTile(
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
             column.isMine -> Icon(
-                Icons.Filled.CameraAlt, null, Modifier.size(28.dp).combinedClickable(onClick = onFilmSelf),
+                Icons.Filled.CameraAlt, Strings.pick("拍今天的", "Film today"), Modifier.size(28.dp).combinedClickable(onClick = onFilmSelf),
                 tint = OneDay.colors.brandText,
             )
             !signedIn -> Column(horizontalAlignment = Alignment.CenterHorizontally) {

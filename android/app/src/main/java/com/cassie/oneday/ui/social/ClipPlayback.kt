@@ -1,5 +1,6 @@
 package com.cassie.oneday.ui.social
 
+import com.cassie.oneday.i18n.Strings
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.widget.FrameLayout
@@ -98,7 +99,7 @@ fun FullscreenClipPlayer(file: File, onClose: () -> Unit) {
             modifier = Modifier.align(Alignment.TopEnd).padding(16.dp).size(44.dp).clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.18f)),
         ) {
-            Icon(Icons.Filled.Close, contentDescription = null, tint = Color.White)
+            Icon(Icons.Filled.Close, contentDescription = Strings.pick("关闭", "Close"), tint = Color.White)
         }
     }
 }
