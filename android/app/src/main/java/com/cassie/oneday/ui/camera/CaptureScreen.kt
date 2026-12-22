@@ -30,7 +30,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -65,7 +64,6 @@ import com.cassie.oneday.media.aspectRatio
 import com.cassie.oneday.media.ClipRecorder
 import com.cassie.oneday.media.RecorderState
 import com.cassie.oneday.ui.theme.OneDay
-import kotlinx.coroutines.delay
 import java.io.File
 import kotlin.math.ceil
 
@@ -145,6 +143,82 @@ private fun CameraLive(
         }
     }
 
+    CameraLiveLayout(
+        chrome = CameraChromeState(
+            title = title,
+            recording = recording,
+            ready = ready,
+            stopRequested = stopRequested,
+            recordedAt = recordedAt,
+            hasAudio = hasAudio,
+            torchOn = torchOn,
+            hasFlash = hasFlash,
+            zoom = zoom,
+            zoomRange = zoomRange,
+            showsZoomSlider = showsZoomSlider,
+        ),
+        bottomInset = bottomInset,
+        onClose = onClose,
+        onOpenSettings = onOpenSettings,
+        onCapture = ::capturePressed,
+        onFlip = { recorder.flipCamera() },
+        onTorch = { recorder.toggleTorch() },
+        onZoom = { recorder.setZoom(it) },
+        onPinch = { scale -> recorder.setZoom(currentZoom * scale) },
+        onShowsZoomSlider = { showsZoomSlider = it },
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
+                PreviewView(it).apply {
+                    scaleType = PreviewView.ScaleType.FILL_CENTER
+                    controller = recorder.controller
+                }
+            },
+        )
+    }
+}
+
+// Everything the live camera screen shows, so the layout can be drawn without a camera (screenshot tests).
+data class CameraChromeState(
+    val title: String,
+    val recording: Boolean,
+    val ready: Boolean,
+    val stopRequested: Boolean,
+    val recordedAt: java.util.Date?,
+    val hasAudio: Boolean,
+    val torchOn: Boolean,
+    val hasFlash: Boolean,
+    val zoom: Float,
+    val zoomRange: ClosedFloatingPointRange<Float>,
+    val showsZoomSlider: Boolean,
+)
+
+@Composable
+fun CameraLiveLayout(
+    chrome: CameraChromeState,
+    bottomInset: androidx.compose.ui.unit.Dp,
+    onClose: (() -> Unit)?,
+    onOpenSettings: () -> Unit,
+    onCapture: () -> Unit,
+    onFlip: () -> Unit,
+    onTorch: () -> Unit,
+    onZoom: (Float) -> Unit,
+    onPinch: (Float) -> Unit,
+    onShowsZoomSlider: (Boolean) -> Unit,
+    preview: @Composable () -> Unit,
+) {
+    val title = chrome.title
+    val recording = chrome.recording
+    val ready = chrome.ready
+    val stopRequested = chrome.stopRequested
+    val recordedAt = chrome.recordedAt
+    val hasAudio = chrome.hasAudio
+    val torchOn = chrome.torchOn
+    val hasFlash = chrome.hasFlash
+    val zoom = chrome.zoom
+    val zoomRange = chrome.zoomRange
+    val showsZoomSlider = chrome.showsZoomSlider
     Column(
         Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = bottomInset),
         verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
@@ -159,19 +233,11 @@ private fun CameraLive(
             overlayTimestamp = recordedAt,
             modifier = Modifier
                 .weight(1f, fill = false)
-                .pointerInput(recorder) {
-                    detectTransformGestures { _, _, scale, _ -> recorder.setZoom(currentZoom * scale) }
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, _, scale, _ -> onPinch(scale) }
                 },
         ) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = {
-                    PreviewView(it).apply {
-                        scaleType = PreviewView.ScaleType.FILL_CENTER
-                        controller = recorder.controller
-                    }
-                },
-            )
+            preview()
             if (!hasAudio) {
                 CameraGlassCapsule(Modifier.align(Alignment.TopStart).padding(12.dp), onClick = onOpenSettings) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -189,8 +255,8 @@ private fun CameraLive(
                         min = zoomRange.start,
                         max = zoomRange.endInclusive,
                         showsSlider = showsZoomSlider,
-                        onShowsSlider = { showsZoomSlider = it },
-                        onZoom = { recorder.setZoom(it) },
+                        onShowsSlider = onShowsZoomSlider,
+                        onZoom = onZoom,
                     )
                 }
             }
@@ -200,19 +266,20 @@ private fun CameraLive(
             Spacer(Modifier.weight(1f))
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (recording) {
-                    CountdownRing(recordedAt?.time, enabled = !stopRequested, onClick = ::capturePressed)
+                    CountdownRing(enabled = !stopRequested, onClick = onCapture)
                 } else {
-                    RecordButton(enabled = ready, onClick = ::capturePressed)
+                    RecordButton(enabled = ready, onClick = onCapture)
                 }
             }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
-                CameraGlassButton(Icons.Filled.FlipCameraAndroid, Strings.flipCamera, enabled = ready) { recorder.flipCamera() }
+                CameraGlassButton(Icons.Filled.FlipCameraAndroid, Strings.flipCamera, enabled = ready, onClick = onFlip)
                 CameraGlassButton(
                     if (torchOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
                     Strings.cameraFlash,
                     enabled = hasFlash,
                     tint = if (torchOn && hasFlash) CameraButter else Color.White,
-                ) { recorder.toggleTorch() }
+                    onClick = onTorch,
+                )
             }
         }
     }
@@ -240,21 +307,14 @@ private fun RecordButton(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun CountdownRing(startedAt: Long?, enabled: Boolean, onClick: () -> Unit) {
+private fun CountdownRing(enabled: Boolean, onClick: () -> Unit) {
     val brand = OneDay.colors.brand
     val progress = remember { Animatable(0f) }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         progress.animateTo(1f, tween((TAKE_SECONDS * 1000).toInt(), easing = LinearEasing))
     }
-    LaunchedEffect(Unit) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(100)
-        }
-    }
-    val elapsed = (now - (startedAt ?: now)) / 1000.0
-    val remaining = maxOf(ceil(TAKE_SECONDS - elapsed).toInt(), 0)
+    // The number follows the same clock as the arc so the two can never disagree.
+    val remaining = ceil(TAKE_SECONDS * (1 - progress.value)).toInt()
     Box(
         Modifier
             .size(68.dp)
