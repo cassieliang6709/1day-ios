@@ -1,6 +1,7 @@
 package com.cassie.oneday.ui.settings
 
 import android.content.Context
+import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -30,8 +31,11 @@ suspend fun requestGoogleSignIn(context: Context): GoogleSignInOutcome {
     val response = try {
         CredentialManager.create(context).getCredential(context, request)
     } catch (e: GetCredentialCancellationException) {
+        // Google also reports "cancelled" when it can't reach its servers, so keep the reason in logcat.
+        Log.w(TAG, "credential cancelled: ${e.type} ${e.errorMessage}")
         return GoogleSignInOutcome.Cancelled
     } catch (e: GetCredentialException) {
+        Log.w(TAG, "credential failed: ${e.type} ${e.errorMessage}")
         return GoogleSignInOutcome.Failed
     }
 
@@ -42,6 +46,7 @@ suspend fun requestGoogleSignIn(context: Context): GoogleSignInOutcome {
     val google = try {
         GoogleIdTokenCredential.createFrom(credential.data)
     } catch (e: GoogleIdTokenParsingException) {
+        Log.w(TAG, "id token unreadable")
         return GoogleSignInOutcome.Failed
     }
 
@@ -49,6 +54,9 @@ suspend fun requestGoogleSignIn(context: Context): GoogleSignInOutcome {
         OneDayApp.instance.api.signIn("google", google.idToken)
         GoogleSignInOutcome.Success(google.displayName)
     } catch (e: ApiFailure) {
+        Log.w(TAG, "server rejected google sign-in: $e")
         GoogleSignInOutcome.Failed
     }
 }
+
+private const val TAG = "OneDayGoogleAuth"
