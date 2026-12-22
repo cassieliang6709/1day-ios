@@ -47,12 +47,15 @@ import androidx.navigation.NavController
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.model.ClipBody
+import com.cassie.oneday.ui.room.RoomPeek
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
 import com.cassie.oneday.ui.theme.OneDayType
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
 
 data class ClipEventUi(val clip: ClipBody, val displayName: String, val isMine: Boolean, val momentTitle: String?)
 
@@ -89,7 +92,9 @@ private fun ChatScreenBody(code: String, nav: NavController) {
     LaunchedEffect(code) {
         momentTitles = runCatching { OneDayApp.instance.rooms.fetchRoom(code).momentTitles }.getOrNull()
         runCatching {
-            clipEvents = OneDayApp.instance.rooms.clips(code).map { clip ->
+            val all = OneDayApp.instance.rooms.clips(code)
+            val open = RoomPeek(all, myId, LocalDate.now(), ZoneId.systemDefault()).visible(all)
+            clipEvents = open.map { clip ->
                 val mine = clip.authorID == myId
                 ClipEventUi(
                     clip = clip,

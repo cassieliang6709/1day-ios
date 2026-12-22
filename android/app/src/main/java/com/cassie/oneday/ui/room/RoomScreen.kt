@@ -94,6 +94,7 @@ fun RoomScreen(code: String, nav: NavController) {
         filterPerson?.let { id -> columns.filter { it.id == id } } ?: columns
     }
     val today = LocalDate.now()
+    val peek = remember(clips, myId, today) { RoomPeek(clips, myId, today, zone) }
 
     fun backToToday() {
         selectedDay = today; anchor = today; monthOpen = false; filterPerson = null
@@ -187,6 +188,7 @@ fun RoomScreen(code: String, nav: NavController) {
                 },
                 onPoke = { poke(it) },
                 hasPoked = { poked.value.contains(it) },
+                isLocked = peek::isLocked,
             )
         }
 

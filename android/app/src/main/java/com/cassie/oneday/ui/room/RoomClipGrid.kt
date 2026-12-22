@@ -38,7 +38,10 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.cassie.oneday.i18n.roomPeekLocked
 import coil3.compose.AsyncImage
 import com.cassie.oneday.data.rooms.ClipThumbnails
 import com.cassie.oneday.data.rooms.RoomRepository
@@ -76,6 +79,7 @@ fun RoomClipGrid(
     onReact: (ClipBody, String) -> Unit,
     onPoke: (String) -> Unit,
     hasPoked: (String) -> Boolean,
+    isLocked: (ClipBody) -> Boolean,
 ) {
     val filmedFirst = remember(columns) {
         columns.filter { it.clips.isNotEmpty() || it.isMine }
@@ -92,7 +96,7 @@ fun RoomClipGrid(
             PersonTile(
                 code = code, column = column, ratio = cellRatio, myId = myId, signedIn = signedIn, onSignIn = onSignIn,
                 onFilmSelf = onFilmSelf, reactionsFor = reactionsFor, latestCommentFor = latestCommentFor,
-                onReact = onReact, onPoke = onPoke, hasPoked = hasPoked,
+                onReact = onReact, onPoke = onPoke, hasPoked = hasPoked, isLocked = isLocked,
             )
         }
     }
@@ -112,6 +116,7 @@ private fun PersonTile(
     onReact: (ClipBody, String) -> Unit,
     onPoke: (String) -> Unit,
     hasPoked: (String) -> Boolean,
+    isLocked: (ClipBody) -> Boolean,
 ) {
     Box(
         Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(22.dp)).background(OneDay.colors.surfaceSoft),
@@ -119,9 +124,46 @@ private fun PersonTile(
         val clip = column.clips.firstOrNull()
         if (clip == null) {
             EmptyTile(column, signedIn, onSignIn, onFilmSelf, onPoke, hasPoked(column.id))
+        } else if (isLocked(clip)) {
+            LockedTile(code, column, clip, onFilmSelf)
         } else {
             ClipTile(code, column, clip, myId, reactionsFor, latestCommentFor, onReact, onPoke)
         }
+    }
+}
+
+// Port of iOS RoomLockedFace: blurred cover plus a film-to-unlock button, never the video itself.
+@Composable
+private fun LockedTile(code: String, column: RoomColumn, clip: ClipBody, onFilmSelf: () -> Unit) {
+    val file = remember(clip.id) { RoomRepository.clipFile(code, clip) }
+    var thumb by remember(clip.id) { mutableStateOf<File?>(null) }
+    LaunchedEffect(clip.id) { thumb = withContext(Dispatchers.IO) { ClipThumbnails.ensure(file) } }
+    Box(
+        Modifier.fillMaxSize()
+            .semantics(mergeDescendants = true) { contentDescription = "${column.name}, ${Strings.roomPeekLocked}" }
+            .combinedClickable(onClick = onFilmSelf),
+    ) {
+        thumb?.let { AsyncImage(it, null, Modifier.fillMaxSize().blur(28.dp), contentScale = ContentScale.Crop) }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)))
+        Column(
+            Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Filled.Lock, null, Modifier.size(28.dp), tint = Color.White)
+            Row(
+                Modifier.clip(RoundedCornerShape(50)).background(OneDay.colors.brand).padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(Icons.Filled.CameraAlt, null, Modifier.size(16.dp), tint = OneDay.colors.onBrand)
+                Text(Strings.roomPeekLocked, style = OneDayType.callout, color = OneDay.colors.onBrand)
+            }
+        }
+        Text(
+            column.name, style = OneDayType.caption, color = Color.White, maxLines = 1,
+            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
+        )
     }
 }
 

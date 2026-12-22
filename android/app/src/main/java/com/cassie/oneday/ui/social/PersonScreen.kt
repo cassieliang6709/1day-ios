@@ -47,12 +47,14 @@ import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.api.Ids
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.model.ClipBody
+import com.cassie.oneday.ui.room.RoomPeek
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
 import com.cassie.oneday.ui.theme.OneDayType
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 @Composable
 fun PersonScreen(code: String, authorId: String, nav: NavController) {
@@ -81,7 +83,8 @@ private fun PersonScreenBody(code: String, authorId: String, nav: NavController)
             val room = OneDayApp.instance.rooms.fetchRoom(code)
             momentTitles = room.momentTitles
             val all = OneDayApp.instance.rooms.clips(code)
-            clips = all.filter { it.authorID == authorId }.sortedBy { it.day }
+            val open = RoomPeek(all, myId, LocalDate.now(), ZoneId.systemDefault()).visible(all)
+            clips = open.filter { it.authorID == authorId }.sortedBy { it.day }
             val member = OneDayApp.instance.rooms.members(code).firstOrNull { it.userID == authorId }
             displayName = if (mine) Strings.pick("你", "You") else (member?.displayName?.takeIf { it.isNotBlank() } ?: clips.firstOrNull()?.authorName.orEmpty())
         }
