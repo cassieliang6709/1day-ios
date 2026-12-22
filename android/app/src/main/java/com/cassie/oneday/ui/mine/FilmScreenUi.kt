@@ -1,6 +1,30 @@
 package com.cassie.oneday.ui.mine
 
 import android.content.ContentValues
+import android.media.MediaMetadataRetriever
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.cassie.oneday.i18n.close
+import com.cassie.oneday.i18n.saveAction
+import com.cassie.oneday.i18n.saveFailed
+import com.cassie.oneday.i18n.savedToPhotos
+import com.cassie.oneday.i18n.shareAction
+import com.cassie.oneday.i18n.toolAdjust
+import com.cassie.oneday.i18n.vlogFailed
+import com.cassie.oneday.i18n.vlogMaking
+import com.cassie.oneday.i18n.vlogReorderAction
+import com.cassie.oneday.i18n.vlogRetry
+import com.cassie.oneday.i18n.vlogTitle
+import com.cassie.oneday.media.CameraStyleBaker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
@@ -13,16 +37,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Reorder
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,11 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.cassie.oneday.ui.design.SharedFiles
-import androidx.media3.common.MediaItem
-import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.PlayerView
 import androidx.navigation.NavController
 import com.cassie.oneday.film.FilmMaker
 import com.cassie.oneday.film.FilmSelectionHolder
@@ -50,75 +65,95 @@ import com.cassie.oneday.ui.theme.OneDayType
 import java.io.File
 import kotlinx.coroutines.launch
 
+// Ports ios/AISetlog/Views/Library/LibraryVlogSheet.swift's film stage: close on the right, the
+// title, the film card (or making / failed states), then Reorder · Adjust · Share and Save.
 @Composable
 fun FilmScreen(nav: NavController) {
     val clips = remember { FilmSelectionHolder.clips }
-    val title = remember { FilmSelectionHolder.title ?: Strings.pick("我的 vlog", "My vlog") }
+    val title = remember { FilmSelectionHolder.title ?: Strings.vlogTitle }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val c = OneDay.colors
 
     var includeCaptions by remember { mutableStateOf(true) }
-    var includeMusic by remember { mutableStateOf(true) }
+    var includeMusic by remember { mutableStateOf(false) }
     var outputFile by remember { mutableStateOf<File?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableIntStateOf(0) }
     var isSaving by remember { mutableStateOf(false) }
-    var isSaved by remember { mutableStateOf(false) }
+    var saveMessage by remember { mutableStateOf<String?>(null) }
     var showAdjust by remember { mutableStateOf(false) }
     var showReorder by remember { mutableStateOf(false) }
     var orderedIds by remember { mutableStateOf(clips.map { it.id }) }
+    var aspect by remember { mutableFloatStateOf(3f / 4f) }
 
-    androidx.compose.runtime.LaunchedEffect(orderedIds, includeCaptions, includeMusic) {
+    LaunchedEffect(orderedIds, includeCaptions, includeMusic, attempt) {
         outputFile = null
-        error = null
-        isSaved = false
+        failed = false
+        saveMessage = null
         val ordered = orderedIds.mapNotNull { id -> clips.firstOrNull { it.id == id } }
         runCatching { FilmMaker.build(ordered, includeCaptions, includeMusic) }
-            .onSuccess { outputFile = it }
-            .onFailure { error = it.message ?: Strings.pick("没做出来", "Couldn't make the film") }
+            .onSuccess { file ->
+                aspect = withContext(Dispatchers.IO) { videoAspect(file) } ?: aspect
+                outputFile = file
+            }
+            .onFailure { failed = true }
     }
 
-    Column(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = OneDaySpace.xl, vertical = OneDaySpace.m),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OneDaySpace.m),
-        ) {
-            IconBubble(Icons.AutoMirrored.Filled.ArrowBack, Strings.pick("返回", "Back"), { nav.popBackStack() })
-            Text(title, style = OneDayType.title, color = OneDay.colors.ink, maxLines = 1)
+    Column(
+        Modifier.fillMaxSize().background(c.canvas).padding(OneDaySpace.xl),
+        verticalArrangement = Arrangement.spacedBy(OneDaySpace.l),
+    ) {
+        Row(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.weight(1f))
+            IconBubble(Icons.Filled.Close, Strings.close, { nav.popBackStack() })
         }
+        Text(title, style = OneDayType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val readyFile = outputFile
             when {
-                readyFile != null -> FilmPlayer(readyFile)
-                error != null -> Text(error.orEmpty(), style = OneDayType.body, color = OneDay.colors.inkSoft)
-                else -> CircularProgressIndicator(color = OneDay.colors.brand)
+                readyFile != null -> VlogPlayer(readyFile, aspect)
+                failed -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OneDaySpace.m)) {
+                    Text(Strings.vlogFailed, style = OneDayType.subhead, color = c.inkSoft)
+                    PrimaryActionButton(Strings.vlogRetry, { attempt += 1 })
+                }
+                else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OneDaySpace.m)) {
+                    CircularProgressIndicator(color = c.inkSoft)
+                    Text(Strings.vlogMaking, style = OneDayType.subhead, color = c.inkSoft)
+                }
             }
         }
 
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = OneDaySpace.xl).padding(bottom = OneDaySpace.s),
-            horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xxl, Alignment.CenterHorizontally),
-        ) {
-            ToolButton(Icons.Filled.Reorder, Strings.pick("换顺序", "Reorder"), { showReorder = true })
-            ToolButton(Icons.Filled.Tune, Strings.pick("调整", "Adjust"), { showAdjust = true })
-            ToolButton(Icons.Filled.Share, Strings.pick("分享", "Share"), {
-                outputFile?.let { shareFilm(context, it) }
-            }, enabled = outputFile != null)
-        }
-
-        PrimaryActionButton(
-            text = if (isSaved) Strings.pick("已保存", "Saved") else if (isSaving) Strings.pick("保存中…", "Saving…") else Strings.pick("保存", "Save"),
-            onClick = {
-                val file = outputFile ?: return@PrimaryActionButton
-                scope.launch {
-                    isSaving = true
-                    isSaved = runCatching { saveToGallery(context, file) }.isSuccess
-                    isSaving = false
+        val readyFile = outputFile
+        if (readyFile != null) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xxl, Alignment.CenterHorizontally),
+            ) {
+                if (orderedIds.size > 1) {
+                    ToolButton(Icons.Filled.SwapHoriz, Strings.vlogReorderAction, { showReorder = true })
                 }
-            },
-            modifier = Modifier.padding(horizontal = OneDaySpace.xl).padding(bottom = OneDaySpace.xxl),
-            enabled = outputFile != null && !isSaving && !isSaved,
-        )
+                ToolButton(Icons.Filled.Tune, Strings.toolAdjust, { showAdjust = true })
+                ToolButton(Icons.AutoMirrored.Filled.Send, Strings.shareAction, { shareFilm(context, readyFile) })
+            }
+
+            PrimaryActionButton(
+                text = Strings.saveAction,
+                onClick = {
+                    scope.launch {
+                        isSaving = true
+                        val saved = withContext(Dispatchers.IO) { runCatching { saveToGallery(context, readyFile) }.getOrNull() }
+                        saveMessage = if (saved != null) Strings.savedToPhotos else Strings.saveFailed
+                        isSaving = false
+                    }
+                },
+                enabled = !isSaving,
+            )
+            saveMessage?.let {
+                Text(it, style = OneDayType.caption, color = c.inkSoft, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            }
+        }
     }
 
     if (showAdjust) {
@@ -137,22 +172,20 @@ fun FilmScreen(nav: NavController) {
     }
 }
 
-@Composable
-private fun FilmPlayer(file: File) {
-    val context = LocalContext.current
-    val player = remember(file) {
-        ExoPlayer.Builder(context).build().apply {
-            setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
-            prepare()
-            playWhenReady = true
-            repeatMode = ExoPlayer.REPEAT_MODE_ONE
-        }
+private fun videoAspect(file: File): Float? {
+    val retriever = MediaMetadataRetriever()
+    return try {
+        retriever.setDataSource(file.absolutePath)
+        val w = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: return null
+        val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: return null
+        val r = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+        val (uw, uh) = CameraStyleBaker.uprightSize(w, h, r)
+        if (uh > 0) uw.toFloat() / uh else null
+    } catch (e: RuntimeException) {
+        null
+    } finally {
+        retriever.release()
     }
-    DisposableEffect(file) { onDispose { player.release() } }
-    AndroidView(
-        factory = { PlayerView(it).apply { this.player = player; useController = true } },
-        modifier = Modifier.fillMaxSize(),
-    )
 }
 
 private fun saveToGallery(context: android.content.Context, file: File): Uri? {
