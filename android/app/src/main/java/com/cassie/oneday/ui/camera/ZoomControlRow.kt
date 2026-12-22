@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -146,7 +148,14 @@ private fun ZoomChip(text: String, selected: Boolean, description: String, onCli
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun ZoomSliderRow(zoom: Float, min: Float, max: Float, onClose: () -> Unit, onZoom: (Float) -> Unit) {
+    // iOS draws a round white thumb on a thin track; Material 3's default is a bar thumb on a lilac track.
+    val colors = SliderDefaults.colors(
+        thumbColor = Color.White,
+        activeTrackColor = OneDay.colors.brand,
+        inactiveTrackColor = Color.White.copy(alpha = 0.3f),
+    )
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(44.dp).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
             Box(
@@ -160,7 +169,19 @@ private fun ZoomSliderRow(zoom: Float, min: Float, max: Float, onClose: () -> Un
             value = zoom.coerceIn(min, maxOf(min, max)),
             onValueChange = onZoom,
             valueRange = min..maxOf(min + 0.01f, max),
-            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = OneDay.colors.brand),
+            colors = colors,
+            thumb = {
+                Box(Modifier.size(24.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape))
+            },
+            track = { state ->
+                SliderDefaults.Track(
+                    sliderState = state,
+                    colors = colors,
+                    thumbTrackGapSize = 0.dp,
+                    drawStopIndicator = null,
+                    modifier = Modifier.height(4.dp),
+                )
+            },
             modifier = Modifier.weight(1f).semantics { contentDescription = Strings.zoomSlider },
         )
         Text(
