@@ -81,14 +81,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
+import androidx.compose.material.icons.outlined.PhotoCamera
+import com.cassie.oneday.i18n.avatarTakePhoto
+import com.cassie.oneday.ui.design.SharedFiles
 
 private val AvatarCardColor = Color(0xFFFDF3D8)
 private val Ember = Color(0xFFC34B18)
 
 private enum class AvatarStep { UPLOAD, GENERATING, CONFIRM }
 
-// iOS AvatarSetupFlow, trimmed to what Android has: the photo picker and the one bundled buddy.
-// Taking a photo needs a FileProvider in the shared manifest, and Memoji/Genmoji are iOS-only.
+// iOS AvatarSetupFlow, trimmed to what Android has: camera, photo picker and the one bundled buddy.
+// Memoji and Genmoji are iOS-only.
 @Composable
 fun AvatarSetup(onFinish: () -> Unit) {
     val context = LocalContext.current
@@ -105,8 +111,7 @@ fun AvatarSetup(onFinish: () -> Unit) {
             onFinish()
         }
     }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    fun generate(uri: Uri) {
         photo = uri
         error = null
         step = AvatarStep.GENERATING
@@ -116,7 +121,28 @@ fun AvatarSetup(onFinish: () -> Unit) {
                 .onFailure { error = Strings.avatarFailed; step = AvatarStep.UPLOAD }
         }
     }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::generate) }
     fun pick() = picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+
+    // A new file per shot, so the generating card never shows Coil's cached copy of the last one.
+    var shot by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { saved ->
+        if (saved) shot?.let(::generate)
+    }
+    // iOS takePhoto: no camera on the device falls back to the photo picker.
+    fun shoot() {
+        val uri = SharedFiles.uri(context, SharedFiles.cacheFile(context, "avatar", "photo-${System.currentTimeMillis()}.jpg"))
+        shot = uri
+        runCatching { camera.launch(uri) }.onFailure { pick() }
+    }
+    // The app declares CAMERA, so the system camera refuses to start until it is granted.
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) shoot()
+    }
+    fun takePhoto() {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+        if (granted) shoot() else cameraPermission.launch(Manifest.permission.CAMERA)
+    }
 
     OneDayCanvas(seed = 3) {
         Column(
@@ -125,7 +151,7 @@ fun AvatarSetup(onFinish: () -> Unit) {
         ) {
             Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
             when (step) {
-                AvatarStep.UPLOAD -> UploadStep(error, onPick = ::pick, onBuddy = { scope.launch { accept(buddyPng(context)) } }, onSkip = onFinish)
+                AvatarStep.UPLOAD -> UploadStep(error, onTake = ::takePhoto, onPick = ::pick, onBuddy = { scope.launch { accept(buddyPng(context)) } }, onSkip = onFinish)
                 AvatarStep.GENERATING -> GeneratingStep(photo)
                 AvatarStep.CONFIRM -> ConfirmStep(
                     result, onAccept = { result?.let(::accept) }, onNewPhoto = { result = null; step = AvatarStep.UPLOAD },
@@ -148,7 +174,7 @@ private fun QuietButton(text: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ColumnScope.UploadStep(error: String?, onPick: () -> Unit, onBuddy: () -> Unit, onSkip: () -> Unit) {
+private fun ColumnScope.UploadStep(error: String?, onTake: () -> Unit, onPick: () -> Unit, onBuddy: () -> Unit, onSkip: () -> Unit) {
     Headline(Strings.avatarUploadHeadline, Modifier.padding(top = 10.dp))
     PlaceholderCard(Modifier.padding(top = 40.dp).size(240.dp))
     error?.let {
@@ -157,6 +183,7 @@ private fun ColumnScope.UploadStep(error: String?, onPick: () -> Unit, onBuddy: 
     Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SourceTile(Strings.avatarTakePhoto, Icons.Outlined.PhotoCamera, onTake, Modifier.weight(1f))
             SourceTile(Strings.avatarPickPhoto, Icons.Outlined.PhotoLibrary, onPick, Modifier.weight(1f))
         }
         Text(
