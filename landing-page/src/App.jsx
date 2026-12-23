@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AndroidLogo, AppleLogo, ArrowRight } from '@phosphor-icons/react';
 
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6794565199';
-export const ANDROID_APK_URL = 'https://github.com/cassieliang6709/1day-ios/releases/download/android-v0.1.0/1day-android-0.1.0.apk';
+export const ANDROID_APK_URL = 'https://dl.cassieliang.com/android/1day-android-0.1.0.apk';
 const COMPANY_ZH = '量越（杭州）电子商务有限公司';
 const COMPANY_EN = 'Liangyue (Hangzhou) E-Commerce Co., Ltd. (量越（杭州）电子商务有限公司)';
 const CONTACT_EMAIL = 'cassie@cassieliang.com';
