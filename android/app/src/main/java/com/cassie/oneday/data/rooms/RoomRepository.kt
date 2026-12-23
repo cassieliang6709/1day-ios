@@ -57,6 +57,21 @@ object RoomRepository {
     private val interactionFlows = ConcurrentHashMap<String, MutableStateFlow<InteractionsBody>>()
     private val locks = ConcurrentHashMap<String, Mutex>()
 
+    // Everything above is per account. Without this, signing out or switching accounts keeps
+    // showing the previous account's rooms until the process dies.
+    fun forgetAccount() {
+        _rooms.value = emptyList()
+        _myDisplayName.value = null
+        roomFlows.values.forEach { it.value = null }
+        memberFlows.values.forEach { it.value = emptyList() }
+        clipFlows.values.forEach { it.value = emptyList() }
+        interactionFlows.values.forEach { it.value = InteractionsBody() }
+        roomFlows.clear()
+        memberFlows.clear()
+        clipFlows.clear()
+        interactionFlows.clear()
+    }
+
     private fun dirFor(code: String) = File(root, code).apply { mkdirs() }
     private fun lockFor(code: String) = locks.getOrPut(code) { Mutex() }
 

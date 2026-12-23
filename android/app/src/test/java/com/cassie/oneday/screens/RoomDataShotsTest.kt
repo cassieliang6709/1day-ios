@@ -59,6 +59,8 @@ class RoomDataShotsTest(private val page: Page) {
 
     @After
     fun tearDown() {
+        // Signing out goes through the app's own reset, so later screenshot tests start signed out.
+        OneDayApp.instance.sessions.delete()
         SingletonImageLoader.reset()
         FakeAndroidKeyStore.uninstall()
     }
