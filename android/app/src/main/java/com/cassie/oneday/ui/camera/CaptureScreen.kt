@@ -194,7 +194,7 @@ private fun CameraLive(
             factory = {
                 PreviewView(it).apply {
                     scaleType = PreviewView.ScaleType.FILL_CENTER
-                    controller = recorder.controller
+                    recorder.attachPreview(this)
                 }
             },
         )

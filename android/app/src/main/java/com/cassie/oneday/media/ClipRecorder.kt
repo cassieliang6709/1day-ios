@@ -10,6 +10,7 @@ import androidx.camera.video.Recording
 import androidx.camera.video.VideoRecordEvent
 import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
+import androidx.camera.view.PreviewView
 import androidx.camera.view.video.AudioConfig
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
@@ -122,15 +123,29 @@ class ClipRecorder(private val context: Context) {
         )
     }
 
+    // The single-camera PreviewView leaves the screen in dual mode, and on detach it asks the
+    // provider to unbind its preview; in concurrent mode CameraX throws on that and the app dies.
+    // Unhooking it while still in single mode makes that detach a no-op.
+    private var previewView: PreviewView? = null
+
+    fun attachPreview(view: PreviewView) {
+        previewView = view
+        view.controller = controller
+    }
+
     fun setDual(on: Boolean) {
         if (_state.value != RecorderState.READY || on == _isDual.value) return
         val owner = owner ?: return
         if (on) {
+            val view = previewView
+            view?.controller = null
             controller.unbind()
             if (!enterDual()) {
                 controller.bindToLifecycle(owner)
+                view?.controller = controller
                 return
             }
+            previewView = null
             _isDual.value = true
         } else {
             leaveDual()
@@ -290,7 +305,8 @@ class ClipRecorder(private val context: Context) {
         bound = false
         controller.zoomState.removeObserver(zoomObserver)
         controller.torchState.removeObserver(torchObserver)
-        controller.unbind()
+        // Concurrent mode only allows unbindAll, so drop the dual pair before the controller unbinds.
         leaveDual()
+        controller.unbind()
     }
 }
