@@ -2,7 +2,6 @@ package com.cassie.oneday.ui.social
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,15 +22,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.data.rooms.RoomRepository
 import com.cassie.oneday.model.MemberWrite
-import com.cassie.oneday.model.RoomBody
 import com.cassie.oneday.ui.design.PrimaryActionButton
 import com.cassie.oneday.ui.shell.Routes
 import com.cassie.oneday.ui.theme.OneDay
@@ -48,13 +44,10 @@ fun CreateRoomScreen(nav: NavController) {
 
 @Composable
 private fun CreateRoomScreenBody(nav: NavController) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val colors = OneDay.colors
     var title by remember { mutableStateOf(Strings.pick("一起的日常", "Our everyday")) }
     var creating by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
-    var created by remember { mutableStateOf<RoomBody?>(null) }
 
     val trimmed = title.trim()
 
@@ -65,30 +58,17 @@ private fun CreateRoomScreenBody(nav: NavController) {
         scope.launch {
             try {
                 val ownerName = OneDayApp.instance.account.displayName.value.ifBlank { Strings.pick("朋友", "Friend") }
-                val room = OneDayApp.instance.rooms.createRoom(trimmed, ownerName)
+                val room = RoomRepository.createRoom(trimmed, ownerName)
                 OneDayApp.instance.rooms.writeMember(room.code, MemberWrite(displayName = ownerName, joinedAt = System.currentTimeMillis()))
-                created = room
+                // iOS opens the new room straight away; the room page offers to send the code
+                // once while nobody else has joined.
+                nav.navigate(Routes.room(room.code)) { popUpTo(Routes.TABS) { inclusive = false } }
             } catch (e: Exception) {
                 errorText = Strings.pick("房间没建起来，过一会儿再试一次。", "Couldn't create the room. Try again in a moment.")
             } finally {
                 creating = false
             }
         }
-    }
-
-    val room = created
-    if (room != null) {
-        InviteCodeStep(
-            room = room,
-            onShare = {
-                val account = OneDayApp.instance.account.displayName.value
-                val avatar = OneDayApp.instance.avatar.let { a -> a.file.takeIf { a.version.value != null } }
-                val card = InviteCardContent(room.title, room.code, account, avatar)
-                scope.launch { shareInviteCard(context, card, inviteShareText(room.title, room.code), colors) }
-            },
-            onEnterRoom = { nav.navigate(Routes.room(room.code)) { popUpTo(Routes.TABS) { inclusive = false } } },
-        )
-        return
     }
 
     Column(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
@@ -124,30 +104,5 @@ private fun CreateRoomScreenBody(nav: NavController) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun InviteCodeStep(room: RoomBody, onShare: () -> Unit, onEnterRoom: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().background(OneDay.colors.canvas).padding(OneDaySpace.xxl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(Strings.pick("把邀请码发给朋友", "Send the code to a friend"), style = OneDayType.title, color = OneDay.colors.ink)
-        Spacer(Modifier.size(OneDaySpace.s))
-        Text(room.title, style = OneDayType.subhead, color = OneDay.colors.inkSoft)
-        Spacer(Modifier.size(OneDaySpace.xl))
-        Text(
-            room.code, style = OneDayType.title.copy(fontSize = 40.sp, fontWeight = FontWeight.Black),
-            color = OneDay.colors.ink,
-        )
-        Spacer(Modifier.size(OneDaySpace.xxl))
-        PrimaryActionButton(Strings.pick("发给朋友", "Share"), onClick = onShare)
-        Spacer(Modifier.size(OneDaySpace.m))
-        Text(
-            Strings.pick("进入房间", "Enter room"), style = OneDayType.callout, color = OneDay.colors.brandText,
-            modifier = Modifier.clickable(onClick = onEnterRoom).padding(OneDaySpace.m),
-        )
     }
 }
