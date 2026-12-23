@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { AppleLogo, ArrowRight } from '@phosphor-icons/react';
+import { AndroidLogo, AppleLogo, ArrowRight } from '@phosphor-icons/react';
 
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6794565199';
+export const ANDROID_APK_URL = 'https://github.com/cassieliang6709/1day-ios/releases/download/android-v0.1.0/1day-android-0.1.0.apk';
 const COMPANY_ZH = '量越（杭州）电子商务有限公司';
 const COMPANY_EN = 'Liangyue (Hangzhou) E-Commerce Co., Ltd. (量越（杭州）电子商务有限公司)';
 const CONTACT_EMAIL = 'cassie@cassieliang.com';
@@ -28,11 +29,13 @@ export const COPY = {
     'nav.aria': 'Primary navigation',
     'store.aria': 'Download 1Day on the App Store',
     'store.cta': 'Get 1Day',
+    'android.cta': 'Android beta',
+    'android.aria': 'Download the 1Day Android beta (APK)',
     'hero.titleLead': 'Film 2 seconds a day.',
     'hero.titleEm': 'Skip the editing.',
     'hero.lede': 'Tap once for a 2-second camcorder clip. Keep it on your phone, or drop it in a shared room with friends and turn the week into a vlog.',
     'hero.secondary': 'What’s new in 1.6',
-    'hero.meta': 'Free on iPhone (iOS 17+) · No account needed',
+    'hero.meta': 'Free on iPhone (iOS 17+) and Android 10+ (beta APK) · No account needed',
     'hero.tablist': '1Day 1.6 screens',
     'step.0.tab': 'Mine',
     'step.0.caption': 'Your clips, kept by day on your iPhone.',
@@ -67,11 +70,12 @@ export const COPY = {
     'faq.3.q': 'What does "Pick for me" or prompt generation send?',
     'faq.3.a': '"Pick for me" sends only clip timestamps and caption text, never videos. Prompt suggestions send only your sentence, prompt count, language, and a random rate-limit ID. Both features are optional.',
     'cta.title': 'Try it with a friend for 3 days',
-    'cta.sub': 'Free on the App Store for iPhone (iOS 17+). English and Chinese.',
+    'cta.sub': 'Free on the App Store for iPhone (iOS 17+), and as a beta APK for Android 10+. English and Chinese.',
     'cta.secondary': '1.6 release notes',
     'footer.company': `© 2026 ${COMPANY_EN}`,
     'footer.privacy': 'Privacy Policy',
     'footer.store': 'App Store',
+    'footer.android': 'Android APK',
     'footer.support': 'Support',
     'footer.portfolio': 'Made by Cassie',
     'legal.back': '← Back to 1Day',
@@ -106,11 +110,13 @@ export const COPY = {
     'nav.aria': '主导航',
     'store.aria': '在 App Store 下载 1Day',
     'store.cta': '下载 1Day',
+    'android.cta': '安卓测试版',
+    'android.aria': '下载 1Day 安卓测试版（APK）',
     'hero.titleLead': '每天拍两秒',
     'hero.titleEm': '不用自己剪 vlog',
     'hero.lede': '点一下拍 2 秒复古 DV 片段。可以只留给自己当日记，也可以和异地朋友建个房间互看，最后在手机里直接拼成一支 vlog。',
     'hero.secondary': '1.6 更新了什么',
-    'hero.meta': 'iPhone 免费下载（iOS 17+）· 不用登录也能拍',
+    'hero.meta': 'iPhone（iOS 17+）和安卓 10 以上（测试版安装包）免费下载 · 不用登录也能拍',
     'hero.tablist': '1Day 1.6 真实界面预览',
     'step.0.tab': '我的',
     'step.0.caption': '留给自己的片段，按天存在手机里。',
@@ -145,11 +151,12 @@ export const COPY = {
     'faq.3.q': '「帮我挑」或生成拍摄提示，会发送什么？',
     'faq.3.a': '「帮我挑」只发送片段的时间和字幕文字，不发送视频。生成拍摄提示只发送你写的一句话、提示数量、语言和随机限流标识符，不发送视频或照片。两项都可以不用。',
     'cta.title': '叫上朋友拍三天试试',
-    'cta.sub': 'App Store 免费下载，支持 iPhone（iOS 17+），中英双语。',
+    'cta.sub': 'iPhone（iOS 17+）在 App Store 免费下载，安卓 10 以上可下载测试版安装包，中英双语。',
     'cta.secondary': '看 1.6 更新日志',
     'footer.company': `© 2026 ${COMPANY_ZH}`,
     'footer.privacy': '隐私政策',
     'footer.store': 'App Store 商店页',
+    'footer.android': '安卓安装包',
     'footer.support': '支持',
     'footer.portfolio': 'Cassie 的个人主页',
     'legal.back': '← 返回 1Day',
@@ -195,7 +202,7 @@ export function pageMetadata(locale, isPrivacy = false) {
 
 const PRIVACY_SECTIONS = {
   en: [
-    ['Overview', '1Day helps you record 2-second video clips and assemble them into a vlog on your iPhone. Clips in Mine and your personal diary data stay on your device. Shared rooms use 1Day’s cloud service and support Apple or Google sign-in so your rooms return on a new phone.'],
+    ['Overview', '1Day helps you record 2-second video clips and assemble them into a vlog on your phone. Clips in Mine and your personal diary data stay on your device. Shared rooms use 1Day’s cloud service and support Apple or Google sign-in so your rooms return on a new phone.'],
     ['Information we handle', 'The app may handle the name and stable identifier provided through Apple or Google sign-in, room membership, captions, reactions, chat messages, and video clips you choose to send to a shared room. Camera, microphone, and photo-library access are used only after you grant permission.'],
     ['Storage and sharing', 'Clips in Mine and your personal diary are stored on your device. Shared-room metadata is stored in Cloudflare D1, and clips and avatars you send to a room are stored in Cloudflare R2. A room code is an invitation, not a password: people who receive it can join that room and access its shared content. Finished films are rendered on-device and leave the app only when you choose to save or share them.'],
     ['Optional AI features', '"Pick for me" sends only clip timestamps and caption text to select clips and suggest a title; it never sends your videos. If you generate filming prompts from a sentence, only that sentence, prompt count, selected language, and a random installation identifier for rate limiting are sent—never videos or photos. Both features are optional.'],
@@ -319,6 +326,15 @@ function PrimaryStoreButton({ t }) {
     >
       <AppleLogo weight="fill" aria-hidden="true" />
       <span>{t['store.cta']}</span>
+    </a>
+  );
+}
+
+function AndroidApkButton({ t }) {
+  return (
+    <a className="btn-secondary" href={ANDROID_APK_URL} aria-label={t['android.aria']}>
+      <AndroidLogo weight="fill" aria-hidden="true" />
+      <span>{t['android.cta']}</span>
     </a>
   );
 }
@@ -579,6 +595,7 @@ export function App({ pathname }) {
             <p className="hero-lede">{t['hero.lede']}</p>
             <div className="hero-actions">
               <PrimaryStoreButton t={t} />
+              <AndroidApkButton t={t} />
               <a className="text-link" href={`${prefix}/updates`}>
                 <span>{t['hero.secondary']}</span>
                 <ArrowRight aria-hidden="true" />
@@ -683,6 +700,7 @@ export function App({ pathname }) {
             <p>{t['cta.sub']}</p>
             <div className="cta-actions">
               <PrimaryStoreButton t={t} />
+              <AndroidApkButton t={t} />
               <a className="text-link" href={`${prefix}/updates`}>
                 <span>{t['cta.secondary']}</span>
                 <ArrowRight aria-hidden="true" />
@@ -699,6 +717,7 @@ export function App({ pathname }) {
           <a href={`${prefix}/about`}>{t['nav.about']}</a>
           <a href={`${prefix}/privacy`}>{t['footer.privacy']}</a>
           <a href={APP_STORE_URL} target="_blank" rel="noreferrer">{t['footer.store']}</a>
+          <a href={ANDROID_APK_URL}>{t['footer.android']}</a>
           <a href={`mailto:${CONTACT_EMAIL}`}>{t['footer.support']}</a>
           <a href={PORTFOLIO_URL} target="_blank" rel="noreferrer">{t['footer.portfolio']}</a>
         </div>

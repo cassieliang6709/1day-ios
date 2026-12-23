@@ -159,6 +159,30 @@ img { display: block; max-width: 100%; }
 .btn-primary:active { transform: scale(0.98); }
 .btn-primary svg { width: 19px; height: 19px; flex: 0 0 auto; }
 
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.btn-secondary:hover {
+  background: var(--surface);
+  transform: translateY(-1.5px);
+}
+.btn-secondary:active { transform: scale(0.98); }
+.btn-secondary svg { width: 18px; height: 18px; flex: 0 0 auto; }
+
 .text-link {
   display: inline-flex;
   align-items: center;
