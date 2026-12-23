@@ -57,7 +57,7 @@ import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.i18n.cancel
 import com.cassie.oneday.ui.design.PrimaryActionButton
 import com.cassie.oneday.ui.shell.Routes
-import com.cassie.oneday.ui.social.CodeSlot
+import com.cassie.oneday.ui.design.CodeSlot
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayRadius
 import com.cassie.oneday.ui.theme.OneDaySpace

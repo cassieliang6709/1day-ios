@@ -68,6 +68,7 @@ import com.cassie.oneday.i18n.inviteCodeLabel
 import com.cassie.oneday.i18n.joinRoomButton
 import com.cassie.oneday.i18n.noCodeOnClipboard
 import com.cassie.oneday.i18n.paste
+import com.cassie.oneday.ui.design.CodeSlot
 import com.cassie.oneday.ui.design.PrimaryActionButton
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayType
@@ -188,25 +189,5 @@ private fun CodeEntry(code: String, focus: FocusRequester, onChange: (String) ->
                 style = OneDayType.caption.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Medium),
             )
         }
-    }
-}
-
-@Composable
-internal fun CodeSlot(character: String?, active: Boolean) {
-    val shape = RoundedCornerShape(16.dp)
-    Box(
-        Modifier.size(44.dp, 54.dp)
-            .oneDaySoftShadow(shape, 0.25f)
-            .clip(shape).background(OneDay.colors.surface.copy(alpha = 0.94f))
-            .border(
-                if (active) 2.dp else 1.dp,
-                if (active) OneDay.colors.brand else OneDay.colors.inkSoft.copy(alpha = 0.35f), shape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            character ?: "", color = OneDay.colors.ink,
-            style = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 22.sp, fontWeight = FontWeight.Black),
-        )
     }
 }
