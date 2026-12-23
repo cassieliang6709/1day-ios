@@ -107,7 +107,7 @@ object CameraStyleBaker {
         return crop[2].toFloat() / uprightWidth to crop[3].toFloat() / uprightHeight
     }
 
-    private fun videoSize(file: File): Triple<Int, Int, Int>? {
+    fun videoSize(file: File): Triple<Int, Int, Int>? {
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.absolutePath)

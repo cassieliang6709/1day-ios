@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.FlipCameraAndroid
 import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.i18n.cameraFlash
 import com.cassie.oneday.i18n.captureState
+import com.cassie.oneday.i18n.dualCamera
 import com.cassie.oneday.i18n.flipCamera
 import com.cassie.oneday.i18n.noSoundOpenSettings
 import com.cassie.oneday.i18n.seconds
@@ -116,6 +118,10 @@ private fun CameraLive(
     val zoom by recorder.zoomRatio.collectAsState()
     val zoomRange by recorder.zoomRange.collectAsState()
     val recordedAt by recorder.recordedAt.collectAsState()
+    val dualSupported by recorder.dualSupported.collectAsState()
+    val isDual by recorder.isDual.collectAsState()
+    val isSwapped by recorder.isSwapped.collectAsState()
+    val inset by recorder.insetRect.collectAsState()
     val currentZoom by rememberUpdatedState(zoom)
     var stopRequested by remember { mutableStateOf(false) }
     var showsZoomSlider by remember { mutableStateOf(false) }
@@ -157,6 +163,8 @@ private fun CameraLive(
             zoom = zoom,
             zoomRange = zoomRange,
             showsZoomSlider = showsZoomSlider,
+            dualSupported = dualSupported,
+            isDual = isDual,
         ),
         bottomInset = bottomInset,
         onClose = onClose,
@@ -167,7 +175,20 @@ private fun CameraLive(
         onZoom = { recorder.setZoom(it) },
         onPinch = { scale -> recorder.setZoom(currentZoom * scale) },
         onShowsZoomSlider = { showsZoomSlider = it },
+        onDual = { recorder.setDual(!isDual) },
     ) {
+        if (isDual) {
+            DualCameraStage(
+                backPreview = recorder.dual.backPreview,
+                frontPreview = recorder.dual.frontPreview,
+                swapped = isSwapped,
+                inset = inset,
+                editable = ready,
+                onInsetChange = recorder::setInset,
+                onTapInset = recorder::flipCamera,
+            )
+            return@CameraLiveLayout
+        }
         AndroidView(
             modifier = Modifier.fillMaxSize(),
             factory = {
@@ -193,6 +214,8 @@ data class CameraChromeState(
     val zoom: Float,
     val zoomRange: ClosedFloatingPointRange<Float>,
     val showsZoomSlider: Boolean,
+    val dualSupported: Boolean = false,
+    val isDual: Boolean = false,
 )
 
 @Composable
@@ -207,6 +230,7 @@ fun CameraLiveLayout(
     onZoom: (Float) -> Unit,
     onPinch: (Float) -> Unit,
     onShowsZoomSlider: (Boolean) -> Unit,
+    onDual: () -> Unit = {},
     preview: @Composable () -> Unit,
 ) {
     val title = chrome.title
@@ -264,7 +288,18 @@ fun CameraLiveLayout(
         }
 
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (chrome.dualSupported) {
+                    CameraGlassButton(
+                        Icons.Filled.PictureInPictureAlt,
+                        Strings.dualCamera,
+                        enabled = ready && !recording,
+                        tint = if (chrome.isDual) OneDay.colors.brand else Color.White,
+                        selected = chrome.isDual,
+                        onClick = onDual,
+                    )
+                }
+            }
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (recording) {
                     CountdownRing(enabled = !stopRequested, onClick = onCapture)

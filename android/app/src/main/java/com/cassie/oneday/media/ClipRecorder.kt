@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.TorchState
 import androidx.camera.core.ZoomState
+import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.video.FileOutputOptions
 import androidx.camera.video.Recording
 import androidx.camera.video.VideoRecordEvent
@@ -16,6 +17,8 @@ import androidx.lifecycle.Observer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Date
 
@@ -55,8 +58,28 @@ class ClipRecorder(private val context: Context) {
     private val _failureCount = MutableStateFlow(0)
     val failureCount: StateFlow<Int> = _failureCount.asStateFlow()
 
+    // Dual mode: back and front together (iOS "前后同时拍"). The choice and the inset's spot
+    // outlive a single take, as on iOS.
+    private val _dualSupported = MutableStateFlow(false)
+    val dualSupported: StateFlow<Boolean> = _dualSupported.asStateFlow()
+
+    private val _isDual = MutableStateFlow(false)
+    val isDual: StateFlow<Boolean> = _isDual.asStateFlow()
+
+    private val _isSwapped = MutableStateFlow(false)
+    val isSwapped: StateFlow<Boolean> = _isSwapped.asStateFlow()
+
+    private val _insetRect = MutableStateFlow(loadInset())
+    val insetRect: StateFlow<PiPRect> = _insetRect.asStateFlow()
+
+    val dual = DualCameraSession(context)
+
     private var recording: Recording? = null
     private var bound = false
+    private var dualBound = false
+    private var owner: LifecycleOwner? = null
+    private var provider: ProcessCameraProvider? = null
+    private val scope = MainScope()
 
     // Zoom state first arrives once the camera is actually bound, which is also the first moment
     // cameraInfo can answer whether there is a flash.
@@ -70,25 +93,94 @@ class ClipRecorder(private val context: Context) {
     fun bind(owner: LifecycleOwner) {
         if (bound) return
         bound = true
+        this.owner = owner
         _state.value = RecorderState.IDLE
         controller.cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
-        controller.bindToLifecycle(owner)
+        _isFrontCamera.value = false
         controller.zoomState.observeForever(zoomObserver)
         controller.torchState.observeForever(torchObserver)
+        if (!_isDual.value) controller.bindToLifecycle(owner)
         val init = controller.initializationFuture
         // cameraInfo is still null here until the PreviewView attaches, so only a failed provider
         // start means the camera is unavailable.
         init.addListener(
             {
                 if (!bound) return@addListener
-                _state.value = if (runCatching { init.get() }.isSuccess) RecorderState.READY else RecorderState.UNAVAILABLE
+                if (runCatching { init.get() }.isFailure) {
+                    _state.value = RecorderState.UNAVAILABLE
+                    return@addListener
+                }
+                provider = runCatching { ProcessCameraProvider.getInstance(context).get() }.getOrNull()
+                _dualSupported.value = provider?.let { DualCameraSession.isSupported(it) } == true
+                if (_isDual.value && !enterDual()) {
+                    _isDual.value = false
+                    controller.bindToLifecycle(owner)
+                }
+                _state.value = RecorderState.READY
             },
             ContextCompat.getMainExecutor(context),
         )
     }
 
+    fun setDual(on: Boolean) {
+        if (_state.value != RecorderState.READY || on == _isDual.value) return
+        val owner = owner ?: return
+        if (on) {
+            controller.unbind()
+            if (!enterDual()) {
+                controller.bindToLifecycle(owner)
+                return
+            }
+            _isDual.value = true
+        } else {
+            leaveDual()
+            _isDual.value = false
+            _isSwapped.value = false
+            controller.bindToLifecycle(owner)
+        }
+    }
+
+    // Zoom and torch follow the single-camera controller, which is unbound in dual mode.
+    private fun enterDual(): Boolean {
+        val provider = provider ?: return false
+        val owner = owner ?: return false
+        if (!_dualSupported.value) return false
+        provider.unbindAll()
+        dualBound = dual.bind(provider, owner)
+        if (dualBound) {
+            _zoomRange.value = 1f..1f
+            _zoomRatio.value = 1f
+            _hasFlash.value = false
+        }
+        return dualBound
+    }
+
+    private fun leaveDual() {
+        if (!dualBound) return
+        dualBound = false
+        provider?.unbindAll()
+    }
+
+    fun setInset(rect: PiPRect) {
+        val clamped = PiPInsetLayout.clamped(rect)
+        _insetRect.value = clamped
+        prefs().edit().putFloat("pipX", clamped.x).putFloat("pipY", clamped.y).putFloat("pipShare", clamped.share).apply()
+    }
+
+    private fun loadInset(): PiPRect {
+        val p = prefs()
+        if (!p.contains("pipShare")) return PiPInsetLayout.defaultRect()
+        return PiPInsetLayout.clamped(PiPRect(p.getFloat("pipX", 0f), p.getFloat("pipY", 0f), p.getFloat("pipShare", 0f)))
+    }
+
+    private fun prefs() = context.getSharedPreferences("camera", Context.MODE_PRIVATE)
+
     fun flipCamera() {
         if (_state.value == RecorderState.RECORDING) return
+        if (_isDual.value) {
+            _isSwapped.value = !_isSwapped.value
+            return
+        }
         val toFront = !_isFrontCamera.value
         val selector = if (toFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
         if (!controller.hasCamera(selector)) return
@@ -112,6 +204,10 @@ class ClipRecorder(private val context: Context) {
         if (_state.value != RecorderState.READY) return
         _recordedAt.value = Date()
         _state.value = RecorderState.RECORDING
+        if (dualBound) {
+            startDualRecording(output, seconds, withAudio, onFinished)
+            return
+        }
         val options = FileOutputOptions.Builder(output)
             .setDurationLimitMillis((seconds * 1000).toLong())
             .build()
@@ -142,6 +238,36 @@ class ClipRecorder(private val context: Context) {
         }
     }
 
+    // If the merge fails the back camera's take is kept on its own, as iOS keeps the primary.
+    private fun startDualRecording(output: File, seconds: Double, withAudio: Boolean, onFinished: (File) -> Unit) {
+        val back = File(output.parentFile, "back-${output.name}")
+        val front = File(output.parentFile, "front-${output.name}")
+        dual.record(back, front, (seconds * 1000).toLong(), withAudio) { backFile, frontFile ->
+            scope.launch {
+                val composed = if (backFile != null && frontFile != null) {
+                    PiPComposer.compose(
+                        context, backFile, frontFile,
+                        frontIsMain = _isSwapped.value,
+                        inset = _insetRect.value,
+                        aspect = CameraStyle.default.aspectRatio(true) ?: (3f / 4f),
+                    )
+                } else {
+                    null
+                }
+                val kept = composed ?: backFile
+                if (kept != null && kept != composed) frontFile?.delete()
+                _state.value = RecorderState.READY
+                if (kept != null && kept.renameTo(output)) {
+                    onFinished(output)
+                } else {
+                    kept?.delete()
+                    _recordedAt.value = null
+                    _failureCount.value += 1
+                }
+            }
+        }
+    }
+
     private fun isUsable(event: VideoRecordEvent.Finalize): Boolean =
         !event.hasError() || event.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED
 
@@ -151,6 +277,7 @@ class ClipRecorder(private val context: Context) {
     }
 
     fun stopRecording() {
+        if (dualBound) dual.stop()
         recording?.stop()
     }
 
@@ -164,5 +291,6 @@ class ClipRecorder(private val context: Context) {
         controller.zoomState.removeObserver(zoomObserver)
         controller.torchState.removeObserver(torchObserver)
         controller.unbind()
+        leaveDual()
     }
 }
