@@ -53,7 +53,7 @@ struct FilmSoundtrackPanel: View {
                         self.track = FilmSoundtrack.pick(for: mood, excluding: track)
                     } label: {
                         Label(
-                            "\(Strings.soundTrackName(track.id)) · \(Strings.soundNextTrack)",
+                            "\(Strings.soundTrackName(track)) · \(Strings.soundNextTrack)",
                             systemImage: "shuffle")
                     }
                     .accessibilityIdentifier("film-sound-next")

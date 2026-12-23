@@ -13,11 +13,22 @@ enum FilmSoundtrack {
     struct Track: Identifiable, Equatable {
         let id: String
         let moods: [Mood]
+        var file: URL? = nil
+        var remoteName: RemoteConfig.Pair? = nil
 
-        var url: URL? { Bundle.main.url(forResource: id, withExtension: "m4a") }
+        var url: URL? { file ?? Bundle.main.url(forResource: id, withExtension: "m4a") }
     }
 
-    static let catalog: [Track] = [
+    static var catalog: [Track] {
+        bundled
+            + RemoteMusicLibrary.readyTracks().map {
+                Track(
+                    id: "remote-\($0.id)", moods: $0.moods.compactMap(Mood.init(rawValue:)),
+                    file: RemoteMusicLibrary.file(for: $0), remoteName: $0.name)
+            }
+    }
+
+    static let bundled: [Track] = [
         Track(id: "sunny", moods: [.happy]),
         Track(id: "spark", moods: [.happy, .angry]),
         Track(id: "breeze", moods: [.calm]),
@@ -31,12 +42,13 @@ enum FilmSoundtrack {
     static let fadeOutSeconds = 1.0
 
     static func pick(for mood: Mood?, excluding current: Track? = nil) -> Track {
-        let suited = catalog.filter { track in
+        let all = catalog
+        let suited = all.filter { track in
             guard let mood else { return true }
             return track.moods.isEmpty || track.moods.contains(mood)
         }
         let pool = suited.filter { $0 != current }
-        return pool.randomElement() ?? catalog.first { $0 != current } ?? catalog[0]
+        return pool.randomElement() ?? all.first { $0 != current } ?? bundled[0]
     }
 
     enum RenderError: Error { case noVideo, exportFailed }

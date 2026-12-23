@@ -55,10 +55,19 @@ struct GuidedMomentsView: View {
 
     private var list: some View {
         List {
-            Section {
-                intentRow
-            } footer: {
-                noteFooter
+            if !ideas.isEmpty {
+                Section {
+                    RemoteTopicIdeas(topics: ideas, onPick: applyIdea)
+                } header: {
+                    SectionLabel(text: Strings.topicIdeas)
+                }
+            }
+            if RemoteConfigStore.shared.isEnabled(.promptSuggestions) {
+                Section {
+                    intentRow
+                } footer: {
+                    noteFooter
+                }
             }
             Section {
                 listRows
@@ -203,6 +212,15 @@ struct GuidedMomentsView: View {
 
     private func number(of id: UUID) -> Int {
         (rows.firstIndex { $0.id == id } ?? 0) + 1
+    }
+
+    private var ideas: [RemoteConfig.Topic] { RemoteConfigStore.shared.topics(on: .now) }
+
+    private func applyIdea(_ words: RemoteConfig.Topic.Words) {
+        let prompts = Array(words.prompts.prefix(StoryMoments.maxCount))
+        setTexts(SuggestedPromptFill.apply(prompts, to: rows.map(\.text), replacing: offeredPrompts))
+        offeredPrompts = prompts
+        suggestedName = words.title
     }
 
     private func seed() {

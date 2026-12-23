@@ -49,8 +49,10 @@ struct AISetlogApp: App {
                 .preferredColorScheme(appAppearance.colorScheme)
                 .task(id: appSkin) { AppSkin.syncAppIcon(to: appSkin) }
                 .onAppear { Perf.markFirstScreen() }
+                .task { await RemoteConfigStore.activateUnlessTesting() }
                 .onChange(of: scenePhase) { _, phase in
                     guard phase == .active else { return }
+                    Task { await RemoteConfigStore.activateUnlessTesting() }
                     Log.app.info("scene active, \(store.challenges.count) stories")
                     ReminderService.reconcile(for: store.challenges)
                     SharedActivityNotificationService.reconcileSubscriptions(
@@ -127,6 +129,7 @@ struct RootView: View {
             }
         }
         .environment(\.locale, appLanguage.resolved.locale)
+        .modifier(RemoteUpdateGate())
         .task {
             if #available(iOS 18.0, *) {
                 for await update in LockedCameraCaptureManager.shared.sessionContentUpdates {

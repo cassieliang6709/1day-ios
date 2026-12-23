@@ -15,6 +15,10 @@ extension Strings {
     static var soundNextTrack: String { sound("换一首", "Next song") }
     static var soundWorking: String { sound("正在配声音…", "Mixing sound…") }
     static var soundFailed: String { sound("没配上音乐", "Couldn't add music") }
+    static func soundTrackName(_ track: FilmSoundtrack.Track) -> String {
+        if let name = track.remoteName { return name.text(chinese: AppLanguage.effective.resolved == .chinese) }
+        return soundTrackName(track.id)
+    }
     static func soundTrackName(_ id: String) -> String {
         switch id {
         case "sunny": sound("晴天", "Sunny")

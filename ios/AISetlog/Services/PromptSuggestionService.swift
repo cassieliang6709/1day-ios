@@ -31,7 +31,7 @@ struct RemotePromptSuggestionService: PromptSuggesting {
     static let defaultEndpoint = URL(
         string: "https://oneday-api.liangyue.site/api/suggest-prompts")!
 
-    static let timeout: TimeInterval = 8
+    static var timeout: TimeInterval { RemoteConfigSnapshot.current.seconds(.promptSuggestTimeout, default: 8) }
     static let attempts = 2
 
     var session: URLSession = .shared

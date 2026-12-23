@@ -27,6 +27,7 @@ extension PlansHomeView {
             VStack(alignment: .leading, spacing: 26) {
                 if !isSelectingClips {
                     header
+                    RemoteBannerSlot()
                 }
 
                 #if DEBUG || LOCAL_ROOM_CHAT_DEMO
@@ -323,7 +324,7 @@ extension PlansHomeView {
             usable.append(clip)
         }
         let pool = usable.isEmpty ? candidates : usable
-        if let picked = await aiPick(from: pool) {
+        if RemoteConfigStore.shared.isEnabled(.clipPick), let picked = await aiPick(from: pool) {
             aiPickResult = ClipPick(ids: picked.clips.map(\.id), title: picked.title)
             return picked.clips
         }

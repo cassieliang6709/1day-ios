@@ -46,7 +46,9 @@ extension Strings {
     static var composerFilmSolo: String { isChinese ? "自己拍" : "Just me" }
     static var composerFilmTogether: String { isChinese ? "和朋友一起拍" : "With friends" }
 
-    static var listIntentPlaceholder: String { isChinese ? "今天想做什么？" : "What's today for?" }
+    static var listIntentPlaceholder: String {
+        remote(.listIntentPlaceholder, isChinese ? "今天想做什么？" : "What's today for?")
+    }
     static var listHelpWrite: String { isChinese ? "帮我写" : "Draft it" }
     static var listHelpAgain: String { isChinese ? "换一批" : "Another" }
     static var listHelpWorking: String { isChinese ? "写着呢…" : "Drafting…" }

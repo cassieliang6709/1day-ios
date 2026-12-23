@@ -19,7 +19,7 @@ extension Strings {
         lang == .chinese ? "今天还没开始拍" : "Today's story hasn't started"
     }
     static var startTodayCTA: String {
-        lang == .chinese ? "今天想拍什么" : "What to film today"
+        remote(.startTodayCTA, lang == .chinese ? "今天想拍什么" : "What to film today")
     }
     static var yourStories: String { lang == .chinese ? "你的选题" : "Your topics" }
     static var todayLabel: String { lang == .chinese ? "今天" : "Today" }
@@ -36,7 +36,9 @@ extension Strings {
     static var librarySelectDay: String { lang == .chinese ? "全选" : "Select all" }
     static var libraryDeselectDay: String { lang == .chinese ? "取消全选" : "Deselect all" }
     static var libraryRandomPick: String { lang == .chinese ? "帮我挑" : "Pick for me" }
-    static var mineEmptyTitle: String { lang == .chinese ? "今天还没拍" : "Nothing filmed today" }
+    static var mineEmptyTitle: String {
+        remote(.mineEmptyTitle, lang == .chinese ? "今天还没拍" : "Nothing filmed today")
+    }
     static var dayMakeVlog: String { lang == .chinese ? "做 vlog" : "Make vlog" }
     static var guideSteps: [String] {
         lang == .chinese

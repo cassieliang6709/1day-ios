@@ -35,6 +35,7 @@ extension PlansHomeView {
                 greetingRow
                     .padding(.horizontal, 20)
                 friendsHeader
+                RemoteBannerSlot()
                 if !account.isSignedIn, !rooms.isEmpty {
                     signedOutBanner
                 }

@@ -23,7 +23,7 @@ struct RemoteClipPicker: Sendable {
     // 字面量地址，格式固定，解析不会失败。
     // swift-format-ignore: NeverForceUnwrap
     static let defaultEndpoint = URL(string: "https://oneday-api.liangyue.site/api/pick-clips")!
-    static let timeout: TimeInterval = 8
+    static var timeout: TimeInterval { RemoteConfigSnapshot.current.seconds(.clipPickTimeout, default: 8) }
 
     var session: URLSession = .shared
     var endpoint: URL = RemoteClipPicker.defaultEndpoint

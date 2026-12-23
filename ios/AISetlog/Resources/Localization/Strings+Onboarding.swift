@@ -40,12 +40,14 @@ extension Strings {
     }
     static var joinShort: String { lang == .chinese ? "加入" : "Join" }
     static var firstRunHeadline: String {
-        lang == .chinese ? "日日是好日" : "Every day is a good day"
+        remote(.firstRunHeadline, lang == .chinese ? "日日是好日" : "Every day is a good day")
     }
     static var firstRunGuide: String {
-        lang == .chinese
-            ? "按住拍几段，自动拼成一支片"
-            : "Hold to film a few clips. They become one film."
+        remote(
+            .firstRunGuide,
+            lang == .chinese
+                ? "按住拍几段，自动拼成一支片"
+                : "Hold to film a few clips. They become one film.")
     }
     static var firstRunStart: String {
         lang == .chinese ? "开始" : "Start"
@@ -71,7 +73,7 @@ extension Strings {
     static var firstRunJoin: String {
         lang == .chinese ? "有邀请码？加入朋友" : "Have an invite? Join friends"
     }
-    static var quickStartTitle: String { lang == .chinese ? "我的一天" : "My day" }
+    static var quickStartTitle: String { remote(.quickStartTitle, lang == .chinese ? "我的一天" : "My day") }
     static var inviteCodeFormatHint: String {
         lang == .chinese
             ? "可以直接粘贴整段邀请文字。"
