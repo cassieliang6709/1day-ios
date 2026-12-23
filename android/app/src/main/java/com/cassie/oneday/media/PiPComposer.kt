@@ -147,10 +147,9 @@ object PiPComposer {
                 addRoundRect(outerRect, radius, radius, Path.Direction.CW)
                 addRoundRect(innerRect, innerRadius, innerRadius, Path.Direction.CW)
             }
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.WHITE
-                setShadowLayer(border * 2, 0f, border * 0.75f, android.graphics.Color.argb(71, 0, 0, 0))
-            }
+            // No drop shadow, unlike iOS: Media3's overlay pass flattened the soft shadow into a
+            // solid black band around the box on the Xiaomi 15.
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
             canvas.drawPath(path, paint)
         }
     }
