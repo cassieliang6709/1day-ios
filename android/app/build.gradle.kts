@@ -12,12 +12,18 @@ val localProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 
+// The release key lives outside the repo (it is public). Without it, release builds stay unsigned.
+val releaseKeyProps = Properties().apply {
+    val f = file("${System.getProperty("user.home")}/.config/1day-android/keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
 android {
     namespace = "com.cassie.oneday"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.cassie.oneday.dev"
+        applicationId = "com.cassie.oneday"
         minSdk = 29
         targetSdk = 36
         versionCode = 1
@@ -30,8 +36,27 @@ android {
         buildConfigField("String", "PICK_URL", "\"https://oneday-api.liangyue.site/api/pick-clips\"")
     }
 
+    signingConfigs {
+        if (releaseKeyProps.containsKey("storeFile")) {
+            create("release") {
+                storeFile = file(releaseKeyProps.getProperty("storeFile"))
+                storePassword = releaseKeyProps.getProperty("storePassword")
+                keyAlias = releaseKeyProps.getProperty("keyAlias")
+                keyPassword = releaseKeyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.findByName("release")
+        }
         debug {
+            // Keeps the dev build installable next to the released one.
+            applicationIdSuffix = ".dev"
             // local.properties can point a debug build at `wrangler dev` (http://10.0.2.2:8787 from the emulator).
             localProps.getProperty("apiBaseUrl")?.let { buildConfigField("String", "API_BASE_URL", "\"$it\"") }
         }
