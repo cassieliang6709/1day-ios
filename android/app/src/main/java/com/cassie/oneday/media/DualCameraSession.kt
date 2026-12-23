@@ -2,6 +2,7 @@ package com.cassie.oneday.media
 
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ConcurrentCamera.SingleCameraConfig
@@ -33,20 +34,28 @@ class DualCameraSession(private val context: Context) {
     private val frontVideo = VideoCapture.withOutput(recorder())
     private val recordings = mutableListOf<Recording>()
 
+    var backCamera: Camera? = null
+        private set
+    var frontCamera: Camera? = null
+        private set
+
     private fun recorder(): Recorder = Recorder.Builder()
         .setQualitySelector(QualitySelector.from(Quality.HD, FallbackStrategy.lowerQualityOrHigherThan(Quality.SD)))
         .build()
 
     fun bind(provider: ProcessCameraProvider, owner: LifecycleOwner): Boolean {
         val pair = backFrontPair(provider) ?: return false
-        return runCatching {
+        val cameras = runCatching {
             provider.bindToLifecycle(
                 listOf(
                     SingleCameraConfig(pair.first, group(backPreview, backVideo), owner),
                     SingleCameraConfig(pair.second, group(frontPreview, frontVideo), owner),
                 ),
-            )
-        }.isSuccess
+            ).cameras
+        }.getOrNull() ?: return false
+        backCamera = cameras.firstOrNull { it.cameraInfo.lensFacing == CameraSelector.LENS_FACING_BACK }
+        frontCamera = cameras.firstOrNull { it.cameraInfo.lensFacing == CameraSelector.LENS_FACING_FRONT }
+        return true
     }
 
     private fun group(vararg useCases: UseCase): UseCaseGroup =

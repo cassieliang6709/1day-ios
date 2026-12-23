@@ -14,6 +14,7 @@ import androidx.camera.view.PreviewView
 import androidx.camera.view.video.AudioConfig
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.Observer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -91,6 +92,29 @@ class ClipRecorder(private val context: Context) {
     }
     private val torchObserver = Observer<Int> { t -> _torchOn.value = t == TorchState.ON }
 
+    // Dual mode: zoom follows whichever camera fills the frame, as on iOS; the torch is the back
+    // camera's, the only one with a flash.
+    private val dualZoomObserver = Observer<ZoomState> { z ->
+        _zoomRange.value = z.minZoomRatio..z.maxZoomRatio
+        _zoomRatio.value = z.zoomRatio
+    }
+    private var dualZoomSource: LiveData<ZoomState>? = null
+    private var dualTorchSource: LiveData<Int>? = null
+
+    private fun dualMainCamera() = if (_isSwapped.value) dual.frontCamera else dual.backCamera
+
+    private fun observeDualCameras() {
+        dualZoomSource?.removeObserver(dualZoomObserver)
+        dualTorchSource?.removeObserver(torchObserver)
+        dualZoomSource = null
+        dualTorchSource = null
+        if (!dualBound) return
+        dualZoomSource = dualMainCamera()?.cameraInfo?.zoomState?.also { it.observeForever(dualZoomObserver) }
+        val back = dual.backCamera
+        _hasFlash.value = back?.cameraInfo?.hasFlashUnit() == true
+        dualTorchSource = back?.cameraInfo?.torchState?.also { it.observeForever(torchObserver) }
+    }
+
     fun bind(owner: LifecycleOwner) {
         if (bound) return
         bound = true
@@ -155,24 +179,21 @@ class ClipRecorder(private val context: Context) {
         }
     }
 
-    // Zoom and torch follow the single-camera controller, which is unbound in dual mode.
     private fun enterDual(): Boolean {
         val provider = provider ?: return false
         val owner = owner ?: return false
         if (!_dualSupported.value) return false
         provider.unbindAll()
         dualBound = dual.bind(provider, owner)
-        if (dualBound) {
-            _zoomRange.value = 1f..1f
-            _zoomRatio.value = 1f
-            _hasFlash.value = false
-        }
+        observeDualCameras()
         return dualBound
     }
 
     private fun leaveDual() {
         if (!dualBound) return
         dualBound = false
+        observeDualCameras()
+        _torchOn.value = false
         provider?.unbindAll()
     }
 
@@ -194,6 +215,7 @@ class ClipRecorder(private val context: Context) {
         if (_state.value == RecorderState.RECORDING) return
         if (_isDual.value) {
             _isSwapped.value = !_isSwapped.value
+            observeDualCameras()
             return
         }
         val toFront = !_isFrontCamera.value
@@ -205,12 +227,21 @@ class ClipRecorder(private val context: Context) {
 
     fun toggleTorch() {
         if (!_hasFlash.value) return
+        if (dualBound) {
+            dual.backCamera?.cameraControl?.enableTorch(!_torchOn.value)
+            return
+        }
         controller.enableTorch(!_torchOn.value)
     }
 
     fun setZoom(ratio: Float) {
         val range = _zoomRange.value
-        controller.setZoomRatio(ratio.coerceIn(range.start, range.endInclusive))
+        val clamped = ratio.coerceIn(range.start, range.endInclusive)
+        if (dualBound) {
+            dualMainCamera()?.cameraControl?.setZoomRatio(clamped)
+            return
+        }
+        controller.setZoomRatio(clamped)
     }
 
     // The duration limit stops the take inside CameraX, so a busy main thread can't stretch a 2 s
