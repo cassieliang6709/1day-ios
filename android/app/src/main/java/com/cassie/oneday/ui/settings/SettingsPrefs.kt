@@ -3,11 +3,15 @@ package com.cassie.oneday.ui.settings
 import android.content.Context
 import com.cassie.oneday.i18n.AppLanguage
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.i18n.skinBlue
+import com.cassie.oneday.i18n.skinCream
+import com.cassie.oneday.ui.theme.AppSkin
 
 // android/PORTING.md "Already built" doesn't cover persisted display settings; this package owns them.
 private const val PREFS_NAME = "oneday.settings"
 private const val LANGUAGE_KEY = "language"
 private const val APPEARANCE_KEY = "appearance"
+private const val SKIN_KEY = "skin"
 
 enum class AppAppearance { SYSTEM, LIGHT, DARK }
 
@@ -45,4 +49,17 @@ fun AppAppearance.displayName(): String = when (this) {
     AppAppearance.SYSTEM -> Strings.pick("跟随系统", "System")
     AppAppearance.LIGHT -> Strings.pick("浅色", "Light")
     AppAppearance.DARK -> Strings.pick("深色", "Dark")
+}
+
+fun savedSkin(context: Context): AppSkin =
+    prefs(context).getString(SKIN_KEY, null)?.let { runCatching { AppSkin.valueOf(it) }.getOrNull() }
+        ?: AppSkin.CREAM
+
+fun saveSkin(context: Context, skin: AppSkin) {
+    prefs(context).edit().putString(SKIN_KEY, skin.name).apply()
+}
+
+fun AppSkin.displayName(): String = when (this) {
+    AppSkin.CREAM -> Strings.skinCream
+    AppSkin.BLUE -> Strings.skinBlue
 }

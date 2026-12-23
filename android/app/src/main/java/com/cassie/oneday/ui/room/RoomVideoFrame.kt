@@ -17,13 +17,13 @@ import java.io.File
 // DESIGN.md's room page wants the whole clip visible (never cropped), so this always fits
 // inside its box; the caller layers a blurred cover behind it to fill the rest of the frame.
 @Composable
-fun RoomVideoFrame(file: File, modifier: Modifier = Modifier) {
+fun RoomVideoFrame(file: File, modifier: Modifier = Modifier, muted: Boolean = true) {
     val context = LocalContext.current
     val player = remember(file.absolutePath) {
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri(file.toURI().toString()))
             repeatMode = Player.REPEAT_MODE_ONE
-            volume = 0f
+            volume = if (muted) 0f else 1f
             playWhenReady = true
             prepare()
         }
@@ -36,6 +36,8 @@ fun RoomVideoFrame(file: File, modifier: Modifier = Modifier) {
                 useController = false
                 resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                // The default black shutter hid the cover until the first video frame decoded.
+                setShutterBackgroundColor(android.graphics.Color.TRANSPARENT)
                 this.player = player
             }
         },

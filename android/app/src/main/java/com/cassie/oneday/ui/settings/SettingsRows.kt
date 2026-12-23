@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,8 +29,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.cassie.oneday.ui.design.glassSurface
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDayRadius
 import com.cassie.oneday.ui.theme.OneDaySpace
@@ -44,16 +48,28 @@ fun SettingsRowIcon(icon: ImageVector, accent: Color) {
     ) { Icon(icon, null, Modifier.size(15.dp), tint = accent) }
 }
 
+// iOS rows: 13/11 padding, 11 spacing, 14.5 bold titles, 12.5 semibold values.
+@Composable
+private fun SettingsRowFrame(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun RowTitle(title: String, color: Color = OneDay.colors.ink, modifier: Modifier = Modifier) {
+    Text(title, color = color, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, modifier = modifier)
+}
+
 @Composable
 fun SettingsLinkRow(icon: ImageVector, title: String, value: String, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = OneDaySpace.m, vertical = OneDaySpace.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OneDaySpace.m),
-    ) {
+    SettingsRowFrame(Modifier.clickable(onClick = onClick)) {
         SettingsRowIcon(icon, OneDay.colors.brandText)
-        Text(title, style = OneDayType.subhead, color = OneDay.colors.ink, modifier = Modifier.weight(1f))
-        Text(value, style = OneDayType.caption, color = OneDay.colors.inkSoft)
+        RowTitle(title, modifier = Modifier.weight(1f))
+        Text(value, color = OneDay.colors.inkSoft, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         Icon(Icons.Filled.ChevronRight, null, Modifier.size(14.dp), tint = OneDay.colors.inkFaint)
     }
 }
@@ -63,26 +79,17 @@ fun SettingsButtonRow(
     icon: ImageVector, title: String, onClick: () -> Unit,
     accent: Color = OneDay.colors.brandText, destructive: Boolean = false, enabled: Boolean = true,
 ) {
-    Row(
-        Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f).clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = OneDaySpace.m, vertical = OneDaySpace.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OneDaySpace.m),
-    ) {
-        SettingsRowIcon(icon, if (destructive) Color.Red else accent)
-        Text(title, style = OneDayType.subhead, color = if (destructive) Color.Red else OneDay.colors.ink)
+    SettingsRowFrame(Modifier.alpha(if (enabled) 1f else 0.5f).clickable(enabled = enabled, onClick = onClick)) {
+        SettingsRowIcon(icon, accent)
+        RowTitle(title, if (destructive) Color.Red else OneDay.colors.ink, Modifier.weight(1f))
     }
 }
 
 @Composable
 fun SettingsStaticRow(icon: ImageVector, title: String, accent: Color) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = OneDaySpace.m, vertical = OneDaySpace.m),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(OneDaySpace.m),
-    ) {
+    SettingsRowFrame {
         SettingsRowIcon(icon, accent)
-        Text(title, style = OneDayType.subhead, color = OneDay.colors.ink)
+        RowTitle(title, modifier = Modifier.weight(1f))
     }
 }
 
@@ -91,13 +98,15 @@ fun SettingsRowDivider() {
     HorizontalDivider(Modifier.padding(start = 48.dp), color = OneDay.colors.hairline)
 }
 
+// iOS group(): an uppercase SectionLabel over a glass card of radius 18.
 @Composable
 fun SettingsGroup(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(OneDaySpace.s)) {
-        Text(title, style = OneDayType.caption, color = OneDay.colors.inkFaint)
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(OneDayRadius.card)).background(OneDay.colors.surface)) {
-            content()
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            title.uppercase(), color = OneDay.colors.inkSoft, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+            letterSpacing = 0.9.sp, modifier = Modifier.padding(start = 4.dp),
+        )
+        Column(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))) { content() }
     }
 }
 
