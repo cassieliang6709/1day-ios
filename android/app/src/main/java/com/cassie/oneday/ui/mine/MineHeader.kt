@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,19 +24,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.cassie.oneday.data.AccountStore
 import com.cassie.oneday.i18n.Strings
 import com.cassie.oneday.ui.design.CapsuleButton
 import com.cassie.oneday.ui.design.IconBubble
 import com.cassie.oneday.ui.design.TextActionButton
 import com.cassie.oneday.ui.theme.OneDay
-import com.cassie.oneday.ui.theme.OneDayRadius
 import com.cassie.oneday.ui.theme.OneDaySpace
 import com.cassie.oneday.ui.theme.OneDayType
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun MineBrowsingHeader(
@@ -55,7 +52,20 @@ fun MineBrowsingHeader(
         }
     }
     if (showDayPicker) {
-        DayJumpDialog(days, onDismiss = { showDayPicker = false }, onPick = { onJumpToDay(it); showDayPicker = false })
+        val today = LocalDate.now()
+        DayPickerSheet(
+            selected = today,
+            hasSomething = { it in days },
+            mood = { MoodHolder.store.mood(it.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli())?.mood },
+            // Like iOS, only today and days that have clips are worth jumping to.
+            onPick = { day ->
+                if (day == today || day in days) {
+                    onJumpToDay(day)
+                    showDayPicker = false
+                }
+            },
+            onDismiss = { showDayPicker = false },
+        )
     }
 }
 
@@ -88,24 +98,6 @@ private fun AvatarBubble(account: AccountStore, onClick: () -> Unit) {
     MyAvatarImage(48.dp, Modifier.semantics { contentDescription = label }.clickable(onClick = onClick)) {
         Box(Modifier.fillMaxSize().background(OneDay.colors.brand.copy(alpha = 0.3f)), contentAlignment = Alignment.Center) {
             Text(initial, style = OneDayType.headline, color = OneDay.colors.brandText)
-        }
-    }
-}
-
-@Composable
-private fun DayJumpDialog(days: List<LocalDate>, onDismiss: () -> Unit, onPick: (LocalDate) -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(OneDayRadius.card))
-                .background(OneDay.colors.surface).padding(OneDaySpace.l),
-        ) {
-            days.forEach { day ->
-                Text(
-                    if (day == LocalDate.now()) Strings.pick("今天", "Today") else day.toString(),
-                    style = OneDayType.body, color = OneDay.colors.ink,
-                    modifier = Modifier.fillMaxWidth().clickable { onPick(day) }.padding(vertical = 12.dp),
-                )
-            }
         }
     }
 }

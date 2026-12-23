@@ -15,10 +15,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.dp
+import com.cassie.oneday.ui.design.oneDayGlow
 import com.cassie.oneday.media.CamcorderOverlay
 import com.cassie.oneday.media.CameraStyle
 import com.cassie.oneday.ui.theme.OneDay
@@ -49,7 +49,7 @@ fun CameraFrame(
     Box(
         modifier
             .aspectRatio(aspectRatio)
-            .shadow(18.dp, shape, ambientColor = brand.copy(alpha = 0.35f))
+            .oneDayGlow(shape, brand, strength = 0.9f)
             .clip(shape)
             .border(3.dp, brand, shape),
     ) {

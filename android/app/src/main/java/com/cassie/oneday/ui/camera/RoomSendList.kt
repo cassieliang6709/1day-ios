@@ -23,7 +23,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.cassie.oneday.model.RoomBody
 import com.cassie.oneday.ui.theme.OneDay
-import com.cassie.oneday.ui.theme.OneDayType
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 
 // Ports ios/AISetlog/Views/Record/RoomSendList.swift: a short list of my rooms, tapped to tick which
 // ones should receive the clip I just kept.
@@ -49,9 +52,17 @@ fun RoomSendList(rooms: List<RoomBody>, picked: Set<String>, onToggle: (String) 
                     if (on) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
                     null,
                     tint = if (on) c.brand else c.inkFaint,
+                    modifier = Modifier.size(20.dp),
                 )
                 Spacer(Modifier.width(10.dp))
-                Text(room.title, style = OneDayType.callout, color = c.ink, maxLines = 1)
+                Text(
+                    room.title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

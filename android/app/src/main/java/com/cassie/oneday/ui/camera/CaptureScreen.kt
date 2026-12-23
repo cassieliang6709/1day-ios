@@ -1,7 +1,10 @@
 package com.cassie.oneday.ui.camera
 
+import androidx.camera.view.PreviewView
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -14,243 +17,325 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Cameraswitch
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashOff
+import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.FlipCameraAndroid
+import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.camera.view.PreviewView
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.i18n.cameraFlash
+import com.cassie.oneday.i18n.captureState
+import com.cassie.oneday.i18n.flipCamera
+import com.cassie.oneday.i18n.noSoundOpenSettings
+import com.cassie.oneday.i18n.seconds
+import com.cassie.oneday.i18n.stopRecording
 import com.cassie.oneday.media.CameraStyle
+import com.cassie.oneday.media.CameraZoom
+import com.cassie.oneday.media.aspectRatio
 import com.cassie.oneday.media.ClipRecorder
 import com.cassie.oneday.media.RecorderState
 import com.cassie.oneday.ui.theme.OneDay
-import com.cassie.oneday.ui.theme.OneDaySpace
-import kotlinx.coroutines.delay
 import java.io.File
+import kotlin.math.ceil
 
-// Ports ios/AISetlog/Views/Record/{RecordClipView+Camera,CenteredCaptureControl}.swift: the live
-// viewfinder, flip/torch/zoom controls, the clip-length picker (2/5/10s), and the countdown-ring
-// shutter that auto-stops recording at the chosen length.
+// RecordClipView.takeSeconds: every free-form take is exactly two seconds.
+const val TAKE_SECONDS = 2.0
+
+// Ports ios/AISetlog/Views/Record/RecordClipView+Camera.swift: viewfinder in the camera shell,
+// zoom chips above the burn-in, and the shutter row (flip + torch on the right).
 @Composable
 fun CaptureScreen(
     recorder: ClipRecorder,
-    aspectRatio: Float,
-    cameraStyle: CameraStyle,
-    onClose: () -> Unit,
+    title: String,
+    hasAudio: Boolean,
+    bottomInset: androidx.compose.ui.unit.Dp,
+    onClose: (() -> Unit)?,
+    onOpenSettings: () -> Unit,
     onRecorded: (File) -> Unit,
 ) {
-    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(recorder) {
         recorder.bind(lifecycleOwner)
         onDispose { recorder.release() }
     }
-
     val state by recorder.state.collectAsState()
+    when (state) {
+        RecorderState.IDLE -> CameraLoadingView(title, onClose)
+        RecorderState.UNAVAILABLE -> CameraUnavailableView(title, denied = false, onClose = onClose) {
+            recorder.retry(lifecycleOwner)
+        }
+        else -> CameraLive(recorder, state, title, hasAudio, bottomInset, onClose, onOpenSettings, onRecorded)
+    }
+}
+
+@Composable
+private fun CameraLive(
+    recorder: ClipRecorder,
+    state: RecorderState,
+    title: String,
+    hasAudio: Boolean,
+    bottomInset: androidx.compose.ui.unit.Dp,
+    onClose: (() -> Unit)?,
+    onOpenSettings: () -> Unit,
+    onRecorded: (File) -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val torchOn by recorder.torchOn.collectAsState()
     val hasFlash by recorder.hasFlash.collectAsState()
-    val isFront by recorder.isFrontCamera.collectAsState()
-    val zoomRatio by recorder.zoomRatio.collectAsState()
+    val zoom by recorder.zoomRatio.collectAsState()
     val zoomRange by recorder.zoomRange.collectAsState()
-    var clipLength by remember { mutableStateOf(ClipLength.TINY) }
-    var progress by remember { mutableFloatStateOf(0f) }
-    var pendingFile by remember { mutableStateOf<File?>(null) }
+    val recordedAt by recorder.recordedAt.collectAsState()
+    val currentZoom by rememberUpdatedState(zoom)
+    var stopRequested by remember { mutableStateOf(false) }
+    var showsZoomSlider by remember { mutableStateOf(false) }
+    val recording = state == RecorderState.RECORDING
+    val ready = state == RecorderState.READY
 
-    DisposableEffect(state) {
-        onDispose {}
+    LaunchedEffect(state) {
+        if (state == RecorderState.READY) stopRequested = false
+        if (state == RecorderState.RECORDING) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
-    androidx.compose.runtime.LaunchedEffect(state, clipLength) {
-        if (state == RecorderState.RECORDING) {
-            val totalMs = clipLength.seconds * 1000L
-            val start = System.currentTimeMillis()
-            while (recorder.state.value == RecorderState.RECORDING) {
-                val elapsed = System.currentTimeMillis() - start
-                progress = (elapsed.toFloat() / totalMs).coerceIn(0f, 1f)
-                if (elapsed >= totalMs) {
-                    recorder.stopRecording()
-                    break
-                }
-                delay(50)
-            }
+    fun startCapture() {
+        if (!ready) return
+        stopRequested = false
+        val file = File(context.cacheDir, "capture-${System.currentTimeMillis()}.mp4")
+        recorder.startRecording(file, TAKE_SECONDS, hasAudio) { onRecorded(it) }
+    }
+
+    fun capturePressed() {
+        if (stopRequested) return
+        if (recording) {
+            stopRequested = true
+            recorder.stopRecording()
         } else {
-            progress = 0f
+            startCapture()
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            GlassButton(Icons.Filled.Close, Strings.pick("关闭相机", "Close camera"), onClick = onClose)
-            Text(Strings.pick("自由拍摄", "Free-form"), color = com.cassie.oneday.ui.theme.OneDay.colors.ink, style = com.cassie.oneday.ui.theme.OneDayType.subhead)
-            Box(Modifier.size(44.dp))
-        }
-
-        Spacer(Modifier.height(OneDaySpace.s))
-
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            CameraFrame(
-                aspectRatio = aspectRatio,
-                cameraStyle = cameraStyle,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pointerInput(recorder) {
-                        var startZoom = zoomRatio
-                        detectTransformGestures { _, _, zoom, _ ->
-                            startZoom *= zoom
-                            recorder.setZoom(startZoom)
-                        }
-                    },
-            ) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize(),
-                    factory = {
-                        PreviewView(it).apply {
-                            scaleType = PreviewView.ScaleType.FILL_CENTER
-                            controller = recorder.controller
-                        }
-                    },
-                )
-            }
-
-            if (zoomRange.endInclusive > zoomRange.start + 0.01f) {
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 76.dp)) {
-                    ZoomControlRow(zoomRatio, zoomRange) { recorder.setZoom(it) }
+    CameraLiveLayout(
+        chrome = CameraChromeState(
+            title = title,
+            recording = recording,
+            ready = ready,
+            stopRequested = stopRequested,
+            recordedAt = recordedAt,
+            hasAudio = hasAudio,
+            torchOn = torchOn,
+            hasFlash = hasFlash,
+            zoom = zoom,
+            zoomRange = zoomRange,
+            showsZoomSlider = showsZoomSlider,
+        ),
+        bottomInset = bottomInset,
+        onClose = onClose,
+        onOpenSettings = onOpenSettings,
+        onCapture = ::capturePressed,
+        onFlip = { recorder.flipCamera() },
+        onTorch = { recorder.toggleTorch() },
+        onZoom = { recorder.setZoom(it) },
+        onPinch = { scale -> recorder.setZoom(currentZoom * scale) },
+        onShowsZoomSlider = { showsZoomSlider = it },
+    ) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = {
+                PreviewView(it).apply {
+                    scaleType = PreviewView.ScaleType.FILL_CENTER
+                    controller = recorder.controller
                 }
-            }
-        }
+            },
+        )
+    }
+}
 
-        Spacer(Modifier.height(OneDaySpace.m))
+// Everything the live camera screen shows, so the layout can be drawn without a camera (screenshot tests).
+data class CameraChromeState(
+    val title: String,
+    val recording: Boolean,
+    val ready: Boolean,
+    val stopRequested: Boolean,
+    val recordedAt: java.util.Date?,
+    val hasAudio: Boolean,
+    val torchOn: Boolean,
+    val hasFlash: Boolean,
+    val zoom: Float,
+    val zoomRange: ClosedFloatingPointRange<Float>,
+    val showsZoomSlider: Boolean,
+)
 
-        ClipLengthPicker(clipLength, enabled = state != RecorderState.RECORDING) { clipLength = it }
+@Composable
+fun CameraLiveLayout(
+    chrome: CameraChromeState,
+    bottomInset: androidx.compose.ui.unit.Dp,
+    onClose: (() -> Unit)?,
+    onOpenSettings: () -> Unit,
+    onCapture: () -> Unit,
+    onFlip: () -> Unit,
+    onTorch: () -> Unit,
+    onZoom: (Float) -> Unit,
+    onPinch: (Float) -> Unit,
+    onShowsZoomSlider: (Boolean) -> Unit,
+    preview: @Composable () -> Unit,
+) {
+    val title = chrome.title
+    val recording = chrome.recording
+    val ready = chrome.ready
+    val stopRequested = chrome.stopRequested
+    val recordedAt = chrome.recordedAt
+    val hasAudio = chrome.hasAudio
+    val torchOn = chrome.torchOn
+    val hasFlash = chrome.hasFlash
+    val zoom = chrome.zoom
+    val zoomRange = chrome.zoomRange
+    val showsZoomSlider = chrome.showsZoomSlider
+    Column(
+        Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = bottomInset),
+        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CameraTopBar(title, closeEnabled = !recording, onClose = onClose)
 
-        Spacer(Modifier.height(OneDaySpace.s))
-
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
-                GlassButton(Icons.Filled.Cameraswitch, Strings.pick("切换前后摄像头", "Flip camera"), enabled = state == RecorderState.READY) {
-                    recorder.flipCamera()
-                }
-            }
-
-            Box(Modifier.size(84.dp), contentAlignment = Alignment.Center) {
-                ShutterButton(
-                    recording = state == RecorderState.RECORDING,
-                    progress = progress,
-                    enabled = state == RecorderState.READY || state == RecorderState.RECORDING,
-                ) {
-                    if (state == RecorderState.RECORDING) {
-                        recorder.stopRecording()
-                    } else if (state == RecorderState.READY) {
-                        val file = File(context.cacheDir, "capture-${System.currentTimeMillis()}.mp4")
-                        pendingFile = file
-                        recorder.startRecording(file) { event ->
-                            if (event is androidx.camera.video.VideoRecordEvent.Finalize) {
-                                if (!event.hasError()) pendingFile?.let(onRecorded)
-                                pendingFile = null
-                            }
-                        }
+        val presets = CameraZoom.presets(zoomRange.start, zoomRange.endInclusive)
+        CameraFrame(
+            aspectRatio = CameraStyle.default.aspectRatio(true) ?: (3f / 4f),
+            cameraStyle = CameraStyle.default,
+            overlayTimestamp = recordedAt,
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, _, scale, _ -> onPinch(scale) }
+                },
+        ) {
+            preview()
+            if (!hasAudio) {
+                CameraGlassCapsule(Modifier.align(Alignment.TopStart).padding(12.dp), onClick = onOpenSettings) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.MicOff, null, tint = Color.White, modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(Strings.noSoundOpenSettings, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
+            if (presets.size > 1) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = BURN_IN_HEIGHT)) {
+                    ZoomControlRow(
+                        presets = presets,
+                        zoom = zoom,
+                        min = zoomRange.start,
+                        max = zoomRange.endInclusive,
+                        showsSlider = showsZoomSlider,
+                        onShowsSlider = onShowsZoomSlider,
+                        onZoom = onZoom,
+                    )
+                }
+            }
+        }
 
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) {
-                GlassButton(
-                    if (torchOn) Icons.Filled.Bolt else Icons.Filled.FlashOff,
-                    Strings.pick("闪光灯", "Flash"),
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (recording) {
+                    CountdownRing(enabled = !stopRequested, onClick = onCapture)
+                } else {
+                    RecordButton(enabled = ready, onClick = onCapture)
+                }
+            }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                CameraGlassButton(Icons.Filled.FlipCameraAndroid, Strings.flipCamera, enabled = ready, onClick = onFlip)
+                CameraGlassButton(
+                    if (torchOn) Icons.Filled.FlashOn else Icons.Filled.FlashOff,
+                    Strings.cameraFlash,
                     enabled = hasFlash,
-                ) { recorder.toggleTorch() }
-            }
-        }
-
-        Spacer(Modifier.height(OneDaySpace.tabBarClearance))
-    }
-}
-
-@Composable
-private fun ClipLengthPicker(selected: ClipLength, enabled: Boolean, onSelect: (ClipLength) -> Unit) {
-    Row(
-        Modifier
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.28f))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        ClipLength.entries.forEach { length ->
-            val on = length == selected
-            Box(
-                Modifier
-                    .clip(CircleShape)
-                    .background(if (on) OneDay.colors.brand else Color.Transparent)
-                    .clickable(enabled = enabled) { onSelect(length) }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                Text(length.label, color = Color.White, style = com.cassie.oneday.ui.theme.OneDayType.caption)
+                    tint = if (torchOn && hasFlash) CameraButter else Color.White,
+                    onClick = onTorch,
+                )
             }
         }
     }
 }
 
-@Composable
-private fun GlassButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = if (enabled) 0.32f else 0.16f))
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, label, tint = Color.White.copy(alpha = if (enabled) 1f else 0.5f), modifier = Modifier.size(20.dp))
-    }
-}
+private val BURN_IN_HEIGHT = 72.dp
+
+// Color.oneDayButter: the lit torch glyph.
+private val CameraButter = Color(0xFFFFCE73)
 
 @Composable
-private fun ShutterButton(recording: Boolean, progress: Float, enabled: Boolean, onClick: () -> Unit) {
+private fun RecordButton(enabled: Boolean, onClick: () -> Unit) {
     val brand = OneDay.colors.brand
+    val label = Strings.captureState(recording = false, secondsLabel = Strings.seconds(TAKE_SECONDS.toInt()))
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        drawCircle(Color.White.copy(alpha = 0.55f), radius = 31.dp.toPx(), style = Stroke(4.dp.toPx()))
+        drawCircle(brand, radius = 25.dp.toPx())
+    }
+}
+
+@Composable
+private fun CountdownRing(enabled: Boolean, onClick: () -> Unit) {
+    val brand = OneDay.colors.brand
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(1f, tween((TAKE_SECONDS * 1000).toInt(), easing = LinearEasing))
+    }
+    // The number follows the same clock as the arc so the two can never disagree.
+    val remaining = ceil(TAKE_SECONDS * (1 - progress.value)).toInt()
     Box(
         Modifier
             .size(68.dp)
-            .clip(CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = Strings.stopRecording },
         contentAlignment = Alignment.Center,
     ) {
-        if (recording) {
-            Canvas(Modifier.size(68.dp)) {
-                drawCircle(color = Color(0xFFE0E0E0), style = Stroke(4.dp.toPx()))
-                drawArc(
-                    color = brand,
-                    startAngle = -90f,
-                    sweepAngle = 360f * progress,
-                    useCenter = false,
-                    style = Stroke(4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                )
-            }
-        } else {
-            Box(Modifier.size(66.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.55f)))
-            Box(Modifier.size(50.dp).clip(CircleShape).background(brand))
+        Canvas(Modifier.size(68.dp)) {
+            val stroke = 4.dp.toPx()
+            val inset = stroke / 2
+            drawCircle(Color(0xFFE5E5EA), radius = size.minDimension / 2 - inset, style = Stroke(stroke))
+            drawArc(
+                brand,
+                startAngle = -90f,
+                sweepAngle = 360f * progress.value,
+                useCenter = false,
+                topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
+                style = Stroke(stroke, cap = StrokeCap.Round),
+            )
         }
+        Text("$remaining", color = brand, fontSize = 28.sp, fontWeight = FontWeight.Black)
     }
 }

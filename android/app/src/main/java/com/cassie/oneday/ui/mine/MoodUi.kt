@@ -1,58 +1,69 @@
 package com.cassie.oneday.ui.mine
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.speech.RecognitionListener
-import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Mood
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.zIndex
 import com.cassie.oneday.R
 import com.cassie.oneday.i18n.Strings
+import com.cassie.oneday.i18n.moodAngry
+import com.cassie.oneday.i18n.moodCalm
+import com.cassie.oneday.i18n.moodDone
+import com.cassie.oneday.i18n.moodHappy
+import com.cassie.oneday.i18n.moodPrompt
+import com.cassie.oneday.i18n.moodSad
+import com.cassie.oneday.i18n.moodSectionTitle
+import com.cassie.oneday.i18n.moodTired
 import com.cassie.oneday.model.Mood
+import com.cassie.oneday.ui.design.PrimaryActionButton
 import com.cassie.oneday.ui.theme.OneDay
-import com.cassie.oneday.ui.theme.OneDayRadius
 import com.cassie.oneday.ui.theme.OneDaySpace
 import com.cassie.oneday.ui.theme.OneDayType
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 internal fun moodDrawable(mood: Mood) = when (mood) {
     Mood.HAPPY -> R.drawable.mood_happy
@@ -63,157 +74,136 @@ internal fun moodDrawable(mood: Mood) = when (mood) {
 }
 
 internal fun moodLabel(mood: Mood) = when (mood) {
-    Mood.HAPPY -> Strings.pick("开心", "Happy")
-    Mood.CALM -> Strings.pick("平静", "Calm")
-    Mood.TIRED -> Strings.pick("累", "Tired")
-    Mood.SAD -> Strings.pick("难过", "Sad")
-    Mood.ANGRY -> Strings.pick("生气", "Angry")
+    Mood.HAPPY -> Strings.moodHappy
+    Mood.CALM -> Strings.moodCalm
+    Mood.TIRED -> Strings.moodTired
+    Mood.SAD -> Strings.moodSad
+    Mood.ANGRY -> Strings.moodAngry
 }
 
-// DESIGN.md "心情表情 MoodTodayBadge": 22pt image, 44 hit target, unset uses a dashed-face stand-in.
+// Ports MoodTodayCard.swift's MoodTodayBadge: today's face at 22, or a dashed face until one is picked.
 @Composable
 fun MoodTodayBadge(modifier: Modifier = Modifier) {
     val entries by MoodHolder.store.entries.collectAsState()
     var showPicker by remember { mutableStateOf(false) }
     val today = entries[dayKey(System.currentTimeMillis())]
-    Box(modifier.size(44.dp).clickable { showPicker = true }, contentAlignment = Alignment.Center) {
+    val label = today?.let { "${Strings.moodSectionTitle}: ${moodLabel(it.mood)}" } ?: Strings.moodSectionTitle
+    Box(
+        modifier.size(44.dp).clickable(role = Role.Button) { showPicker = true }.semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
         if (today != null) {
-            Image(painterResource(moodDrawable(today.mood)), moodLabel(today.mood), Modifier.size(22.dp))
+            Image(painterResource(moodDrawable(today.mood)), null, Modifier.size(22.dp))
         } else {
-            Icon(Icons.Filled.Mood, Strings.pick("今天的心情", "Today's mood"), Modifier.size(22.dp), tint = OneDay.colors.inkFaint)
+            DashedFace(Modifier.size(22.dp), OneDay.colors.inkFaint)
         }
     }
-    if (showPicker) MoodPickerDialog(hadMoodOnOpen = today != null, onDismiss = { showPicker = false })
+    if (showPicker) DailyCheckInSheet(onDismiss = { showPicker = false })
+}
+
+// SF Symbol face.dashed has no Material twin, so draw it: a dashed ring, two eyes and a smile.
+@Composable
+private fun DashedFace(modifier: Modifier, color: Color) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.085f
+        val r = size.minDimension / 2 - stroke / 2
+        val dash = (2 * Math.PI * r / 16).toFloat()
+        drawCircle(color, r, style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash * 0.6f, dash * 0.4f))))
+        val eye = size.minDimension * 0.07f
+        drawCircle(color, eye, Offset(size.width * 0.36f, size.height * 0.4f))
+        drawCircle(color, eye, Offset(size.width * 0.64f, size.height * 0.4f))
+        drawArc(
+            color, 20f, 140f, useCenter = false,
+            topLeft = Offset(size.width * 0.3f, size.height * 0.36f),
+            size = androidx.compose.ui.geometry.Size(size.width * 0.4f, size.height * 0.34f),
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+    }
+}
+
+// Ports DailyCheckInSheet.swift: prompt, five faces with labels, the note once a face is picked,
+// and Done. Picking a face no longer closes the sheet, so the note is reachable on the first visit.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DailyCheckInSheet(onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = OneDay.colors.surface,
+    ) {
+        val entries by MoodHolder.store.entries.collectAsState()
+        val scope = rememberCoroutineScope()
+        DailyCheckIn(
+            today = entries[dayKey(System.currentTimeMillis())],
+            onPick = { MoodHolder.store.setMood(it) },
+            onNote = { note -> scope.launch { MoodHolder.store.setNote(note) } },
+            onDone = onDismiss,
+        )
+    }
 }
 
 @Composable
-private fun MoodPickerDialog(hadMoodOnOpen: Boolean, onDismiss: () -> Unit) {
-    val entries by MoodHolder.store.entries.collectAsState()
-    val today = entries[dayKey(System.currentTimeMillis())]
-    val scope = rememberCoroutineScope()
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier.clip(RoundedCornerShape(OneDayRadius.card))
-                .background(OneDay.colors.surface).padding(OneDaySpace.xl),
-            verticalArrangement = Arrangement.spacedBy(OneDaySpace.l),
-        ) {
-            Text(Strings.pick("今天感觉怎么样？", "How are you feeling today?"), style = OneDayType.headline, color = OneDay.colors.ink)
-            Row(horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xs)) {
-                Mood.entries.forEach { mood ->
-                    val selected = today?.mood == mood
-                    Box(
-                        Modifier.size(44.dp).clip(CircleShape)
-                            .background(if (selected) OneDay.colors.brand.copy(alpha = 0.22f) else OneDay.colors.surfaceSoft)
-                            .clickable {
-                                MoodHolder.store.setMood(mood)
-                                if (!hadMoodOnOpen) onDismiss()
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) { Image(painterResource(moodDrawable(mood)), moodLabel(mood), Modifier.size(24.dp)) }
+fun DailyCheckIn(today: MoodEntry?, onPick: (Mood) -> Unit, onNote: (String) -> Unit, onDone: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = OneDaySpace.xl).padding(bottom = OneDaySpace.xl),
+        verticalArrangement = Arrangement.spacedBy(OneDaySpace.l),
+    ) {
+        Text(Strings.moodPrompt, style = OneDayType.headline, color = OneDay.colors.ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xs)) {
+            Mood.entries.forEach { mood ->
+                val state = when (today?.mood) {
+                    null -> FaceState.IDLE
+                    mood -> FaceState.SELECTED
+                    else -> FaceState.DIMMED
+                }
+                MoodFaceButton(mood, state, Modifier.weight(1f)) { onPick(mood) }
+            }
+        }
+        AnimatedVisibility(today != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(OneDaySpace.l)) {
+                today?.let { entry ->
+                    MoodNoteField(entry = entry, onCommit = onNote)
+                }
+                PrimaryActionButton(Strings.moodDone, onDone)
+            }
+        }
+    }
+}
+
+private enum class FaceState { IDLE, SELECTED, DIMMED }
+
+// Ports MoodFaceButton: the picked face grows to 1.08 with a brand ring and a check; the rest dim.
+@Composable
+private fun MoodFaceButton(mood: Mood, state: FaceState, modifier: Modifier, onClick: () -> Unit) {
+    val c = OneDay.colors
+    val selected = state == FaceState.SELECTED
+    val scale by animateFloatAsState(if (selected) 1.08f else 1f, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium), label = "face")
+    Column(
+        modifier.defaultMinSize(minHeight = 44.dp).zIndex(if (selected) 1f else 0f)
+            .alpha(if (state == FaceState.DIMMED) 0.8f else 1f)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = moodLabel(mood); this.selected = selected },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(Modifier.scale(scale)) {
+            Box(
+                Modifier.background(c.brand.copy(alpha = if (selected) 0.12f else 0f), CircleShape)
+                    .border(1.5.dp, c.brand.copy(alpha = if (selected) 0.8f else 0f), CircleShape)
+                    .padding(4.dp),
+            ) {
+                Image(painterResource(moodDrawable(mood)), null, Modifier.size(50.dp))
+            }
+            if (selected) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).size(16.dp)
+                        .background(c.brand, CircleShape).border(2.dp, c.surface, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Filled.Check, null, Modifier.size(9.dp), tint = c.brandText)
                 }
             }
-            if (today != null) {
-                MoodNoteField(entry = today, onCommit = { note -> scope.launch { MoodHolder.store.setNote(note) } })
-            }
         }
-    }
-}
-
-@Composable
-private fun MoodNoteField(entry: MoodEntry, onCommit: (String) -> Unit) {
-    var text by remember(entry.day) { mutableStateOf(entry.note) }
-    var textBeforeDictation by remember { mutableStateOf("") }
-    val context = LocalContext.current
-    val recognizer = remember { Dictation(context) }
-    val isChinese = Strings.isChinese
-    var isListening by remember { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) recognizer.start(isChinese) else isListening = false
-    }
-    DisposableEffect(Unit) {
-        recognizer.onResult = { spoken, final ->
-            val joiner = if (textBeforeDictation.isEmpty() || isChinese) "" else " "
-            text = (textBeforeDictation + joiner + spoken).take(120)
-            if (final) { isListening = false; onCommit(text) }
-        }
-        onDispose { recognizer.release() }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OneDaySpace.s)) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            modifier = Modifier.weight(1f),
-            placeholder = { Text(Strings.pick("写一句话（可选）", "One line about today (optional)")) },
-            singleLine = true,
-            textStyle = OneDayType.subhead,
-            colors = TextFieldDefaults.colors(unfocusedContainerColor = OneDay.colors.surfaceSoft, focusedContainerColor = OneDay.colors.surfaceSoft),
-        )
-        Box(
-            Modifier.size(44.dp).clip(CircleShape)
-                .background(if (isListening) OneDay.colors.brand else OneDay.colors.surfaceSoft)
-                .clickable {
-                    if (isListening) {
-                        recognizer.stop()
-                        isListening = false
-                        onCommit(text)
-                    } else {
-                        textBeforeDictation = text
-                        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-                            context, Manifest.permission.RECORD_AUDIO,
-                        ) == PackageManager.PERMISSION_GRANTED
-                        if (granted) { recognizer.start(isChinese); isListening = true }
-                        else permission.launch(Manifest.permission.RECORD_AUDIO)
-                    }
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (isListening) Icons.Filled.Stop else Icons.Filled.Mic,
-                Strings.pick(if (isListening) "停止语音输入" else "语音输入", if (isListening) "Stop dictation" else "Dictate"),
-                tint = if (isListening) OneDay.colors.onBrand else OneDay.colors.brandText,
-            )
-        }
-    }
-}
-
-// Thin wrapper over SpeechRecognizer so MoodNoteField doesn't juggle the Android callback API directly.
-private class Dictation(private val context: android.content.Context) {
-    var onResult: (text: String, isFinal: Boolean) -> Unit = { _, _ -> }
-    private var recognizer: SpeechRecognizer? = null
-
-    fun start(chinese: Boolean) {
-        release()
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) return
-        val r = SpeechRecognizer.createSpeechRecognizer(context)
-        recognizer = r
-        r.setRecognitionListener(object : RecognitionListener {
-            override fun onResults(results: android.os.Bundle) {
-                val text = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                onResult(text, true)
-            }
-            override fun onPartialResults(partial: android.os.Bundle) {
-                val text = partial.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                onResult(text, false)
-            }
-            override fun onError(error: Int) { onResult("", true) }
-            override fun onReadyForSpeech(params: android.os.Bundle?) {}
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
-            override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
-            override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
-        })
-        val intent = android.content.Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (chinese) Locale.SIMPLIFIED_CHINESE.toLanguageTag() else Locale.US.toLanguageTag())
-            .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        r.startListening(intent)
-    }
-
-    fun stop() { recognizer?.stopListening() }
-
-    fun release() {
-        recognizer?.destroy()
-        recognizer = null
+        Text(moodLabel(mood), style = OneDayType.micro, color = if (selected) c.brandText else c.inkSoft)
     }
 }

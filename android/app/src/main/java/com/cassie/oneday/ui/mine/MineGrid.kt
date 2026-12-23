@@ -26,7 +26,21 @@ import androidx.compose.ui.unit.dp
 import com.cassie.oneday.OneDayApp
 import com.cassie.oneday.data.LocalClip
 import com.cassie.oneday.i18n.Strings
-import com.cassie.oneday.ui.design.ClipTileFrame
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material3.Icon
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.cassie.oneday.i18n.libraryDeselectDay
+import com.cassie.oneday.i18n.libraryFilmToday
+import com.cassie.oneday.i18n.librarySelectDay
+import com.cassie.oneday.i18n.mineTodayHeader
+import com.cassie.oneday.ui.theme.OneDayRadius
 import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
 import com.cassie.oneday.ui.theme.OneDayType
@@ -36,35 +50,74 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 // LazyVerticalGrid inside a scrolling column fights nested-scroll; a day never has enough clips to need
-// its own virtualization, so three-wide rows are simpler and match LibrarySection's fixed 3-column grid.
+// its own virtualization, so rows of three match LibrarySection's fixed 3-column LazyVGrid.
 @Composable
-fun ClipGridRow(
+fun ClipGrid(
     clips: List<LocalClip>, isSelecting: Boolean, picked: List<String>, onTap: (LocalClip) -> Unit,
-    modifier: Modifier = Modifier,
+    onFilmToday: (() -> Unit)?, modifier: Modifier = Modifier,
 ) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xs)) {
-        clips.forEach { clip ->
-            val order = picked.indexOf(clip.id).takeIf { it >= 0 }
-            ClipTileFrame(Modifier.weight(1f).clickable { onTap(clip) }, selectedIndex = if (isSelecting) order else null) {
-                Box(Modifier.fillMaxSize()) {
-                    ClipThumbnail(OneDayApp.instance.library.file(clip), Modifier.fillMaxSize())
-                    Box(
-                        Modifier.align(Alignment.BottomEnd).padding(OneDaySpace.xs)
-                            .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 4.dp, vertical = 2.dp),
-                    ) { Text(clockTime(clip.recordedAt), style = OneDayType.micro, color = Color.White) }
-                    // ClipTileFrame (shared) only draws the brand-border + numbered badge for a picked tile;
-                    // the unpicked-while-selecting hollow ring is this screen's own state, drawn here instead.
-                    if (isSelecting && order == null) {
-                        Box(
-                            Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape)
-                                .border(BorderStroke(1.5.dp, Color.White), CircleShape),
-                        )
+    val cells: List<LocalClip?> = if (clips.isEmpty() && onFilmToday != null && !isSelecting) listOf(null) else clips
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(OneDaySpace.xs)) {
+        cells.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(OneDaySpace.xs)) {
+                row.forEach { clip ->
+                    val cell = Modifier.weight(1f).aspectRatio(3f / 4f)
+                    if (clip == null) {
+                        FilmTodayTile(cell) { onFilmToday?.invoke() }
+                    } else {
+                        val order = picked.indexOf(clip.id).takeIf { it >= 0 }
+                        ClipCell(clip, order, isSelecting, cell.clickable { onTap(clip) })
                     }
                 }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        repeat(3 - clips.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+// Ports ClipTile(bedsInsteadOfCrops) + ClipTileLabel + LibrarySection.pickMark.
+@Composable
+private fun ClipCell(clip: LocalClip, order: Int?, isSelecting: Boolean, modifier: Modifier) {
+    val c = OneDay.colors
+    val shape = RoundedCornerShape(OneDayRadius.tile)
+    Box(modifier.clip(shape)) {
+        ClipThumbnail(OneDayApp.instance.library.file(clip), Modifier.fillMaxSize(), beds = true)
+        Box(
+            Modifier.fillMaxSize().border(
+                if (order != null) 3.dp else 1.dp,
+                if (order != null) c.brand else c.hairline,
+                shape,
+            ),
+        )
+        Text(
+            clockTime(clip.recordedAt),
+            style = OneDayType.micro.copy(shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 2f), 4f)),
+            color = Color.White,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(OneDaySpace.s),
+        )
+        if (isSelecting) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape)
+                    .background(if (order != null) c.brand else Color.Black.copy(alpha = 0.25f))
+                    .border(BorderStroke(1.5.dp, Color.White), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (order != null) Text("${order + 1}", fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilmTodayTile(modifier: Modifier, onClick: () -> Unit) {
+    val c = OneDay.colors
+    Column(
+        modifier.clip(RoundedCornerShape(OneDayRadius.tile)).background(c.brand.copy(alpha = 0.18f)).clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(OneDaySpace.xs, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(Icons.Filled.CameraAlt, null, tint = c.brandText, modifier = Modifier.size(20.dp))
+        Text(Strings.libraryFilmToday, style = OneDayType.caption, color = c.brandText)
     }
 }
 
@@ -72,7 +125,7 @@ fun ClipGridRow(
 fun DayGroupHeader(group: DayGroup, isSelecting: Boolean, picked: List<String>, onToggleDay: (List<String>) -> Unit) {
     val today = group.day == LocalDate.now()
     Row(Modifier.padding(bottom = OneDaySpace.s), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OneDaySpace.s)) {
-        Text(if (today) Strings.pick("今天", "Today") else dayTitle(group.day), style = OneDayType.headline, color = OneDay.colors.ink)
+        Text(if (today) Strings.mineTodayHeader else dayTitle(group.day), style = OneDayType.headline, color = OneDay.colors.ink)
         if (today) {
             MoodTodayBadge()
         } else {
@@ -83,13 +136,17 @@ fun DayGroupHeader(group: DayGroup, isSelecting: Boolean, picked: List<String>, 
         if (isSelecting && group.clips.isNotEmpty()) {
             val ids = group.clips.map { it.id }
             val allPicked = ids.all { picked.contains(it) }
-            Text(
-                if (allPicked) Strings.pick("取消全选", "Deselect all") else Strings.pick("全选", "Select all"),
-                style = OneDayType.callout, color = OneDay.colors.brandText,
-                modifier = Modifier.clickable {
-                    onToggleDay(if (allPicked) picked - ids.toSet() else (picked + ids).distinct())
-                }.padding(vertical = 10.dp),
-            )
+            Box(
+                Modifier.heightIn(min = 44.dp).clickable {
+                    onToggleDay(if (allPicked) picked - ids.toSet() else picked + ids.filterNot { it in picked })
+                },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    if (allPicked) Strings.libraryDeselectDay else Strings.librarySelectDay,
+                    style = OneDayType.callout, color = OneDay.colors.brandText,
+                )
+            }
         }
     }
 }

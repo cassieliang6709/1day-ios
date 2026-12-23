@@ -2,191 +2,195 @@ package com.cassie.oneday.ui.camera
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavController
 import com.cassie.oneday.OneDayApp
-import com.cassie.oneday.data.LocalClip
 import com.cassie.oneday.i18n.Strings
-import com.cassie.oneday.media.CameraStyle
-import com.cassie.oneday.media.CameraStyleBaker
-import com.cassie.oneday.media.aspectRatio
+import com.cassie.oneday.i18n.draftKept
+import com.cassie.oneday.i18n.freeformSlot
+import com.cassie.oneday.i18n.recordingFailed
+import com.cassie.oneday.i18n.sentToRooms
 import com.cassie.oneday.media.ClipRecorder
-import com.cassie.oneday.media.ClipUploadWorker
-import com.cassie.oneday.model.Caption
+import com.cassie.oneday.media.RecorderState
 import com.cassie.oneday.model.RoomBody
-import com.cassie.oneday.ui.design.PrimaryActionButton
-import com.cassie.oneday.ui.theme.OneDay
 import com.cassie.oneday.ui.theme.OneDaySpace
-import com.cassie.oneday.ui.theme.OneDayType
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.UUID
+import java.util.Date
 
-// Entry point wired into RootShell's camera tab. Ports ios/AISetlog/Views/CameraTabView.swift +
-// Home/PermissionPrimerView.swift: request camera/mic once, then run capture -> review -> keep/send.
+// Entry point wired into RootShell's camera tab. Ports ios/AISetlog/Views/CameraTabView.swift and
+// RecordClipView.swift's free-form flow: ask for the camera (and the mic, optional), film a 2 s
+// take, review it with a caption, then keep it in "我的" or send it to the ticked rooms.
 @Composable
-fun CameraScreen(nav: NavController, onClose: () -> Unit, onRecordingChange: (Boolean) -> Unit) {
+fun CameraScreen(@Suppress("UNUSED_PARAMETER") nav: NavController, onClose: () -> Unit, onRecordingChange: (Boolean) -> Unit) {
     val context = LocalContext.current
-    val app = remember { OneDayApp.instance }
+    val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-
-    var hasCameraPermission by remember {
-        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
-    }
-    var hasAudioPermission by remember {
-        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-    }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
-        hasCameraPermission = grants[Manifest.permission.CAMERA] == true
-        hasAudioPermission = grants[Manifest.permission.RECORD_AUDIO] == true
-    }
-
-    var recordedFile by remember { mutableStateOf<File?>(null) }
-    var rooms by remember { mutableStateOf<List<RoomBody>>(emptyList()) }
     val recorder = remember { ClipRecorder(context) }
+    val title = Strings.freeformSlot
 
-    LaunchedEffect(Unit) {
-        if (app.account.session.value == null) return@LaunchedEffect
-        rooms = runCatching { app.rooms.myRooms() }.getOrNull()?.let { body ->
-            (body.memberCodes + body.owned.map { it.code }).distinct()
-                .mapNotNull { code -> runCatching { app.rooms.fetchRoom(code) }.getOrNull() }
-        } ?: emptyList()
+    var hasCamera by remember { mutableStateOf(granted(context, Manifest.permission.CAMERA)) }
+    var hasAudio by remember { mutableStateOf(granted(context, Manifest.permission.RECORD_AUDIO)) }
+    var asked by rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
+        asked = true
+        hasCamera = grants[Manifest.permission.CAMERA] ?: hasCamera
+        hasAudio = grants[Manifest.permission.RECORD_AUDIO] ?: hasAudio
     }
-
-    // Hides the floating tab bar whenever a clip is in hand (recording or reviewing), per the task brief.
-    LaunchedEffect(recordedFile) { onRecordingChange(recordedFile != null) }
-
-    if (!hasCameraPermission || !hasAudioPermission) {
-        PermissionPrimer {
+    LifecycleResumeEffect(Unit) {
+        hasCamera = granted(context, Manifest.permission.CAMERA)
+        hasAudio = granted(context, Manifest.permission.RECORD_AUDIO)
+        onPauseOrDispose {}
+    }
+    LaunchedEffect(Unit) {
+        if (!asked && (!hasCamera || !hasAudio)) {
             launcher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
         }
-        return
     }
 
-    val file = recordedFile
-    val aspect = CameraStyle.default.aspectRatio(true) ?: (3f / 4f)
-    Box(Modifier.fillMaxSize().background(OneDay.colors.canvas)) {
-        if (file == null) {
-            CaptureScreen(
-                recorder = recorder,
-                aspectRatio = aspect,
-                cameraStyle = CameraStyle.default,
-                onClose = onClose,
-                onRecorded = { recordedFile = it },
-            )
-        } else {
-            ReviewScreen(
-                file = file,
-                cameraStyle = CameraStyle.default,
-                aspectRatio = aspect,
-                rooms = rooms,
-                onRetake = {
-                    file.delete()
-                    recordedFile = null
-                    recorder.retake()
-                },
-                onDiscard = {
-                    file.delete()
-                    recordedFile = null
-                    recorder.retake()
-                },
-                onKeep = { caption, roomCodes ->
-                    keepClip(context, scope, file, caption, roomCodes) {
-                        recordedFile = null
+    var toast by remember { mutableStateOf<String?>(null) }
+    fun showToast(text: String) {
+        toast = text
+        scope.launch {
+            delay(1900)
+            if (toast == text) toast = null
+        }
+    }
+
+    var take by remember { mutableStateOf<File?>(null) }
+    var takenAt by remember { mutableStateOf<Date?>(null) }
+    var caption by remember { mutableStateOf("") }
+    var picked by remember { mutableStateOf(setOf<String>()) }
+    var rooms by remember { mutableStateOf<List<RoomBody>>(emptyList()) }
+    LaunchedEffect(Unit) { rooms = sendableRooms() }
+
+    val state by recorder.state.collectAsState()
+    LaunchedEffect(state) { onRecordingChange(state == RecorderState.RECORDING) }
+    DisposableEffect(Unit) { onDispose { onRecordingChange(false) } }
+
+    val failures by recorder.failureCount.collectAsState()
+    LaunchedEffect(failures) {
+        if (failures == 0) return@LaunchedEffect
+        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        showToast(Strings.recordingFailed)
+    }
+
+    fun clearReview() {
+        take = null
+        takenAt = null
+        caption = ""
+        picked = emptySet()
+    }
+
+    // RootShellView keeps an unfiled take as a draft when the user leaves the camera tab mid-review.
+    val pendingTake by rememberUpdatedState(take)
+    val pendingCaption by rememberUpdatedState(caption)
+    val pendingAt by rememberUpdatedState(takenAt)
+    DisposableEffect(Unit) {
+        onDispose {
+            pendingTake?.let { file -> CapturedTakes.keep(context, file, pendingCaption, pendingAt ?: Date(), emptySet()) }
+        }
+    }
+
+    val bottomInset = OneDaySpace.tabBarClearance + 8.dp
+    Box(Modifier.fillMaxSize()) {
+        CameraBackdrop()
+        Box(Modifier.fillMaxSize().navigationBarsPadding()) {
+            val file = take
+            when {
+                file != null -> ReviewScreen(
+                    file = file,
+                    title = title,
+                    recordedAt = takenAt,
+                    caption = caption,
+                    onCaptionChange = { caption = it },
+                    rooms = rooms,
+                    picked = picked,
+                    onToggleRoom = { code -> picked = if (code in picked) picked - code else picked + code },
+                    bottomInset = bottomInset,
+                    onClose = onClose,
+                    onRetake = {
+                        file.delete()
+                        take = null
+                        takenAt = null
                         recorder.retake()
-                    }
-                },
-            )
+                    },
+                    onDiscard = {
+                        file.delete()
+                        clearReview()
+                        recorder.retake()
+                    },
+                    onDone = {
+                        val sendTo = picked.intersect(rooms.map { it.code }.toSet())
+                        CapturedTakes.keep(context, file, caption, takenAt ?: Date(), sendTo)
+                        clearReview()
+                        recorder.retake()
+                        showToast(if (sendTo.isEmpty()) Strings.draftKept else Strings.sentToRooms)
+                    },
+                )
+                hasCamera -> CaptureScreen(
+                    recorder = recorder,
+                    title = title,
+                    hasAudio = hasAudio,
+                    bottomInset = bottomInset,
+                    onClose = onClose,
+                    onOpenSettings = { openAppSettings(context) },
+                    onRecorded = {
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                        takenAt = recorder.recordedAt.value
+                        take = it
+                    },
+                )
+                asked -> CameraUnavailableView(title, denied = true, onClose = onClose) { openAppSettings(context) }
+                else -> CameraLoadingView(title, onClose)
+            }
         }
+        CameraToast(toast)
     }
 }
 
-// Bakes the camcorder frame, copies the result into the personal library ("我的"), and enqueues an
-// upload per ticked room. Mirrors RecordClipView+Lifecycle.swift's keepAsDraft + finishFreeTake.
-private fun keepClip(
-    context: Context,
-    scope: CoroutineScope,
-    file: File,
-    caption: Caption?,
-    roomCodes: Set<String>,
-    onDone: () -> Unit,
-) {
+private fun granted(context: Context, permission: String) =
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+private fun openAppSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    context.startActivity(intent)
+}
+
+// ClipFiling.rooms: every shared room I'm in, newest first.
+private suspend fun sendableRooms(): List<RoomBody> {
     val app = OneDayApp.instance
-    scope.launch(Dispatchers.Default) {
-        val baked = runCatching { CameraStyleBaker.bake(context, file, CameraStyle.default, portrait = true) }
-            .getOrDefault(file)
-        val id = UUID.randomUUID().toString().uppercase()
-        val libraryFile = File(app.library.dir, "$id.mp4")
-        baked.copyTo(libraryFile, overwrite = true)
-        if (baked != file) baked.delete()
-        file.delete()
-
-        val captions = if (caption != null) listOf(caption) else emptyList()
-        app.library.add(
-            LocalClip(
-                id = id,
-                fileName = libraryFile.name,
-                recordedAt = System.currentTimeMillis(),
-                captionsJson = Caption.cloudJson(captions),
-                overlayText = Caption.firstText(captions),
-                orientation = "portrait",
-                cameraStyle = CameraStyle.default.wire,
-            ),
-        )
-        roomCodes.forEach { code -> ClipUploadWorker.enqueue(context, id, code) }
-
-        withContext(Dispatchers.Main) { onDone() }
-    }
-}
-
-@Composable
-private fun PermissionPrimer(onContinue: () -> Unit) {
-    Column(Modifier.fillMaxSize().background(OneDay.colors.canvas).padding(28.dp)) {
-        Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.Center) {
-            PermissionRow(Icons.Filled.CameraAlt, Strings.pick("相机", "Camera"))
-            Spacer(Modifier.height(28.dp))
-            PermissionRow(Icons.Filled.Notifications, Strings.pick("通知", "Notifications"))
-        }
-        PrimaryActionButton(text = Strings.pick("好的", "OK"), onClick = onContinue)
-    }
-}
-
-@Composable
-private fun PermissionRow(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(icon, null, tint = OneDay.colors.brandText, modifier = Modifier.padding(end = OneDaySpace.l))
-        Text(text, style = OneDayType.title, color = OneDay.colors.ink)
-    }
+    if (app.account.session.value == null) return emptyList()
+    val mine = runCatching { app.rooms.myRooms() }.getOrNull() ?: return emptyList()
+    return (mine.memberCodes + mine.owned.map { it.code }).distinct()
+        .mapNotNull { code -> runCatching { app.rooms.fetchRoom(code) }.getOrNull() }
+        .sortedByDescending { it.startDate ?: 0L }
 }

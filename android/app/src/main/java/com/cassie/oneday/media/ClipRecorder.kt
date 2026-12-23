@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.util.Date
 
-enum class RecorderState { UNAVAILABLE, READY, RECORDING }
+enum class RecorderState { IDLE, UNAVAILABLE, READY, RECORDING }
 
 // CameraX wrapper around LifecycleCameraController: preview + H.264/AAC mp4 video capture,
 // front/back flip, zoom, torch. Mirrors the surface iOS ClipRecorder exposes to RecordClipView.
@@ -30,7 +30,7 @@ class ClipRecorder(private val context: Context) {
         isTapToFocusEnabled = true
     }
 
-    private val _state = MutableStateFlow(RecorderState.UNAVAILABLE)
+    private val _state = MutableStateFlow(RecorderState.IDLE)
     val state: StateFlow<RecorderState> = _state.asStateFlow()
 
     private val _isFrontCamera = MutableStateFlow(false)
@@ -51,6 +51,10 @@ class ClipRecorder(private val context: Context) {
     private val _recordedAt = MutableStateFlow<Date?>(null)
     val recordedAt: StateFlow<Date?> = _recordedAt.asStateFlow()
 
+    // Bumped on every failed take so the screen can show iOS's "recording failed" toast once per failure.
+    private val _failureCount = MutableStateFlow(0)
+    val failureCount: StateFlow<Int> = _failureCount.asStateFlow()
+
     private var recording: Recording? = null
     private var bound = false
 
@@ -63,6 +67,7 @@ class ClipRecorder(private val context: Context) {
     fun bind(owner: LifecycleOwner) {
         if (bound) return
         bound = true
+        _state.value = RecorderState.IDLE
         controller.cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
         controller.bindToLifecycle(owner)
         controller.zoomState.observeForever(zoomObserver)
@@ -79,7 +84,9 @@ class ClipRecorder(private val context: Context) {
     fun flipCamera() {
         if (_state.value == RecorderState.RECORDING) return
         val toFront = !_isFrontCamera.value
-        controller.cameraSelector = if (toFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+        val selector = if (toFront) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
+        if (!controller.hasCamera(selector)) return
+        controller.cameraSelector = selector
         _isFrontCamera.value = toFront
     }
 
@@ -93,22 +100,48 @@ class ClipRecorder(private val context: Context) {
         controller.setZoomRatio(ratio.coerceIn(range.start, range.endInclusive))
     }
 
-    fun startRecording(output: File, onEvent: (VideoRecordEvent) -> Unit) {
+    // The duration limit stops the take inside CameraX, so a busy main thread can't stretch a 2 s
+    // clip; reaching it is the normal ending, not a failure.
+    fun startRecording(output: File, seconds: Double, withAudio: Boolean, onFinished: (File) -> Unit) {
         if (_state.value != RecorderState.READY) return
         _recordedAt.value = Date()
         _state.value = RecorderState.RECORDING
-        val options = FileOutputOptions.Builder(output).build()
-        recording = controller.startRecording(
-            options,
-            AudioConfig.create(true),
-            ContextCompat.getMainExecutor(context),
-        ) { event ->
-            onEvent(event)
-            if (event is VideoRecordEvent.Finalize) {
-                _state.value = RecorderState.READY
-                recording = null
+        val options = FileOutputOptions.Builder(output)
+            .setDurationLimitMillis((seconds * 1000).toLong())
+            .build()
+        val started = runCatching {
+            controller.startRecording(
+                options,
+                AudioConfig.create(withAudio),
+                ContextCompat.getMainExecutor(context),
+            ) { event ->
+                if (event is VideoRecordEvent.Finalize) {
+                    _state.value = RecorderState.READY
+                    recording = null
+                    if (isUsable(event) && output.length() > 0) {
+                        onFinished(output)
+                    } else {
+                        output.delete()
+                        _recordedAt.value = null
+                        _failureCount.value += 1
+                    }
+                }
             }
         }
+        recording = started.getOrNull()
+        if (started.isFailure) {
+            _state.value = RecorderState.READY
+            _recordedAt.value = null
+            _failureCount.value += 1
+        }
+    }
+
+    private fun isUsable(event: VideoRecordEvent.Finalize): Boolean =
+        !event.hasError() || event.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED
+
+    fun retry(owner: LifecycleOwner) {
+        release()
+        bind(owner)
     }
 
     fun stopRecording() {

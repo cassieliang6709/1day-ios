@@ -11,7 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
 import com.cassie.oneday.ui.theme.OneDay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -71,13 +73,22 @@ object ClipDurationCache {
     }
 }
 
+// beds = iOS ClipThumbnail(bedsInsteadOfCrops:): the whole frame fitted over a blurred, dimmed
+// copy of itself, so a landscape take in a portrait tile isn't cropped to its middle.
 @Composable
-fun ClipThumbnail(file: File, modifier: Modifier = Modifier) {
+fun ClipThumbnail(file: File, modifier: Modifier = Modifier, beds: Boolean = false) {
     val bitmap by produceState<Bitmap?>(null, file.path, file.lastModified()) {
         value = ClipThumbnailCache.get(file)
     }
     val current = bitmap
-    if (current != null) {
+    if (current != null && beds) {
+        androidx.compose.foundation.layout.Box(modifier.fillMaxSize()) {
+            val image = current.asImageBitmap()
+            Image(image, null, Modifier.fillMaxSize().blur(14.dp), contentScale = ContentScale.Crop)
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.18f)))
+            Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+        }
+    } else if (current != null) {
         Image(current.asImageBitmap(), null, modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     } else {
         androidx.compose.foundation.layout.Box(modifier.fillMaxSize().background(OneDay.colors.surfaceSoft))
