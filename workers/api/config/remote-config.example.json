@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "update": {
+    "minimum": "1.5.0",
+    "recommended": "1.7.0",
+    "storeURL": "https://apps.apple.com/app/id6794565199"
+  },
+  "features": {
+    "clipPick": { "enabled": false, "minVersion": "1.6.1", "maxVersion": "1.6.1" },
+    "promptSuggestions": { "enabled": true }
+  },
+  "params": {
+    "promptSuggestTimeout": 10,
+    "clipPickTimeout": 12
+  },
+  "banner": {
+    "id": "new-year-2027",
+    "zh": "跨年选题上线了",
+    "en": "New Year's Eve topics are here",
+    "url": "https://liangyue.site/1day",
+    "start": "2026-12-28",
+    "end": "2027-01-02"
+  },
+  "topics": [
+    {
+      "id": "new-year-eve",
+      "zh": { "title": "跨年这一天", "prompts": ["今年最后一顿饭", "倒数前的街上", "零点", "新年第一句话"] },
+      "en": { "title": "New Year's Eve", "prompts": ["Last meal of the year", "Streets before midnight", "Midnight", "First words of the year"] },
+      "start": "2026-12-28",
+      "end": "2027-01-01"
+    }
+  ],
+  "copy": {
+    "firstRunHeadline": { "zh": "日日是好日", "en": "Every day is a good day" }
+  },
+  "tracks": [
+    {
+      "id": "snow",
+      "path": "music/snow.m4a",
+      "bytes": 812345,
+      "moods": ["calm"],
+      "name": { "zh": "下雪", "en": "Snow" },
+      "minVersion": "1.7.0"
+    }
+  ],
+  "push": {
+    "zh": {
+      "named": { "poke": "%1$@ 拍了拍你，今天拍了吗" },
+      "anonymous": { "poke": "有人拍了拍你，今天拍了吗" }
+    },
+    "en": {
+      "named": { "poke": "%1$@ poked you — filmed anything today?" }
+    }
+  }
+}

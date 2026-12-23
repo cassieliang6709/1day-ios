@@ -4,6 +4,7 @@ import {
   userIdFor,
   verifyIdentityToken,
 } from './auth.js';
+import { serveAsset, serveConfig } from './config.js';
 import { EMAIL_SIGN_IN } from './email.js';
 import { caller, HttpError, json } from './http.js';
 import { mediaRoutes } from './media.js';
@@ -89,6 +90,8 @@ async function route(request, env, ctx) {
   }
 
   const segments = pathname.split('/').filter(Boolean);
+  if (pathname === '/config') return serveConfig(request);
+  if (segments[0] === 'assets') return serveAsset(request, env, segments);
   if (!API_HEADS.has(segments[0])) return json({ error: 'not_found' }, 404);
   if (!env.DB) return json({ error: 'unavailable' }, 503);
   const who = await caller(request, env);

@@ -1,3 +1,4 @@
+import { activePushTemplate } from './config.js';
 import { bad, json, readJson, roomCode, str } from './http.js';
 
 const KINDS = ['clip', 'comment', 'reaction', 'poke', 'everyone'];
@@ -86,8 +87,9 @@ export async function notifyRoom(env, event, { send = sendToAPNs } = {}) {
       .all();
     for (const device of results ?? []) {
       if (event.kind === 'poke' && device.user_id !== event.targetAuthorID) continue;
-      const alert = JSON.parse(device.alerts)[event.kind];
-      if (!alert) continue;
+      const stored = JSON.parse(device.alerts);
+      if (!stored[event.kind]) continue;
+      const alert = activePushTemplate(stored, event.kind) ?? stored[event.kind];
       const payload = buildPayload(event, alert, device.title);
       const { status, reason } = await send(env, device, payload, event);
       if (status === 410 || (status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(reason))) {

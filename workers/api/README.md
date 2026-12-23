@@ -133,3 +133,33 @@ Pushes only go out from the deployed Worker: `wrangler dev` has no HTTP/2,
 and APNs needs it.
 
 Tokens are never logged; a rejection logs the provider and the reason.
+
+## 远程配置（热更新）
+
+App 启动和回到前台时读 `GET /config`，下次回到前台才生效，不在用户用到一半时变样。拉取失败就沿用上一份，一份都没有就用 App 里写死的默认值。
+
+1. 改 `config/remote-config.json`。每个字段的写法照 `config/remote-config.example.json`。
+2. `npm test`：字段写错、少写一种语言、推送模板多用了 `%@`，这一步都会报出来。
+3. `npm run deploy`，大约半分钟上线。git 历史就是改动记录，改错了 revert 再 deploy。
+
+| 字段 | 做什么 |
+|---|---|
+| `update.minimum` | 低于这个版本的 App 只显示「去更新」 |
+| `update.recommended` | 低于这个版本的 App 提示一次，可以跳过 |
+| `features` | `promptSuggestions`（AI 写清单）、`clipPick`（帮我挑）的开关，可以只对某几个版本生效 |
+| `params` | 两个 AI 接口的超时秒数 |
+| `banner` | 首页一条公告，用户关掉后同一个 `id` 不再出现 |
+| `topics` | 写清单页上方的选题灵感 |
+| `copy` | 白名单里的几句文案，中英必须都写 |
+| `tracks` | 可下载的配乐 |
+| `push` | 房间通知文案，按设备注册时的语言和「显示名字」设置选模板 |
+
+`banner`、`topics`、`tracks`、`features` 都可以加 `minVersion` / `maxVersion`；`banner`、`topics` 可以加 `start` / `end`（`YYYY-MM-DD`，按用户手机的日期算）。
+
+配乐文件放 R2，`/assets/<path>` 公开读 `public/<path>`：
+
+```bash
+npx wrangler r2 object put oneday-media/public/music/snow.m4a --file snow.m4a --content-type audio/mp4 --remote
+```
+
+`bytes` 填文件的真实大小，App 下载完会核对，不一致就丢掉。
