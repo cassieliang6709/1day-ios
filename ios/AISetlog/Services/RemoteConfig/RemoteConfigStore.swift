@@ -29,6 +29,9 @@ final class RemoteConfigStore {
     @ObservationIgnored private let endpoint: URL
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var refreshing = false
+    @ObservationIgnored private var lastRefresh: Date?
+    // 启动时的 task 和随后的回到前台会各触发一次，间隔太短的第二次不发。
+    static let refreshInterval: TimeInterval = 30
 
     init(
         directory: URL = RemoteConfigStore.defaultDirectory,
@@ -95,17 +98,32 @@ final class RemoteConfigStore {
 
     func refresh() async {
         guard !refreshing else { return }
+        if let lastRefresh, Date().timeIntervalSince(lastRefresh) < Self.refreshInterval { return }
         refreshing = true
+        lastRefresh = Date()
         defer { refreshing = false }
-        var request = URLRequest(url: endpoint, timeoutInterval: Self.fetchTimeout)
+        // 新旧由自己存的 ETag 判断；走系统 HTTP 缓存的话，max-age 内根本不发请求，改了配置也拿不到。
+        var request = URLRequest(
+            url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: Self.fetchTimeout)
         if let tag = try? String(contentsOf: etagFile, encoding: .utf8), !tag.isEmpty {
             request.setValue(tag, forHTTPHeaderField: "if-none-match")
         }
-        guard let (data, response) = try? await session.data(for: request),
-            let http = response as? HTTPURLResponse, http.statusCode == 200,
+        let result: (Data, URLResponse)
+        do {
+            result = try await session.data(for: request)
+        } catch {
+            Log.api.info("remote config: fetch failed: \(String(describing: error))")
+            return
+        }
+        let (data, response) = result
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200, let http = response as? HTTPURLResponse,
             let fetched = try? JSONDecoder().decode(RemoteConfig.self, from: data),
             fetched.schema == 1
-        else { return }
+        else {
+            if status != 304 { Log.api.info("remote config: unusable response \(status)") }
+            return
+        }
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try data.write(to: configFile, options: .atomic)
