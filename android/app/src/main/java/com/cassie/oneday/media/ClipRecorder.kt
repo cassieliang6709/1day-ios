@@ -58,9 +58,12 @@ class ClipRecorder(private val context: Context) {
     private var recording: Recording? = null
     private var bound = false
 
+    // Zoom state first arrives once the camera is actually bound, which is also the first moment
+    // cameraInfo can answer whether there is a flash.
     private val zoomObserver = Observer<ZoomState> { z ->
         _zoomRange.value = z.minZoomRatio..z.maxZoomRatio
         _zoomRatio.value = z.zoomRatio
+        _hasFlash.value = runCatching { controller.cameraInfo?.hasFlashUnit() }.getOrNull() == true
     }
     private val torchObserver = Observer<Int> { t -> _torchOn.value = t == TorchState.ON }
 
@@ -72,10 +75,13 @@ class ClipRecorder(private val context: Context) {
         controller.bindToLifecycle(owner)
         controller.zoomState.observeForever(zoomObserver)
         controller.torchState.observeForever(torchObserver)
-        controller.initializationFuture.addListener(
+        val init = controller.initializationFuture
+        // cameraInfo is still null here until the PreviewView attaches, so only a failed provider
+        // start means the camera is unavailable.
+        init.addListener(
             {
-                _hasFlash.value = runCatching { controller.cameraInfo?.hasFlashUnit() }.getOrNull() == true
-                _state.value = if (controller.cameraInfo != null) RecorderState.READY else RecorderState.UNAVAILABLE
+                if (!bound) return@addListener
+                _state.value = if (runCatching { init.get() }.isSuccess) RecorderState.READY else RecorderState.UNAVAILABLE
             },
             ContextCompat.getMainExecutor(context),
         )

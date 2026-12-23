@@ -88,8 +88,9 @@ fun CaptureScreen(
         onDispose { recorder.release() }
     }
     val state by recorder.state.collectAsState()
+    // IDLE must already show the PreviewView: LifecycleCameraController only binds the camera once a
+    // PreviewView is attached, so a spinner in its place would leave the camera unbound forever.
     when (state) {
-        RecorderState.IDLE -> CameraLoadingView(title, onClose)
         RecorderState.UNAVAILABLE -> CameraUnavailableView(title, denied = false, onClose = onClose) {
             recorder.retry(lifecycleOwner)
         }
