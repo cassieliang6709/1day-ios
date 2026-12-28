@@ -1,0 +1,41 @@
+<view wx:if="{{!picture}}" class="page">
+  <view class="finder {{recording ? 'rec' : ''}}">
+    <camera wx:if="{{!cameraDenied}}" class="lens" mode="normal" device-position="{{facing}}" flash="off" binderror="onCameraError"></camera>
+    <view wx:else class="denied">
+      <text>相机没打开</text>
+      <button class="cta" hover-class="press" bindtap="openSetting">去打开相机</button>
+    </view>
+    <view wx:if="{{recording}}" class="timer"><view></view></view>
+  </view>
+  <view class="deck">
+    <button class="side" bindtap="pickFromAlbum">相册</button>
+    <button wx:if="{{!cameraDenied}}" class="shutter" hover-class="press" bindtap="shoot" aria-label="拍 2 秒"><view></view></button>
+    <button wx:if="{{!cameraDenied}}" class="side" bindtap="flip">翻转</button>
+  </view>
+  <button class="quiet" bindtap="useSample">用示例图试玩</button>
+</view>
+
+<view wx:else class="page">
+  <view class="brushes">
+    <button wx:for="{{brushes}}" wx:key="doodle" class="brush {{item.doodle === doodle ? 'on' : ''}}" data-doodle="{{item.doodle}}" bindtap="pickDoodle" aria-label="{{item.label}}">
+      <image src="/assets/icon-{{item.doodle}}-{{item.doodle === doodle ? 'on' : 'off'}}.png"></image>
+    </button>
+  </view>
+  <view class="print">
+    <view class="shot">
+      <video wx:if="{{picture.videoSrc}}" id="clip" class="lens" src="{{picture.videoSrc}}" poster="{{picture.src}}" object-fit="cover" autoplay loop muted controls="{{false}}" show-center-play-btn="{{false}}" enable-progress-gesture="{{false}}" bindtimeupdate="keepShort"></video>
+      <image wx:else class="lens" src="{{picture.src}}" mode="aspectFill"></image>
+      <view wx:if="{{doodle}}" class="doodle spot">
+        <image src="/assets/doodle-{{doodle}}-1.png"></image>
+        <image src="/assets/doodle-{{doodle}}-2.png"></image>
+      </view>
+    </view>
+    <view class="note" bindtap="nextLine" aria-role="button" aria-label="{{lines[lineAt].text}}，换一句">
+      <image src="/assets/art-{{lines[lineAt].icon}}.png"></image>
+      <text class="hand">{{lines[lineAt].text}}</text>
+      <text wx:if="{{fromAI}}" class="ai">AI 生成</text>
+    </view>
+  </view>
+  <button class="cta" hover-class="press" loading="{{saving}}" bindtap="commit">凑进这一格</button>
+  <button class="quiet" bindtap="retake">重拍</button>
+</view>

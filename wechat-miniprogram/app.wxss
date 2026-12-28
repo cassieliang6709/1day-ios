@@ -1,0 +1,21 @@
+@import "styles/hand-font.wxss";
+
+page {
+  background: #F7F5F0;
+  color: #1B1917;
+  font: 400 30rpx/1.5 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+  box-sizing: border-box;
+}
+view, text, image, button, camera, video { box-sizing: border-box; }
+.hand { font-family: "XiaolaiNote", "Kaiti SC", cursive; }
+
+button { margin: 0; padding: 0; background: none; font-size: inherit; line-height: inherit; color: inherit; border-radius: 0; font-weight: inherit; }
+button::after { border: 0; }
+.cta { width: 100%; height: 112rpx; border-radius: 36rpx; background: #E35A2D; color: #FFFFFF; font-size: 34rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.quiet { width: 100%; height: 88rpx; color: #68635B; font-weight: 500; display: flex; align-items: center; justify-content: center; }
+.press { transform: scale(.97); }
+
+.doodle { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.doodle image { position: absolute; left: 0; top: 0; width: 100%; height: 100%; animation: boil .7s steps(1) infinite; }
+.doodle image + image { animation-delay: -.35s; }
+@keyframes boil { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }

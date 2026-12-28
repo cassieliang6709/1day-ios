@@ -1,0 +1,12 @@
+{
+  "pages": ["pages/reel/reel", "pages/capture/capture"],
+  "window": {
+    "navigationBarTitleText": "跨年密友胶卷",
+    "navigationBarBackgroundColor": "#F7F5F0",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F7F5F0",
+    "backgroundTextStyle": "light"
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

@@ -1,0 +1,73 @@
+<view class="page">
+  <view class="invite">
+    <text><text class="strong">{{inviter}}</text>给你留了一格</text>
+    <text>示例房间 <text class="strong">{{room}}</text></text>
+  </view>
+  <view class="title">2026 <text class="mark">最后 3 天</text></view>
+  <view class="title">跨年密友胶卷</view>
+
+  <view class="cine">
+    <view class="window" bindtap="togglePlay">
+      <block wx:for="{{cells}}" wx:key="id">
+        <block wx:if="{{index === at}}">
+          <block wx:if="{{item.src}}">
+            <video wx:if="{{item.videoSrc}}" class="pic" src="{{item.videoSrc}}" poster="{{item.src}}" object-fit="cover" autoplay loop muted controls="{{false}}" show-center-play-btn="{{false}}" enable-progress-gesture="{{false}}"></video>
+            <image wx:else class="pic" src="{{item.src}}" mode="aspectFill"></image>
+            <view class="shade"></view>
+            <view wx:if="{{item.doodle}}" class="doodle" style="left:{{item.left}}%;top:{{item.top}}%;width:{{item.size}}%;padding-bottom:{{item.size}}%">
+              <image src="/assets/doodle-{{item.doodle}}-1.png"></image>
+              <image src="/assets/doodle-{{item.doodle}}-2.png"></image>
+            </view>
+            <text class="sound">{{item.sound}}</text>
+          </block>
+          <view wx:else class="blank hand">这一格留给你</view>
+        </block>
+      </block>
+      <view wx:if="{{at === cells.length}}" class="outro">
+        <view class="doodle fw-a">
+          <image src="/assets/doodle-firework-1.png"></image>
+          <image src="/assets/doodle-firework-2.png"></image>
+        </view>
+        <view class="doodle fw-b">
+          <image src="/assets/doodle-firework-1.png"></image>
+          <image src="/assets/doodle-firework-2.png"></image>
+        </view>
+        <view class="doodle fw-c">
+          <image src="/assets/doodle-spark-1.png"></image>
+          <image src="/assets/doodle-spark-2.png"></image>
+        </view>
+        <text class="year hand">{{outro}}</text>
+      </view>
+      <text class="length">0:15</text>
+      <view class="bars">
+        <view wx:for="{{cells}}" wx:key="id" class="bar {{index < at ? 'full' : ''}}">
+          <view wx:if="{{index === at}}" class="{{playing ? 'run' : ''}}"></view>
+        </view>
+        <view class="bar long">
+          <view wx:if="{{at === cells.length}}" class="{{playing ? 'run slow' : ''}}"></view>
+        </view>
+      </view>
+      <view wx:if="{{!playing}}" class="paused">播放</view>
+    </view>
+
+    <view class="holes"></view>
+    <view class="strip">
+      <view wx:for="{{cells}}" wx:key="id" class="member {{index === at ? 'on' : ''}}" data-index="{{index}}" bindtap="tapMember" aria-role="button" aria-label="看{{item.name}}的 2 秒">
+        <image wx:if="{{item.src}}" class="thumb" src="{{item.thumb || item.src}}" mode="aspectFill"></image>
+        <view wx:else class="thumb empty"></view>
+        <text>{{item.name}}</text>
+      </view>
+    </view>
+    <view class="holes"></view>
+  </view>
+
+  <block wx:if="{{!preview}}">
+    <button wx:if="{{joined}}" class="cta" hover-class="press" open-type="share">喊朋友来凑</button>
+    <button wx:else class="cta" hover-class="press" bindtap="goCapture">拍我的 2 秒凑一格</button>
+    <view class="row">
+      <button wx:if="{{joined}}" class="quiet" bindtap="goCapture">换一张</button>
+      <button wx:else class="quiet" open-type="share">喊朋友来凑</button>
+      <button class="quiet" bindtap="copyAppLink">复制 App 链接</button>
+    </view>
+  </block>
+</view>

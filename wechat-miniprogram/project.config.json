@@ -1,0 +1,23 @@
+{
+  "description": "1Day 2026 跨年密友胶卷",
+  "appid": "wx6443bed7f0984d5d",
+  "projectname": "1day-ny2026",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "libVersion": "3.5.8",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "ignoreUploadUnusedFiles": true
+  },
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "tools" },
+      { "type": "file", "value": "README.md" }
+    ],
+    "include": []
+  }
+}
