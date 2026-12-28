@@ -1,0 +1,44 @@
+/* 小赖字体 Xiaolai SC (SIL OFL 1.1), subset to the characters used here. See assets/OFL.txt. */
+@font-face{font-family:XiaolaiNote;src:url(../assets/xiaolai-subset.woff2) format("woff2");font-display:swap}
+
+:root{
+  --paper:#F7F5F0; --card:#FFFFFF; --ink:#1B1917; --sub:#68635B;
+  --orange:#E35A2D; --yellow:#F9D76B; --dark:#131211;
+  --line:#E6E1D6; --board:#EAE6DC; --cream:#FFFDF8;
+  --lift:0 1px 2px rgba(60,44,24,.06),0 10px 24px -10px rgba(60,44,24,.20);
+  --ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+  --hand:"XiaolaiNote","Kaiti SC",cursive;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+html.locked{overflow:hidden}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.5 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button,a,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{color:inherit;text-decoration:none}
+:focus-visible,label:focus-within{outline:2px solid var(--orange);outline-offset:3px}
+svg{display:block;overflow:visible}
+.defs{position:absolute}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hand{font-family:var(--hand);font-weight:400}
+
+.cta{position:relative;min-height:56px;border-radius:18px;background:var(--orange);color:#fff;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;cursor:pointer;transition:transform .15s}
+.quiet{position:relative;min-height:44px;color:var(--sub);font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ghost{min-height:46px;padding:0 16px;border-radius:15px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.sq{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);box-shadow:0 1px 2px rgba(60,44,24,.08)}
+.cta:active,.sq:active,.ghost:active{transform:scale(.97)}
+.cta:disabled{opacity:.6}
+label input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:0;cursor:pointer}
+
+.boil{width:100%;height:auto}
+.boil .f1,.boil .f2{animation:boil .7s steps(1) infinite}
+.boil .f2{animation-delay:-.35s}
+@keyframes boil{0%{opacity:1}50%,100%{opacity:0}}
+.paint{filter:drop-shadow(0 1.5px 0 rgba(24,15,8,.55)) drop-shadow(0 2px 4px rgba(24,15,8,.38))}
+.doodle{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .boil .f2{opacity:0}
+}

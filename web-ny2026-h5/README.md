@@ -1,0 +1,57 @@
+# 2026 跨年合拍 H5
+
+纯静态页面，没有构建步骤。微信里打开就能看合拍、凑一格、存跨年相纸。
+
+## 本地看
+
+```bash
+python3 -m http.server 8126 --directory web-ny2026-h5
+# http://127.0.0.1:8126/?room=1228&by=小鹿
+```
+
+直接双击 `index.html` 也能看，但浏览器不许 `file://` 页面导出图片，生成相纸要走上面的地址。
+
+## 链接参数
+
+| 参数 | 作用 | 不合法或没写时 |
+|---|---|---|
+| `room` | 房间号，4–12 位大写字母或数字 | `1228` |
+| `by` | 邀请人称呼，最多 8 个字 | 小鹿 |
+
+邀请人不能用 `from`：微信分享时会自己加 `from=singlemessage`，会覆盖掉。
+
+## 部署
+
+```bash
+npx wrangler pages deploy web-ny2026-h5 --project-name <项目名>
+```
+
+部署后把 `index.html` 里的 `og:image` 改成完整网址。
+
+## 接口
+
+`js/config.js` 的 `apiMode`：
+
+- `demo`（现在）：不发请求，全部用本地数据。
+- `auto`：先请求 `https://auth.liangyue.site`，失败、超时（2.5 秒）或响应带 `fallback: true` 时用本地数据。
+
+切到 `auto` 前，后端要先做两件事：
+
+1. 给 H5 的域名加 CORS 响应头。`workers/api` 现在一个都没有，浏览器会拦掉全部请求。
+2. 让没登录的访客能调 `light-reaction` 和 `entitlement`。这两个接口现在要登录 token，H5 访客会拿到 401。
+
+## 现在还是示例的部分
+
+- 房间里的 5 位朋友是固定示例，页面上写着「示例房间」。后端没有给访客读房间成员、上传片段的接口。
+- 访客凑的那一格只在自己手机上，刷新就没了，朋友看不到。
+- 「预约」只记在访客这台手机的浏览器里，后台收不到名单。
+
+## 字体
+
+手写字是小赖字体（SIL OFL 1.1，见 `assets/OFL.txt`），只打包了页面用到的字。改了手写文案要重新裁：
+
+```bash
+cat web-ny2026-h5/js/*.js web-ny2026-h5/index.html > /tmp/chars.txt
+pyftsubset Xiaolai.ttf --text-file=/tmp/chars.txt --flavor=woff2 --layout-features='' \
+  --output-file=web-ny2026-h5/assets/xiaolai-subset.woff2
+```
