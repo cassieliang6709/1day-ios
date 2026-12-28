@@ -2,6 +2,7 @@
   const $ = (selector) => document.querySelector(selector);
   let current = null;
   let returnFocus = null;
+  let onClosed = null;
 
   function hide() {
     if (!current) return;
@@ -11,10 +12,15 @@
     current = null;
     document.documentElement.classList.remove('locked');
     if (returnFocus) returnFocus.focus({ preventScroll: true });
+    if (onClosed) onClosed();
+    onClosed = null;
   }
 
   // Sheets push a history entry so WeChat's own back button closes the sheet instead of the page.
-  function open(id) {
+  function open(id, whenClosed = null) {
+    const replacing = Boolean(current);
+    hide();
+    onClosed = whenClosed;
     returnFocus = document.activeElement;
     current = $(id);
     current.inert = false;
@@ -22,7 +28,7 @@
     current.setAttribute('aria-hidden', 'false');
     document.documentElement.classList.add('locked');
     $('#toast').classList.remove('on');
-    history.pushState({ sheet: id }, '');
+    if (!replacing) history.pushState({ sheet: id }, '');
     current.querySelector('[data-close]').focus({ preventScroll: true });
   }
 

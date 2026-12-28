@@ -166,6 +166,8 @@
     );
   }
 
+  const drawing = (name, className) => app.dom.trustedSvg(svg(name, className));
+
   function paint(ctx, name, { x, y, width }) {
     const { box, strokes } = ART[name];
     const k = width / box[0];
@@ -193,5 +195,5 @@
     ctx.restore();
   }
 
-  app.doodles = { svg, paint };
+  app.doodles = { svg, drawing, paint };
 })(window.OneDay);

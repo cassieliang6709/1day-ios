@@ -7,6 +7,8 @@ window.OneDay.config = {
   // The browser itself logs each failed request to the console, which is why 'auto' is not the default.
   apiMode: 'demo',
   apiTimeoutMs: 2500,
+  // The Worker gives the vision model 7 s. The visitor already sees a local line, so waiting costs nothing.
+  reactionTimeoutMs: 8000,
   defaultRoom: '1228',
   defaultInviter: '小鹿',
   appStoreUrl: 'https://apps.apple.com/app/id6794565199',

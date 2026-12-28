@@ -33,7 +33,7 @@ npx wrangler pages deploy web-ny2026-h5 --project-name <项目名>
 `js/config.js` 的 `apiMode`：
 
 - `demo`（现在）：不发请求，全部用本地数据。
-- `auto`：先请求 `https://auth.liangyue.site`，失败、超时（2.5 秒）或响应带 `fallback: true` 时用本地数据。
+- `auto`：先请求 `https://auth.liangyue.site`，失败、超时（普通接口 2.5 秒，`light-reaction` 8 秒）或响应带 `fallback: true` 时用本地数据。
 
 切到 `auto` 前，后端要先做两件事：
 
@@ -45,6 +45,16 @@ npx wrangler pages deploy web-ny2026-h5 --project-name <项目名>
 - 房间里的 5 位朋友是固定示例，页面上写着「示例房间」。后端没有给访客读房间成员、上传片段的接口。
 - 访客凑的那一格只在自己手机上，刷新就没了，朋友看不到。
 - 「预约」只记在访客这台手机的浏览器里，后台收不到名单。
+
+## 测试
+
+在装了 `playwright-core`、本机有 Chrome 的目录里运行：
+
+```bash
+node --test <仓库>/web-ny2026-h5/tests/h5.test.mjs
+```
+
+加上 `SHOTS=<目录>` 会顺便存截图。
 
 ## 字体
 

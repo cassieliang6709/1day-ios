@@ -1,6 +1,6 @@
 (function (app) {
   const $ = (selector) => document.querySelector(selector);
-  const { api, config, data, doodles, poster, print, reel, sheets } = app;
+  const { api, config, data, dom, doodles, media, poster, print, reel, sheets } = app;
   const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
 
   const EMPTY_CELL = { id: 'me', name: '你', src: '' };
@@ -23,9 +23,11 @@
   }
 
   function join(clip) {
+    const replaced = room.mine;
     room.mine = { ...clip, id: 'me', name: '我', zoom: 1.4, doodleAt: [0.72, 0.24, 0.3] };
     const all = cells();
     reel.setCells(all, all.length - 1);
+    media.release(replaced);
     reel.setPlaying(true);
     drawActions();
     scrollTo({ top: 0, behavior: 'smooth' });
@@ -61,19 +63,28 @@
     }
   }
 
+  // Older WeChat WebViews refuse the async clipboard; a selected input still copies there.
+  function copyBySelection(text) {
+    const input = dom.el('input');
+    input.value = text;
+    // readOnly keeps the iOS keyboard down, and iOS ignores select() without an explicit range.
+    input.readOnly = true;
+    document.body.append(input);
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(0, text.length);
+    const copied = document.execCommand('copy');
+    input.remove();
+    return copied;
+  }
+
   async function copy(text) {
+    let copied = true;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      // Older WeChat WebViews refuse the async clipboard; a selected input still copies there.
-      const input = document.createElement('input');
-      input.value = text;
-      document.body.append(input);
-      input.select();
-      document.execCommand('copy');
-      input.remove();
+      copied = copyBySelection(text);
     }
-    sheets.toast('链接已复制');
+    sheets.toast(copied ? '链接已复制' : '没复制上，用右上角菜单试试');
   }
 
   function invite() {
@@ -136,8 +147,8 @@
     readInvite();
     bind();
     drawReserve(localStorage.getItem(RESERVED_KEY) === '1');
-    $('#mascot').innerHTML = doodles.svg('mascot');
-    $('#roll').innerHTML = doodles.svg('roll');
+    dom.fill($('#mascot'), doodles.drawing('mascot'));
+    dom.fill($('#roll'), doodles.drawing('roll'));
     document.body.classList.toggle('wechat', inWeChat);
     reel.setCells(cells());
     reel.setPlaying(!matchMedia('(prefers-reduced-motion: reduce)').matches);

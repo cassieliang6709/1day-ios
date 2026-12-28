@@ -1,6 +1,6 @@
 (function (app) {
   const $ = (selector) => document.querySelector(selector);
-  const { api, data, doodles, sheets } = app;
+  const { api, data, dom, doodles, media, sheets } = app;
   const BRUSHES = [
     ['firework', '烟花'],
     ['sun', '太阳'],
@@ -9,18 +9,11 @@
   ];
 
   let draft = null;
+  let latestPick = 0;
   let onCommit = () => {};
 
-  function drawPicture() {
-    const { src, videoUrl, focus } = draft;
-    const style = `style="object-position:${focus[0] * 100}% ${focus[1] * 100}%"`;
-    $('#print-picture').innerHTML = videoUrl
-      ? `<video src="${videoUrl}" poster="${src}" muted autoplay loop playsinline ${style}></video>`
-      : `<img src="${src}" alt="你的 2 秒" ${style}>`;
-  }
-
   function drawDoodle() {
-    $('#print-doodle').innerHTML = draft.doodle ? doodles.svg(draft.doodle, 'paint') : '';
+    dom.fill($('#print-doodle'), ...(draft.doodle ? [doodles.drawing(draft.doodle, 'paint')] : []));
     document.querySelectorAll('#brushes button').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.doodle === draft.doodle));
     });
@@ -29,7 +22,8 @@
   function drawNote() {
     const line = draft.lines[draft.lineAt];
     const note = $('#note');
-    note.innerHTML = `${doodles.svg(line.icon)}<span class="hand">${line.text}</span>${draft.fromAI ? '<small>AI 生成</small>' : ''}`;
+    dom.fill(note, doodles.drawing(line.icon), dom.el('span', { className: 'hand', text: line.text }));
+    if (draft.fromAI) note.append(dom.el('small', { text: 'AI 生成' }));
     note.setAttribute('aria-label', `${line.text}，换一句`);
     note.classList.remove('write');
     void note.offsetWidth;
@@ -42,22 +36,38 @@
     drawNote();
   }
 
-  function open(picture, reaction) {
-    draft = { sound: '你的原声', focus: [0.5, 0.5], videoUrl: '', touched: false, ...picture };
-    drawPicture();
-    useReaction({ ...reaction, doodle: 'firework' });
-    sheets.open('#print');
+  function discard() {
+    dom.fill($('#print-picture'));
+    media.release(draft);
+    draft = null;
   }
 
-  const openSample = () => open(data.SAMPLE, api.localReaction('sample'));
+  function open(picture, reaction) {
+    // First, because opening closes any earlier sheet and that discards the draft it was showing.
+    sheets.open('#print', discard);
+    draft = { sound: '你的原声', focus: [0.5, 0.5], videoUrl: '', touched: false, ...picture };
+    dom.fill($('#print-picture'), dom.picture(draft, { alt: '你的 2 秒' }));
+    useReaction({ ...reaction, doodle: 'firework' });
+  }
+
+  function openSample() {
+    latestPick++;
+    open(data.SAMPLE, api.localReaction('sample'));
+  }
 
   async function openFile(file) {
+    const pick = ++latestPick;
     let picture;
     try {
-      picture = await app.media.fromFile(file);
+      picture = await media.fromFile(file);
     } catch (error) {
       console.info('[1Day] could not read the picked file:', error.message);
-      sheets.toast('这张读不出来，换一张试试');
+      if (pick === latestPick) sheets.toast('这张读不出来，换一张试试');
+      return;
+    }
+    // Videos take seconds to decode; whatever the visitor picked meanwhile wins.
+    if (pick !== latestPick) {
+      media.release(picture);
       return;
     }
     open(picture, api.localReaction(picture.mood));
@@ -67,10 +77,12 @@
     if (reaction.fromAI && draft === mine && !mine.touched) useReaction(reaction);
   }
 
-  $('#brushes').innerHTML = BRUSHES.map(
-    ([doodle, label]) =>
-      `<button type="button" data-doodle="${doodle}" aria-label="${label}"><svg class="ic"><use href="#i-${doodle}"/></svg></button>`
-  ).join('');
+  dom.fill(
+    $('#brushes'),
+    ...BRUSHES.map(([doodle, label]) =>
+      dom.el('button', { attrs: { type: 'button', 'data-doodle': doodle, 'aria-label': label } }, [dom.icon(doodle)])
+    )
+  );
   $('#brushes').onclick = (event) => {
     const button = event.target.closest('button');
     if (!button) return;
@@ -85,6 +97,8 @@
   };
   $('#commit').onclick = () => {
     const { src, videoUrl, focus, sound, doodle, lines, lineAt } = draft;
+    // The room owns the video from here on, so closing the sheet must not release it.
+    draft = null;
     sheets.close();
     onCommit({ src, videoUrl, focus, sound, doodle, line: lines[lineAt] });
   };
