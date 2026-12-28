@@ -8,11 +8,11 @@
     <view wx:if="{{recording}}" class="timer"><view></view></view>
   </view>
   <view class="deck">
-    <button class="side" bindtap="pickFromAlbum">相册</button>
+    <button class="side" disabled="{{recording}}" bindtap="pickFromAlbum">相册</button>
     <button wx:if="{{!cameraDenied}}" class="shutter" hover-class="press" bindtap="shoot" aria-label="拍 2 秒"><view></view></button>
-    <button wx:if="{{!cameraDenied}}" class="side" bindtap="flip">翻转</button>
+    <button wx:if="{{!cameraDenied}}" class="side" disabled="{{recording}}" bindtap="flip">翻转</button>
   </view>
-  <button class="quiet" bindtap="useSample">用示例图试玩</button>
+  <button class="quiet" disabled="{{recording}}" bindtap="useSample">用示例图试玩</button>
 </view>
 
 <view wx:else class="page">

@@ -34,6 +34,8 @@
 .member { width: 94rpx; display: flex; flex-direction: column; align-items: center; font-size: 24rpx; line-height: 32rpx; color: #A39B8F; }
 .thumb { width: 94rpx; height: 94rpx; margin-bottom: 10rpx; border-radius: 28rpx; opacity: .68; }
 .empty { border: 3rpx dashed #8f887c; opacity: 1; }
+.coverless { padding: 18rpx; background: #FDF3D3; }
+.coverless image { display: block; width: 100%; height: 100%; }
 .on { color: #FFFFFF; font-weight: 600; }
 .on .thumb { opacity: 1; box-shadow: 0 0 0 4rpx #131211, 0 0 0 9rpx #E35A2D; }
 

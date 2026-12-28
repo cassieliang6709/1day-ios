@@ -11,6 +11,7 @@
 
 .deck { display: flex; align-items: center; justify-content: space-between; margin: 40rpx 40rpx 16rpx; min-height: 140rpx; }
 .side { width: 128rpx; height: 96rpx; border-radius: 32rpx; background: #FFFFFF; font-size: 28rpx; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.side[disabled], .quiet[disabled] { opacity: .35; }
 .shutter { width: 140rpx; height: 140rpx; padding: 10rpx; border-radius: 48rpx; background: #E35A2D; }
 .shutter view { width: 100%; height: 100%; border: 4rpx solid rgba(255, 255, 255, .88); border-radius: 38rpx; }
 

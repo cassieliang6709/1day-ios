@@ -27,11 +27,15 @@ Page({
   onLoad(query) {
     this.setData({ room: parseInvite(query).room });
   },
+  onHide() {
+    this.cancelRecording();
+  },
   onUnload() {
-    clearTimeout(this.stopTimer);
+    this.cancelRecording();
   },
 
   onCameraError() {
+    this.cancelRecording();
     this.setData({ cameraDenied: true });
   },
   openSetting() {
@@ -40,69 +44,100 @@ Page({
     });
   },
   flip() {
+    if (this.data.recording) return;
     this.setData({ facing: this.data.facing === 'back' ? 'front' : 'back' });
   },
 
+  // Camera callbacks arrive late. Each shot has its own number, and a callback whose number is stale does nothing.
   shoot() {
     if (this.data.recording) return;
+    const shot = this.newShot();
     this.camera = wx.createCameraContext();
     this.setData({ recording: true });
     this.camera.startRecord({
       success: () => {
-        this.stopTimer = setTimeout(() => this.stop(), CLIP_MS);
+        if (shot === this.shot) this.stopTimer = setTimeout(() => this.stop(shot), CLIP_MS);
+        else this.abandonRecording();
       },
       // Some devices refuse to record while the microphone is taken; a still frame keeps the flow alive.
-      fail: () => this.takePhoto(),
+      fail: () => this.takePhoto(shot),
     });
   },
-  stop() {
+  newShot() {
+    this.shot = (this.shot || 0) + 1;
+    return this.shot;
+  },
+  stop(shot) {
     this.camera.stopRecord({
       compressed: true,
-      success: ({ tempThumbPath, tempVideoPath }) =>
-        this.develop({ src: tempThumbPath, videoSrc: tempVideoPath, sound: '你的原声' }),
-      fail: () => this.takePhoto(),
+      success: ({ tempThumbPath, tempVideoPath }) => {
+        if (shot === this.shot) this.develop({ src: tempThumbPath, videoSrc: tempVideoPath, sound: '你的原声' });
+      },
+      fail: () => this.takePhoto(shot),
     });
   },
-  takePhoto() {
+  takePhoto(shot) {
+    if (shot !== this.shot) return;
     this.camera.takePhoto({
       quality: 'high',
-      success: ({ tempImagePath }) => this.develop({ src: tempImagePath, videoSrc: '', sound: '安静的一格' }),
-      fail: () => {
-        this.setData({ recording: false });
-        wx.showToast({ title: '没拍到，再按一次', icon: 'none' });
+      success: ({ tempImagePath }) => {
+        if (shot === this.shot) this.develop({ src: tempImagePath, videoSrc: '', sound: '安静的一格' });
       },
+      fail: () => {
+        if (shot === this.shot) this.missShot();
+      },
+    });
+  },
+  missShot() {
+    this.setData({ recording: false });
+    wx.showToast({ title: '没拍到，再按一次', icon: 'none' });
+  },
+  cancelRecording() {
+    if (!this.data.recording) return;
+    this.newShot();
+    clearTimeout(this.stopTimer);
+    this.abandonRecording();
+    this.setData({ recording: false });
+  },
+  abandonRecording() {
+    this.camera.stopRecord({
+      fail: ({ errMsg }) => console.info('[1Day] recording had already stopped:', errMsg),
     });
   },
 
   pickFromAlbum() {
+    if (this.data.recording) return;
     wx.chooseMedia({
       count: 1,
       mediaType: ['image', 'video'],
       sourceType: ['album'],
       success: ({ tempFiles: [file] }) => {
-        const isVideo = file.fileType === 'video';
-        this.develop({
-          src: isVideo ? file.thumbTempFilePath : file.tempFilePath,
-          videoSrc: isVideo ? file.tempFilePath : '',
-          sound: isVideo ? '你的原声' : '安静的一格',
-        });
+        if (file) this.develop(this.pictureOf(file));
       },
     });
   },
+  pictureOf({ fileType, tempFilePath, thumbTempFilePath }) {
+    if (fileType === 'video') return { src: thumbTempFilePath || '', videoSrc: tempFilePath, sound: '你的原声' };
+    return { src: tempFilePath, videoSrc: '', sound: '安静的一格' };
+  },
 
   useSample() {
+    if (this.data.recording) return;
     this.showPrint(SAMPLE, api.localReaction('sample'));
   },
 
   async develop(picture) {
-    this.showPrint(picture, api.localReaction('picked'));
+    const print = this.showPrint(picture, api.localReaction('picked'));
     const reaction = await api.lightReaction(picture.src);
     // The server answer arrives late; it must not overwrite a line or doodle the visitor already chose.
-    if (reaction.fromAI && this.data.picture === picture && !this.touched) this.setData(this.reactionData(reaction));
+    if (reaction.fromAI && this.print === print && !this.touched) this.setData(this.reactionData(reaction));
   },
   showPrint(picture, reaction) {
     this.touched = false;
+    // A number, not the picture object: setData copies what it is given, so identity cannot be compared.
+    this.print = (this.print || 0) + 1;
     this.setData(Object.assign({ picture, recording: false }, this.reactionData(reaction)));
+    return this.print;
   },
   reactionData: ({ lines, doodle, fromAI }) => ({ lines, doodle, fromAI, lineAt: 0 }),
 
@@ -121,6 +156,7 @@ Page({
     this.setData({ lineAt: (this.data.lineAt + 1) % this.data.lines.length });
   },
   retake() {
+    this.print += 1;
     this.setData({ picture: null });
   },
 
@@ -128,7 +164,15 @@ Page({
     if (this.data.saving) return;
     this.setData({ saving: true });
     const { room, picture, doodle, lines, lineAt } = this.data;
-    await saveMine(room, Object.assign({}, picture, { doodle, line: lines[lineAt] }));
-    wx.navigateBack();
+    try {
+      await saveMine(room, Object.assign({}, picture, { doodle, line: lines[lineAt] }));
+      // Opened directly, this page has nothing behind it.
+      wx.navigateBack({ fail: () => wx.redirectTo({ url: `/pages/reel/reel?room=${room}` }) });
+    } catch (error) {
+      console.info('[1Day] could not save the clip:', error.message);
+      wx.showToast({ title: '没存上，再点一次', icon: 'none' });
+    } finally {
+      this.setData({ saving: false });
+    }
   },
 });

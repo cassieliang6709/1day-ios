@@ -10,7 +10,7 @@
     <view class="window" bindtap="togglePlay">
       <block wx:for="{{cells}}" wx:key="id">
         <block wx:if="{{index === at}}">
-          <block wx:if="{{item.src}}">
+          <block wx:if="{{item.filled}}">
             <video wx:if="{{item.videoSrc}}" class="pic" src="{{item.videoSrc}}" poster="{{item.src}}" object-fit="cover" autoplay loop muted controls="{{false}}" show-center-play-btn="{{false}}" enable-progress-gesture="{{false}}"></video>
             <image wx:else class="pic" src="{{item.src}}" mode="aspectFill"></image>
             <view class="shade"></view>
@@ -53,8 +53,11 @@
     <view class="holes"></view>
     <view class="strip">
       <view wx:for="{{cells}}" wx:key="id" class="member {{index === at ? 'on' : ''}}" data-index="{{index}}" bindtap="tapMember" aria-role="button" aria-label="看{{item.name}}的 2 秒">
-        <image wx:if="{{item.src}}" class="thumb" src="{{item.thumb || item.src}}" mode="aspectFill"></image>
-        <view wx:else class="thumb empty"></view>
+        <view wx:if="{{!item.filled}}" class="thumb empty"></view>
+        <image wx:elif="{{item.src}}" class="thumb" src="{{item.thumb || item.src}}" mode="aspectFill"></image>
+        <view wx:else class="thumb coverless">
+          <image src="/assets/art-star.png"></image>
+        </view>
         <text>{{item.name}}</text>
       </view>
     </view>
