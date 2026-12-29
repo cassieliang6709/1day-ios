@@ -66,7 +66,7 @@ async function wholeFlow(t, name, size) {
   assert.equal(doodles.size, 4);
   const lines = new Set();
   for (let i = 0; i < 3; i++) {
-    lines.add(await text(page, '#note .hand'));
+    lines.add(await text(page, '#note .line'));
     await page.click('#note');
   }
   assert.equal(lines.size, 3);
@@ -98,8 +98,8 @@ async function keepsLocalLine(t, api) {
   const page = await openPage(t, { api });
   await pick(page, photo);
   await waitForLog(page, 'local answer: .*light-reaction|local answer: .*aborted|local answer: .*fetch');
-  assert.ok((await text(page, '#note .hand')).length >= 6);
-  assert.notEqual(await text(page, '#note .hand'), AI.reaction);
+  assert.ok((await text(page, '#note .line')).length >= 6);
+  assert.notEqual(await text(page, '#note .line'), AI.reaction);
   assert.equal(await count(page, '#note small'), 0);
   assert.equal(await count(page, '#strip button'), 6);
 }
@@ -170,7 +170,7 @@ describe('H5', { concurrency: 4 }, () => {
     assert.equal(await text(page, '#seats'), '321');
     await pick(page, photo);
     await page.waitForSelector('#note small');
-    assert.equal(await text(page, '#note .hand'), AI.reaction);
+    assert.equal(await text(page, '#note .line'), AI.reaction);
     await join(page);
     await makePoster(page);
     await shot(page, 'm-live-4room');
@@ -207,7 +207,7 @@ describe('H5', { concurrency: 4 }, () => {
     const page = await openPage(t, { api });
     await pick(page, photo);
     await page.waitForSelector('#note small');
-    assert.equal(await text(page, '#note .hand'), attack);
+    assert.equal(await page.locator('#note .line').textContent(), attack);
     await page.click('#note');
     assert.equal(await count(page, '#note img'), 0);
     await join(page);
@@ -265,7 +265,7 @@ describe('H5', { concurrency: 4 }, () => {
     const page = await openPage(t, { api });
     await pick(page, photo);
     await page.waitForSelector('#note small', { timeout: 7000 });
-    assert.equal(await text(page, '#note .hand'), AI.reaction);
+    assert.equal(await text(page, '#note .line'), AI.reaction);
   });
 
   for (const [maxMembers, cells] of [[0, 6], [-1, 2], [99, 6], ['x', 6]]) {

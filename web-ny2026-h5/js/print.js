@@ -1,6 +1,7 @@
 (function (app) {
   const $ = (selector) => document.querySelector(selector);
-  const { api, data, dom, doodles, media, sheets } = app;
+  const { api, data, dom, doodles, media, pen, sheets } = app;
+  const LINE_SIZE = 23;
   const BRUSHES = [
     ['firework', '烟花'],
     ['sun', '太阳'],
@@ -19,11 +20,21 @@
     });
   }
 
+  function writeLine() {
+    const { text } = draft.lines[draft.lineAt];
+    const line = $('#note .line');
+    const { rows, size } = pen.fit(text, { width: line.clientWidth, size: LINE_SIZE });
+    line.style.fontFamily = pen.family(text);
+    line.style.fontSize = `${size}px`;
+    dom.fill(line, ...rows.map((row) => dom.el('span', { text: row })));
+  }
+
   function drawNote() {
     const line = draft.lines[draft.lineAt];
     const note = $('#note');
-    dom.fill(note, doodles.drawing(line.icon), dom.el('span', { className: 'hand', text: line.text }));
+    dom.fill(note, doodles.drawing(line.icon), dom.el('span', { className: 'line' }));
     if (draft.fromAI) note.append(dom.el('small', { text: 'AI 生成' }));
+    writeLine();
     note.setAttribute('aria-label', `${line.text}，换一句`);
     note.classList.remove('write');
     void note.offsetWidth;
@@ -73,6 +84,8 @@
     open(picture, api.localReaction(picture.mood));
     const mine = draft;
     const reaction = await api.lightReaction(picture);
+    // Waiting here means the model line never changes font in front of the visitor.
+    if (reaction.fromAI) await Promise.all(reaction.lines.map((line) => pen.load(line.text)));
     // The server answer arrives late; it must not overwrite a line or doodle the visitor already chose.
     if (reaction.fromAI && draft === mine && !mine.touched) useReaction(reaction);
   }
@@ -95,6 +108,9 @@
     draft.lineAt = (draft.lineAt + 1) % draft.lines.length;
     drawNote();
   };
+  window.addEventListener('resize', () => {
+    if (draft) writeLine();
+  });
   $('#commit').onclick = () => {
     const { src, videoUrl, focus, sound, doodle, lines, lineAt } = draft;
     // The room owns the video from here on, so closing the sheet must not release it.
@@ -102,6 +118,9 @@
     sheets.close();
     onCommit({ src, videoUrl, focus, sound, doodle, line: lines[lineAt] });
   };
+
+  // The sample opens on the first tap, so its small font is fetched ahead of that.
+  pen.load(data.LINES.sample[0].text);
 
   app.print = {
     openSample,

@@ -1,5 +1,9 @@
 /* 小赖字体 Xiaolai SC (SIL OFL 1.1), subset to the characters used here. See assets/OFL.txt. */
 @font-face{font-family:XiaolaiNote;src:url(../assets/xiaolai-subset.woff2) format("woff2");font-display:swap}
+/* 霞鹜文楷 LXGW WenKai (SIL OFL 1.1), renamed as its reserved names require. See assets/OneDayPrintKai-OFL.txt.
+   The first file only holds the lines in js/room-data.js; the 1.5 MB one loads when a model line needs it. */
+@font-face{font-family:"OneDay Print Kai Lines";src:url(../assets/print-kai-lines.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"OneDay Print Kai";src:url(../assets/print-kai.woff2) format("woff2");font-display:swap}
 
 :root{
   --paper:#F7F5F0; --card:#FFFFFF; --ink:#1B1917; --sub:#68635B;

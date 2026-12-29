@@ -51,14 +51,28 @@ npx wrangler pages deploy web-ny2026-h5 --project-name <项目名>
 在装了 `playwright-core`、本机有 Chrome 的目录里运行：
 
 ```bash
-node --test <仓库>/web-ny2026-h5/tests/h5.test.mjs
+node --test --test-timeout=30000 <仓库>/web-ny2026-h5/tests/*.test.mjs
 ```
 
 加上 `SHOTS=<目录>` 会顺便存截图。
 
 ## 字体
 
-手写字是小赖字体（SIL OFL 1.1，见 `assets/OFL.txt`），只打包了页面用到的字。改了手写文案要重新裁：
+相纸那句话和 App 一样用霞鹜文楷的改名裁剪版 OneDay Print Kai（SIL OFL 1.1，见 `assets/OneDayPrintKai-OFL.txt`）：
+
+- `print-kai-lines.woff2`（29 KB）只含 `js/room-data.js` 里的句子，打开页面就加载。
+- `print-kai.woff2`（1.5 MB）含 GB2312 的 6763 个汉字，收到模型写的句子才加载。
+- 字体 4 秒内没到，或句子里有它没有的字，整句改用系统字体，不混排。
+
+改了 `js/room-data.js` 的句子要重新裁小的那份。小程序用的是同一份，所以两边的句子一起裁：
+
+```bash
+cat web-ny2026-h5/js/room-data.js wechat-miniprogram/utils/room.js > /tmp/lines.txt
+pyftsubset web-ny2026-h5/assets/print-kai.woff2 --text-file=/tmp/lines.txt --flavor=woff2 --layout-features='' \
+  --no-hinting --output-file=web-ny2026-h5/assets/print-kai-lines.woff2
+```
+
+其余手写字是小赖字体（SIL OFL 1.1，见 `assets/OFL.txt`），只打包了页面用到的字。改了手写文案要重新裁：
 
 ```bash
 cat web-ny2026-h5/js/*.js web-ny2026-h5/index.html > /tmp/chars.txt

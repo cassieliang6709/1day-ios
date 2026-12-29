@@ -1,8 +1,9 @@
 (function (app) {
-  const { doodles, media } = app;
+  const { doodles, media, pen } = app;
   const SIZE = { width: 1080, height: 1920 };
   const CARD = { x: 54, y: 54, width: 972, height: 1812 };
   const FILM = { x: 92, y: 372, width: 896, height: 1188 };
+  const LINE = { x: 206, y: 1674, width: 766, size: 64 };
   const INK = '#1B1917';
   const SUB = '#68635B';
   const HAND = '"XiaolaiNote", "Kaiti SC", cursive';
@@ -119,15 +120,24 @@
     });
   }
 
+  function drawLine(ctx, value) {
+    const { rows, size } = pen.fit(value, LINE);
+    const step = size * 1.25;
+    rows.forEach((row, i) => {
+      const y = LINE.y + (i - (rows.length - 1) / 2) * step;
+      text(ctx, row, { x: LINE.x, y, font: `${size}px ${pen.family(value)}`, color: '#45403A' });
+    });
+  }
+
   function drawFooter(ctx, { line, watermark, date }) {
     doodles.paint(ctx, line.icon, { x: 140, y: 1652, width: 84 });
-    text(ctx, line.text, { x: 206, y: 1674, font: `64px ${HAND}`, color: '#45403A' });
+    drawLine(ctx, line.text);
     text(ctx, date, { x: 108, y: 1798, font: `600 34px ${UI}`, color: '#E35A2D' });
     text(ctx, watermark, { x: 972, y: 1800, font: `46px ${HAND}`, color: SUB, align: 'right' });
   }
 
   async function render(poster) {
-    await document.fonts.load(`64px ${HAND}`, poster.line.text);
+    await Promise.all([pen.load(poster.line.text), pen.loadFont(HAND, poster.outro + poster.watermark)]);
     const images = await Promise.all(poster.cells.map((cell) => (cell.src ? media.loadImage(cell.src) : null)));
     const canvas = document.createElement('canvas');
     canvas.width = SIZE.width;

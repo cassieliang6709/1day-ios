@@ -96,3 +96,25 @@ export async function openPage(t, { width = 375, height = 812, query = '?room=12
   await page.evaluate(() => document.fonts.ready);
   return page;
 }
+
+// The font files Chrome really drew the text with, which computed styles cannot tell.
+// Does not wait for document.fonts.ready: it never settles in the test where the font request hangs.
+export async function fontsOf(page, selector) {
+  const session = await page.context().newCDPSession(page);
+  await session.send('DOM.enable');
+  await session.send('CSS.enable');
+  const { root } = await session.send('DOM.getDocument', { depth: -1 });
+  const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+  const { node } = await session.send('DOM.describeNode', { nodeId, depth: -1 });
+  const names = new Set();
+  const visit = async ({ backendNodeId, nodeType, children = [] }) => {
+    if (nodeType === 1) {
+      const { nodeIds } = await session.send('DOM.pushNodesByBackendIdsToFrontend', { backendNodeIds: [backendNodeId] });
+      const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId: nodeIds[0] });
+      fonts.forEach(({ familyName }) => names.add(familyName));
+    }
+    for (const child of children) await visit(child);
+  };
+  await visit(node);
+  return [...names];
+}
