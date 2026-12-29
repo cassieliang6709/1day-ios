@@ -5,6 +5,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { after, before, describe, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { fontsOf } from '../../../web-ny2026-h5/tests/support.mjs';
 
 const { chromium } = createRequire(path.join(process.cwd(), 'run.cjs'))('playwright-core');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -21,7 +22,7 @@ const toCss = (wxss) =>
 const RESET = 'body{margin:0}button{border:0}wx-view,wx-image,wx-camera{display:block}wx-camera{background:#8a8172}';
 const cssOf = (page) => RESET + read('styles/hand-font.wxss') + toCss(read('app.wxss')) + toCss(read(`pages/${page}/${page}.wxss`));
 
-const MODULES = ['utils/config', 'utils/room', 'utils/api', 'pages/reel/reel', 'pages/capture/capture'];
+const MODULES = ['utils/config', 'utils/room', 'utils/pen', 'utils/api', 'pages/reel/reel', 'pages/capture/capture'];
 const modules = Object.fromEntries(MODULES.map((id) => [id, read(`${id}.js`)]));
 const shared = {
   wxml: { reel: read('pages/reel/reel.wxml'), capture: read('pages/capture/capture.wxml') },
@@ -106,7 +107,7 @@ describe('mini program', { concurrency: 4 }, () => {
     await page.getByText('用示例图试玩').click();
     const lines = new Set();
     for (let i = 0; i < 3; i++) {
-      lines.add(await text(page, '.note .hand'));
+      lines.add(await text(page, '.note .line'));
       await page.locator('.note').click();
     }
     assert.equal(lines.size, 3);
@@ -174,11 +175,63 @@ describe('mini program', { concurrency: 4 }, () => {
     await goCapture(page);
     await page.getByText('相册').click();
     await page.waitForSelector('.ai');
-    assert.equal(await text(page, '.note .hand'), '灯牌把雨夜照暖了');
+    assert.equal(await text(page, '.note .line'), '灯牌把雨夜照暖了');
     const [{ timeout }] = (await callsTo(page, 'request')).filter(({ url }) => url.endsWith('light-reaction'));
     assert.ok(timeout > 7000, `the Worker gives the model 7000 ms, the client waits ${timeout}`);
     await shot(page, 'mp-4b-ai');
   });
+
+  test('writes every local line in Print Kai', async (t) => {
+    const page = await open(t);
+    await goCapture(page);
+    for (const kind of ['sample', 'picked']) {
+      await page.evaluate((lines) => {
+        const { SAMPLE, LINES } = window.requireModule('utils/room');
+        window.page.showPrint(SAMPLE, { lines: LINES[lines], doodle: '', fromAI: false });
+      }, kind);
+      for (let i = 0; i < 3; i++) {
+        assert.deepEqual(await fontsOf(page, '.note .line'), ['OneDay Print Kai'], await text(page, '.note .line'));
+        await page.locator('.note').click();
+      }
+    }
+  });
+
+  const AI_LINES = {
+    AI_LINE: '灯牌把雨夜照暖了',
+    TWELVE: '灯牌把雨夜照暖了留给明年',
+    TWELVE_WITH_COMMA: '灯牌把雨夜照暖，了留给明年',
+    TOO_LONG: '灯牌把整条湿漉漉的街都照暖了我们慢慢走回家',
+    ENDLESS: '灯牌把整条湿漉漉的街都照暖了我们慢慢走回家'.repeat(4),
+  };
+  for (const width of [320, 375]) {
+    for (const [name, reaction] of Object.entries(AI_LINES)) {
+      test(`keeps ${name} inside the note in one font at ${width}px`, async (t) => {
+        const page = await open(t, { api: 'ok', reaction: { reaction } });
+        await page.setViewportSize({ width, height: 724 });
+        await goCapture(page);
+        await page.getByText('相册').click();
+        await page.waitForSelector('.ai');
+        assert.equal((await fontsOf(page, '.note .line')).length, 1);
+        const written = (await text(page, '.note .line')).replaceAll('\n', '');
+        if (name === 'ENDLESS') {
+          assert.match(written, /^[^…]+…$/);
+          assert.ok(reaction.startsWith(written.slice(0, -1)), written);
+        } else assert.equal(written, reaction);
+        const box = await page.evaluate(() => {
+          const edges = (selector) => document.querySelector(selector).getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(document.querySelector('.line'));
+          const [note, line, label] = [edges('.note'), range.getBoundingClientRect(), edges('.ai')];
+          return {
+            inside: line.right <= label.left && label.right <= note.right && line.top >= note.top && line.bottom <= note.bottom,
+            clipped: [...document.querySelectorAll('.line wx-text')].some((row) => row.scrollWidth > row.clientWidth),
+          };
+        });
+        assert.deepEqual(box, { inside: true, clipped: false });
+        await shot(page, `mp-line-${name}-${width}`);
+      });
+    }
+  }
 
   test('keeps the local line when the server fell back too', async (t) => {
     const page = await open(t, { api: 'ok', reaction: { reaction: '灯牌把雨夜照暖了', fallback: true } });
@@ -186,7 +239,7 @@ describe('mini program', { concurrency: 4 }, () => {
     await page.getByText('相册').click();
     await page.waitForTimeout(200);
     assert.equal(await count(page, '.ai'), 0);
-    assert.notEqual(await text(page, '.note .hand'), '灯牌把雨夜照暖了');
+    assert.notEqual(await text(page, '.note .line'), '灯牌把雨夜照暖了');
   });
 
   test('offers settings when the camera is refused', async (t) => {

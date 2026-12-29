@@ -25,6 +25,9 @@
 .shot .lens { border-radius: 36rpx; }
 .spot { left: 69%; top: 25%; width: 230rpx; height: 230rpx; }
 .note { height: 132rpx; padding: 0 12rpx; display: flex; align-items: center; color: #45403A; }
-.note image { width: 68rpx; height: 68rpx; margin-right: 20rpx; }
-.note .hand { font-size: 46rpx; white-space: nowrap; }
-.ai { margin-left: auto; font-size: 22rpx; color: #68635B; }
+/* utils/pen.js picks the font size from these widths. */
+.note image { flex: none; width: 68rpx; height: 68rpx; margin-right: 20rpx; }
+.line { flex: 1; min-width: 0; line-height: 1.3; }
+.line text { display: block; white-space: nowrap; }
+.kai { font-family: "OneDay Print Kai Lines", -apple-system, "PingFang SC", sans-serif; }
+.ai { flex: none; font-size: 22rpx; color: #68635B; white-space: nowrap; }

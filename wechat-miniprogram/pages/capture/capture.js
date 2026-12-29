@@ -1,4 +1,5 @@
 const api = require('../../utils/api');
+const pen = require('../../utils/pen');
 const { SAMPLE, parseInvite, saveMine } = require('../../utils/room');
 
 const CLIP_MS = 2000;
@@ -139,7 +140,12 @@ Page({
     this.setData(Object.assign({ picture, recording: false }, this.reactionData(reaction)));
     return this.print;
   },
-  reactionData: ({ lines, doodle, fromAI }) => ({ lines, doodle, fromAI, lineAt: 0 }),
+  reactionData: ({ lines, doodle, fromAI }) => ({
+    lines: lines.map((line) => pen.write(line, fromAI)),
+    doodle,
+    fromAI,
+    lineAt: 0,
+  }),
 
   // Longer album videos still count as two seconds.
   keepShort({ detail }) {

@@ -32,7 +32,9 @@
     </view>
     <view class="note" bindtap="nextLine" aria-role="button" aria-label="{{lines[lineAt].text}}，换一句">
       <image src="/assets/art-{{lines[lineAt].icon}}.png"></image>
-      <text class="hand">{{lines[lineAt].text}}</text>
+      <view class="line {{lines[lineAt].printKai ? 'kai' : ''}}" style="font-size:{{lines[lineAt].size}}rpx">
+        <text wx:for="{{lines[lineAt].rows}}" wx:key="index">{{item}}</text>
+      </view>
       <text wx:if="{{fromAI}}" class="ai">AI 生成</text>
     </view>
   </view>

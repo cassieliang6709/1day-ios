@@ -42,7 +42,7 @@
 在装了 `playwright-core`、本机有 Chrome 的目录里运行：
 
 ```bash
-node --test <仓库>/wechat-miniprogram/tools/tests/miniprogram.test.mjs
+node --test --test-timeout=30000 <仓库>/wechat-miniprogram/tools/tests/miniprogram.test.mjs
 ```
 
 测试用浏览器模拟小程序运行环境，能查逻辑和数据绑定，查不了真机上的排版、录像和权限弹窗。
@@ -55,4 +55,9 @@ node --test <仓库>/wechat-miniprogram/tools/tests/miniprogram.test.mjs
 node <仓库>/wechat-miniprogram/tools/render-assets.cjs http://127.0.0.1:8126
 ```
 
-`styles/hand-font.wxss` 是小赖字体（SIL OFL 1.1，见 `assets/OFL.txt`）的子集，只含 `utils/room.js` 和 `reel.wxml` 用到的字。
+`styles/hand-font.wxss` 内嵌两份字体（都是 SIL OFL 1.1）：
+
+- 小赖字体，只含 `reel.wxml` 用到的字，见 `assets/OFL.txt`。
+- OneDay Print Kai（霞鹜文楷的改名裁剪版，和 App 一致），只含 `utils/room.js` 里的句子，见 `assets/OneDayPrintKai-OFL.txt`。就是 H5 的 `print-kai-lines.woff2`，重裁方法见 H5 的 README。
+
+完整的文楷有 1.5 MB，放不进 2 MB 的主包。模型写的句子只要有一个字不在子集里，整句就用系统字体，不混排。

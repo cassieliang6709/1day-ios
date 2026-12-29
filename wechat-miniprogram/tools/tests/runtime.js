@@ -91,6 +91,7 @@ window.startMiniProgram = function ({ modules, wxml, css, options }) {
     new Function('require', 'module', 'Page', modules[id])(requireFrom, module, (page) => (definition = page));
     return module.exports;
   }
+  window.requireModule = load;
 
   function evaluate(source, scope) {
     const run = (code) => new Function('scope', `with (scope) { return (${code}) }`)(scope);
@@ -140,6 +141,7 @@ window.startMiniProgram = function ({ modules, wxml, css, options }) {
         if (name === 'bindtap') el.onclick = () => page[value]({ currentTarget: { dataset }, detail: {} });
       } else if (name === 'disabled') el.toggleAttribute('disabled', Boolean(value));
       else if (name === 'src') showSource(el, node, value);
+      else if (name === 'style') el.setAttribute(name, value.replace(/([\d.]+)rpx/g, (_, size) => `${size / 7.5}vw`));
       else el.setAttribute(name, value);
     }
     build(node, scope, el);
