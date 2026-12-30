@@ -12,8 +12,11 @@ h1 em{font-style:normal;background:linear-gradient(var(--yellow),var(--yellow)) 
 .pic{width:100%;height:100%;object-fit:cover;display:block;animation:drift 2.4s ease-out both}
 @keyframes drift{from{transform:scale(1.06)}to{transform:scale(1)}}
 .paused .pic{animation-play-state:paused}
-.shade{position:absolute;inset:auto 0 0;height:110px;background:linear-gradient(transparent,rgba(12,9,6,.7));pointer-events:none}
+.shade{position:absolute;inset:auto 0 0;height:130px;background:linear-gradient(transparent,rgba(12,9,6,.7));pointer-events:none}
 .sound{position:absolute;left:14px;bottom:26px;font-size:13.5px;line-height:20px;color:rgba(255,255,255,.92)}
+.caption{position:absolute;left:14px;right:14px;bottom:26px;display:grid;gap:2px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.45);pointer-events:none}
+.caption .said{font-size:22px;line-height:30px}
+.caption small{font-size:12.5px;line-height:18px;color:rgba(255,255,255,.78)}
 .length{position:absolute;right:14px;top:12px;font-size:13px;font-weight:600;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);font-variant-numeric:tabular-nums;pointer-events:none}
 .bars{position:absolute;left:14px;right:14px;bottom:13px;display:flex;gap:5px;pointer-events:none}
 .bars i{flex:2;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}

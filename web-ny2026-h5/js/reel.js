@@ -1,6 +1,6 @@
 (function (app) {
   const $ = (selector) => document.querySelector(selector);
-  const { dom, doodles } = app;
+  const { dom, doodles, pen } = app;
   const CLIP_MS = 2000;
   const OUTRO_MS = 3000;
   const DOODLE_CYCLE = ['firework', 'sun', 'cup', 'cloud'];
@@ -12,11 +12,18 @@
   const percent = (fraction) => `${fraction * 100}%`;
   const position = ([x, y]) => `${percent(x)} ${percent(y)}`;
 
+  function captionNode({ line, sound }) {
+    if (!line) return dom.el('p', { className: 'sound', text: sound });
+    const text = dom.el('span', { className: 'said', text: line.text });
+    text.style.fontFamily = pen.family(line.text);
+    return dom.el('p', { className: 'caption' }, [text, dom.el('small', { text: sound })]);
+  }
+
   function clipNodes(cell) {
     const nodes = [
       dom.picture(cell, { className: 'pic' }),
       dom.el('div', { className: 'shade' }),
-      dom.el('p', { className: 'sound', text: cell.sound }),
+      captionNode(cell),
     ];
     if (!cell.doodle) return nodes;
     const [x, y, width] = cell.doodleAt;

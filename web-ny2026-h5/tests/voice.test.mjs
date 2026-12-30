@@ -13,28 +13,37 @@ const BANNED = (
 const BANNED_MARKS = /[！!？?…—～~“”"'‘’。.]/u;
 const ONCE_PER_SET = ['拍', '懒得'];
 
-function loadLines() {
+function loadData() {
   const window = { OneDay: {} };
-  vm.runInNewContext(readFileSync(new URL('../js/room-data.js', import.meta.url), 'utf8'), { window });
-  return window.OneDay.data.LINES;
+  vm.runInNewContext(readFileSync(new URL('../js/room-data.js', import.meta.url), 'utf8'), {
+    window,
+  });
+  return window.OneDay.data;
 }
 
-const sets = Object.entries(loadLines());
+const { LINES, FRIENDS } = loadData();
 
-for (const [mood, lines] of sets) {
+function assertLineRules(text) {
+  const length = [...text.replace('，', '')].length;
+  assert.ok(length >= 4 && length <= 12, `${text} has ${length} characters`);
+  assert.ok(text.split('，').length <= 2, `${text} has more than one comma`);
+  assert.doesNotMatch(text, BANNED_MARKS, text);
+  assert.doesNotMatch(text, /\p{Extended_Pictographic}/u, text);
+  const hit = BANNED.find((word) => text.includes(word));
+  assert.equal(hit, undefined, `${text} uses ${hit}`);
+  const [before, after] = text.split('，');
+  if (after !== undefined)
+    assert.notEqual([...before].length, [...after].length, `${text} is symmetric`);
+}
+
+test('friend lines follow the print-line prompt', () => {
+  for (const { line } of FRIENDS) assertLineRules(line.text);
+});
+
+for (const [mood, lines] of Object.entries(LINES)) {
   test(`${mood} lines follow the print-line prompt`, () => {
     assert.equal(lines.length, 3);
-    for (const { text } of lines) {
-      const length = [...text.replace('，', '')].length;
-      assert.ok(length >= 4 && length <= 12, `${text} has ${length} characters`);
-      assert.ok(text.split('，').length <= 2, `${text} has more than one comma`);
-      assert.doesNotMatch(text, BANNED_MARKS, text);
-      assert.doesNotMatch(text, /\p{Extended_Pictographic}/u, text);
-      const hit = BANNED.find((word) => text.includes(word));
-      assert.equal(hit, undefined, `${text} uses ${hit}`);
-      const [before, after] = text.split('，');
-      if (after !== undefined) assert.notEqual([...before].length, [...after].length, `${text} is symmetric`);
-    }
+    for (const { text } of lines) assertLineRules(text);
     const openings = lines.map(({ text }) => text.slice(0, 2));
     assert.equal(new Set(openings).size, openings.length, `${mood} repeats an opening`);
     for (const word of ONCE_PER_SET) {

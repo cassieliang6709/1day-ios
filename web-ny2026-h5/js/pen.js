@@ -7,8 +7,7 @@
   const PAUSE = /[，、。！？；：\s]/;
 
   const localChars = new Set(
-    Object.values(app.data.LINES)
-      .flat()
+    [...Object.values(app.data.LINES).flat(), ...app.data.FRIENDS.map((friend) => friend.line)]
       .flatMap((line) => [...line.text])
   );
 
