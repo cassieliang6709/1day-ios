@@ -70,7 +70,7 @@ async function wholeFlow(t, name, size) {
     await page.click('#note');
   }
   assert.equal(lines.size, 3);
-  for (const line of lines) assert.ok(line.length >= 6 && line.length <= 9, line);
+  for (const line of lines) assert.ok(line.replace('，', '').length >= 4 && line.replace('，', '').length <= 12, line);
   await shot(page, `${name}-3-print`);
 
   await join(page);

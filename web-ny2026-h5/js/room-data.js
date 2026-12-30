@@ -15,10 +15,10 @@
 
   const line = (text, icon) => ({ text, icon });
   const LINES = {
-    sample: [line('百叶窗漏了一杯晚霞', 'blinds'), line('窗台陶杯陪你看日落', 'mug'), line('橘子光落进最后三天', 'dusk')],
-    warm: [line('橘色的光舍不得走', 'dusk'), line('暖光刚好落在这里', 'star'), line('把这片暖留到明年', 'mug')],
-    dark: [line('夜色也想一起跨年', 'star'), line('灯光替你守着今晚', 'dusk'), line('今晚的光留给明年', 'star')],
-    bright: [line('亮亮的一格留给你', 'star'), line('今天的光很干净', 'dusk'), line('把这片亮带去明年', 'star')],
+    sample: [line('杯子挪了三次才拍成这样', 'mug'), line('帘子我一直没拉上', 'blinds'), line('盯着窗台发了好一会儿呆', 'dusk')],
+    warm: [line('就为这点暖色多站了一会儿', 'dusk'), line('本来想走，又回头拍了一张', 'star'), line('颜色调了半天还是原图好看', 'mug')],
+    dark: [line('黑成这样我还是按了快门', 'star'), line('看不太清也舍不得删', 'dusk'), line('屏幕调到最亮才看清', 'star')],
+    bright: [line('光这么好我多拍了几张', 'star'), line('这张我自己先存了', 'dusk'), line('眯着眼睛才找到取景框', 'star')],
   };
 
   app.data = { FRIENDS, SAMPLE, LINES };
